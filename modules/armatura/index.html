@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор арматуры фундаментной плиты</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#ffffff; --line:#e2e8f0; --txt:#0f172a; --muted:#64748b;
+    --acc:#2563eb; --ok:#059669; --warn:#ea580c; --soft:#f8fafc;
+    --blue:#2563eb; --green:#10b981; --orange:#ea580c; --purple:#8b5cf6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       background:var(--bg);color:var(--txt);padding:22px 16px 60px}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:23px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 20px;line-height:1.45}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:18px 18px 20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .card h2{font-size:15px;margin:0 0 14px;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+  label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);
+        margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+  input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;
+        font-size:15px;background:#fff;color:var(--txt);outline:none;font-variant-numeric:tabular-nums}
+  input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.13)}
+  button{margin-top:18px;width:100%;padding:13px;border:0;border-radius:10px;background:var(--acc);
+        color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;letter-spacing:.02em}
+  button:hover{background:#1d4ed8}
+  button:active{transform:translateY(1px)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+  .kpi{background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+  .kpi .lbl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;
+            letter-spacing:.04em;margin-bottom:7px;line-height:1.3}
+  .kpi .val{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+  .kpi .val small{font-size:13px;font-weight:600;color:var(--muted)}
+  .kpi .s2{font-size:12.5px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+  .kpi.acc .val{color:var(--acc)}
+  .kpi.ok .val{color:var(--ok)}
+  .kpi.warn{background:#fff7ed;border-color:#fed7aa}
+  .kpi.warn .val{color:var(--warn)}
+  .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:600px}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);
+        vertical-align:top;font-variant-numeric:tabular-nums}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);
+     font-weight:700;background:var(--soft)}
+  tr:last-child td{border-bottom:0}
+  td.num{text-align:right;white-space:nowrap}
+  .err{background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:600}
+  .note{font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:12px}
+  .note b{color:var(--txt)}
+  code{background:#f1f5f9;padding:1px 5px;border-radius:5px;font-size:12.5px}
+  .lg{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:13px}
+  .lg span{display:flex;align-items:center;gap:7px}
+  .sw{width:20px;height:5px;border-radius:2px;display:inline-block;flex:none}
+  .sw.sq{width:12px;height:12px;border-radius:3px}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;
+       vertical-align:-1px;flex:none}
+  .viz-caption{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+  .viz-detail{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+  .detail-title{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;
+                letter-spacing:.05em;margin-bottom:2px;text-align:center}
+  .cutvis{margin-top:14px}
+  .cutvis-title{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;
+                letter-spacing:.05em;margin-bottom:8px}
+  .badge{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11.5px;
+         font-weight:700;color:#fff;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Калькулятор арматуры фундаментной плиты</h1>
+  <p class="sub">Считает количество хлыстов, раскрой каждого хлыста на куски, нахлёсты, обрезки и массу. На чертеже показывает цельные и обрезанные куски разными цветами.</p>
+
+  <div class="card">
+    <div class="grid">
+      <div><label>Длина плиты, мм</label>
+        <input id="L" type="number" value="31450" min="1"></div>
+      <div><label>Ширина плиты, мм</label>
+        <input id="W" type="number" value="26000" min="1"></div>
+      <div><label>Шаг сетки, мм</label>
+        <input id="S" type="number" value="400" min="10"></div>
+      <div><label>Диаметр арматуры, мм</label>
+        <input id="d" type="number" value="8" min="3" step="0.5"></div>
+      <div><label>Длина хлыста, мм</label>
+        <input id="stock" type="number" value="12000" min="1000" step="1000"></div>
+      <div><label>Защитный слой, мм</label>
+        <input id="cover" type="number" value="50" min="0"></div>
+      <div><label>Слоёв сетки</label>
+        <select id="layers">
+          <option value="1">1 — нижняя</option>
+          <option value="2">2 — нижняя + верхняя</option>
+        </select></div>
+      <div><label>Нахлёст, диаметров</label>
+        <input id="lapD" type="number" value="40" min="0" step="5"></div>
+    </div>
+    <button onclick="calc()">Рассчитать</button>
+  </div>
+
+  <div id="out"></div>
+</div>
+
+<script>
+const DENS = 7850;
+const COLORS = { blue:'#2563eb', green:'#10b981', orange:'#ea580c', purple:'#8b5cf6' };
+const NAMES  = { blue:'синий', green:'зелёный', orange:'оранжевый', purple:'фиолетовый' };
+const TYPE_LABEL = {
+  blue:'полномерный продольный',
+  green:'обрезанный продольный',
+  orange:'полномерный поперечный',
+  purple:'обрезанный поперечный'
+};
+
+function kgPerM(d){ return Math.PI/4 * Math.pow(d/1000,2) * DENS; }
+function num(id){
+  const v = document.getElementById(id).value.trim().replace(/\s/g,'').replace(',','.');
+  return parseFloat(v);
+}
+function fmt(n, dec){
+  dec = dec || 0;
+  if(!isFinite(n)) return '—';
+  return n.toLocaleString('ru-RU',{minimumFractionDigits:dec, maximumFractionDigits:dec});
+}
+const P = v => Number(Number(v).toFixed(2));
+
+/* ---------- Разбивка стержня на куски ---------- */
+/* Возвращает массив {length, isFull, x1, x2}.
+   isFull=true  → кусок полномерный (длина = хлыст) или цельный стержень ≤ хлыста
+   isFull=false → обрезанный кусок (короче хлыста, остаток от сращивания) */
+function getBarSegments(len, stock, lap){
+  if(len <= stock + 1e-9){
+    // стержень целиком помещается в хлыст
+    const isFull = Math.abs(len - stock) < 1e-6;
+    return [{ length: len, isFull: isFull, x1: 0, x2: len }];
+  }
+  // стержень длиннее хлыста → сращивание
+  const k = Math.ceil((len - lap) / (stock - lap) - 1e-9);
+  const pieces = [];
+  for(let i=0;i<k-1;i++) pieces.push(stock);
+  pieces.push(Math.round(len - (k-1)*(stock - lap)));
+  const segs = [];
+  let cumEnd = 0;
+  for(let i=0;i<k;i++){
+    const start = i===0 ? 0 : cumEnd - lap;
+    const end = start + pieces[i];
+    segs.push({ length: pieces[i], isFull: i < k-1, x1: start, x2: end });
+    cumEnd = end;
+  }
+  return segs;
+}
+
+/* ---------- Группы кусков для упаковки ---------- */
+function buildGroups(Lw, Ww, stock, lap, cntX, cntY){
+  const map = new Map();
+  const addSegs = (segs, count, typeFull, typeCut) => {
+    for(const seg of segs){
+      const type = seg.isFull ? typeFull : typeCut;
+      const key = seg.length + '|' + type;
+      if(!map.has(key)) map.set(key, { length: seg.length, type, count: 0 });
+      map.get(key).count += count;
+    }
+  };
+  addSegs(getBarSegments(Lw, stock, lap), cntX, 'blue', 'green');
+  addSegs(getBarSegments(Ww, stock, lap), cntY, 'orange', 'purple');
+  return Array.from(map.values());
+}
+
+/* ---------- Упаковка FFD с группировкой ---------- */
+function packFFDGrouped(groups, stock){
+  const sorted = [...groups].sort((a,b) => b.length - a.length);
+  const bins = [];
+  for(const g of sorted){
+    let remaining = g.count;
+    // пытаемся втиснуть в существующие хлысты (first fit)
+    for(const bin of bins){
+      if(remaining === 0) break;
+      if(bin.rem >= g.length - 1e-9){
+        const canFit = Math.floor(bin.rem / g.length);
+        const toAdd = Math.min(canFit, remaining);
+        if(toAdd > 0){
+          bin.pieces.push({ length: g.length, type: g.type, count: toAdd });
+          bin.rem -= toAdd * g.length;
+          remaining -= toAdd;
+        }
+      }
+    }
+    // создаём новые хлысты
+    while(remaining > 0){
+      const canFit = Math.max(1, Math.floor(stock / g.length));
+      const toAdd = Math.min(canFit, remaining);
+      bins.push({
+        pieces: [{ length: g.length, type: g.type, count: toAdd }],
+        rem: stock - toAdd * g.length
+      });
+      remaining -= toAdd;
+    }
+  }
+  return bins;
+}
+
+/* ---------- Группировка одинаковых хлыстов ---------- */
+function groupBins(bins){
+  const map = new Map();
+  for(const bin of bins){
+    const key = bin.pieces
+      .map(p => `${p.length}|${p.type}|${p.count}`)
+      .sort()
+      .join('::');
+    if(!map.has(key)){
+      map.set(key, { pieces: [...bin.pieces], rem: bin.rem, count: 0 });
+    }
+    map.get(key).count++;
+  }
+  return Array.from(map.values()).sort((a,b) => b.count - a.count);
+}
+
+/* ================= SVG: схема раскладки ================= */
+function buildMainSVG(o){
+  const {L,W,S,cover,nX,nY,layers,d,stock,lap,Lw,Ww} = o;
+  const VW=900, VH=760;
+  const ax0=115, ax1=875, ay0=90, ay1=620;
+  const availW=ax1-ax0, availH=ay1-ay0;
+  const scale=Math.min(availW/L, availH/W);
+  const drawW=L*scale, drawH=W*scale;
+  const x0=ax0+(availW-drawW)/2, y0=ay0+(availH-drawH)/2;
+  const x1=x0+drawW, y1=y0+drawH;
+  const cs=cover*scale;
+  const lw=Math.max(0.55, Math.min(2.2, S*scale*0.30));
+
+  const capX = Math.max(1, Math.ceil(nY/250));
+  const capY = Math.max(1, Math.ceil(nX/250));
+
+  const segL = getBarSegments(Lw, stock, lap);
+  const segW = getBarSegments(Ww, stock, lap);
+
+  let s='';
+  s += `<defs>
+    <marker id="aE" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="aS" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#475569"/></marker>
+  </defs>`;
+
+  // плита
+  s += `<rect x="${P(x0)}" y="${P(y0)}" width="${P(drawW)}" height="${P(drawH)}" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>`;
+  if(cs > 0.6){
+    s += `<rect x="${P(x0+cs)}" y="${P(y0+cs)}" width="${P(drawW-2*cs)}" height="${P(drawH-2*cs)}" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="5 4"/>`;
+  }
+
+  /* --- продольные стержни (горизонтальные линии, вдоль L) --- */
+  let gL='';
+  for(let j=0;j<nY;j+=capX){
+    const y = P(y0 + cs + j*S*scale);
+    for(const seg of segL){
+      const sx = P(x0 + cs + seg.x1*scale);
+      const ex = P(x0 + cs + seg.x2*scale);
+      const col = seg.isFull ? COLORS.blue : COLORS.green;
+      gL += `<line x1="${sx}" y1="${y}" x2="${ex}" y2="${y}" stroke="${col}" stroke-width="${P(lw)}" stroke-linecap="butt"/>`;
+    }
+  }
+  /* --- поперечные стержни (вертикальные линии, вдоль W) --- */
+  let gW='';
+  for(let i=0;i<nX;i+=capY){
+    const x = P(x0 + cs + i*S*scale);
+    for(const seg of segW){
+      const sy = P(y0 + cs + seg.x1*scale);
+      const ey = P(y0 + cs + seg.x2*scale);
+      const col = seg.isFull ? COLORS.orange : COLORS.purple;
+      gW += `<line x1="${x}" y1="${sy}" x2="${x}" y2="${ey}" stroke="${col}" stroke-width="${P(lw)}" stroke-linecap="butt"/>`;
+    }
+  }
+  s += `<g>${gL}</g><g>${gW}</g>`;
+
+  /* размер L сверху */
+  const dty=y0-42;
+  s += `<line x1="${P(x0)}" y1="${P(y0)}" x2="${P(x0)}" y2="${P(dty-12)}" stroke="#94a3b8" stroke-width="0.9"/>`;
+  s += `<line x1="${P(x1)}" y1="${P(y0)}" x2="${P(x1)}" y2="${P(dty-12)}" stroke="#94a3b8" stroke-width="0.9"/>`;
+  s += `<line x1="${P(x0)}" y1="${P(dty)}" x2="${P(x1)}" y2="${P(dty)}" stroke="#475569" stroke-width="1.1" marker-start="url(#aS)" marker-end="url(#aE)"/>`;
+  s += `<rect x="${P((x0+x1)/2-62)}" y="${P(dty-33)}" width="124" height="24" rx="6" fill="#fff" stroke="#e2e8f0"/>`;
+  s += `<text x="${P((x0+x1)/2)}" y="${P(dty-16)}" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">${fmt(L)} мм</text>`;
+
+  /* размер W слева */
+  const dlx=x0-46;
+  s += `<line x1="${P(x0)}" y1="${P(y0)}" x2="${P(dlx-12)}" y2="${P(y0)}" stroke="#94a3b8" stroke-width="0.9"/>`;
+  s += `<line x1="${P(x0)}" y1="${P(y1)}" x2="${P(dlx-12)}" y2="${P(y1)}" stroke="#94a3b8" stroke-width="0.9"/>`;
+  s += `<line x1="${P(dlx)}" y1="${P(y0)}" x2="${P(dlx)}" y2="${P(y1)}" stroke="#475569" stroke-width="1.1" marker-start="url(#aS)" marker-end="url(#aE)"/>`;
+  const cym=(y0+y1)/2;
+  s += `<rect x="${P(dlx-33)}" y="${P(cym-62)}" width="24" height="124" rx="6" fill="#fff" stroke="#e2e8f0"/>`;
+  s += `<text x="${P(dlx-16)}" y="${P(cym)}" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a" transform="rotate(-90 ${P(dlx-16)} ${P(cym)})">${fmt(W)} мм</text>`;
+
+  /* легенда внутри SVG */
+  const ly=660;
+  s += `<g font-size="13" fill="#0f172a">`;
+  s += `<line x1="125" y1="${ly}" x2="168" y2="${ly}" stroke="${COLORS.blue}" stroke-width="3"/>`;
+  s += `<text x="178" y="${ly+5}">Полномерные продольные (целые хлысты по длинной стороне)</text>`;
+  s += `<line x1="125" y1="${ly+24}" x2="168" y2="${ly+24}" stroke="${COLORS.green}" stroke-width="3"/>`;
+  s += `<text x="178" y="${ly+29}">Обрезанные продольные (куски короче хлыста)</text>`;
+  s += `<line x1="125" y1="${ly+48}" x2="168" y2="${ly+48}" stroke="${COLORS.orange}" stroke-width="3"/>`;
+  s += `<text x="178" y="${ly+53}">Полномерные поперечные (целые хлысты по короткой стороне)</text>`;
+  s += `<line x1="125" y1="${ly+72}" x2="168" y2="${ly+72}" stroke="${COLORS.purple}" stroke-width="3"/>`;
+  s += `<text x="178" y="${ly+77}">Обрезанные поперечные (куски короче хлыста)</text>`;
+  s += `</g>`;
+
+  return `<svg viewBox="0 0 ${VW} ${VH}" width="100%" style="display:block;height:auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Схема раскладки">${s}</svg>`;
+}
+
+/* ================= SVG: узел ================= */
+function buildDetailSVG(o){
+  const {S, cover, d} = o;
+  const pad = S*0.5;
+  const total = cover + S + pad;
+  const sc = 300 / total;
+  const OX = 110, OY = 360;
+  const mx = mm => P(OX + mm*sc);
+  const my = mm => P(OY - mm*sc);
+  const c = cover, b1 = cover, b2 = cover + S;
+  const dy = P(my(0) + 36);
+  const dx = P(mx(0) - 36);
+
+  let s='';
+  s+=`<defs>
+    <marker id="aED" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="aSD" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#475569"/></marker>
+  </defs>`;
+  s+=`<line x1="${mx(0)}" y1="${my(0)}" x2="${mx(0)}" y2="18" stroke="#334155" stroke-width="3"/>`;
+  s+=`<line x1="${mx(0)}" y1="${my(0)}" x2="470" y2="${my(0)}" stroke="#334155" stroke-width="3"/>`;
+  s+=`<line x1="${mx(b1)}" y1="${my(b1)}" x2="${mx(b1)}" y2="18" stroke="${COLORS.blue}" stroke-width="2.6"/>`;
+  s+=`<line x1="${mx(b2)}" y1="${my(b1)}" x2="${mx(b2)}" y2="18" stroke="${COLORS.blue}" stroke-width="2.6"/>`;
+  s+=`<line x1="${mx(b1)}" y1="${my(b1)}" x2="470" y2="${my(b1)}" stroke="${COLORS.orange}" stroke-width="2.6"/>`;
+  s+=`<line x1="${mx(b1)}" y1="${my(b2)}" x2="470" y2="${my(b2)}" stroke="${COLORS.orange}" stroke-width="2.6"/>`;
+  s+=`<line x1="${mx(0)}" y1="${my(0)}" x2="${mx(0)}" y2="${dy+8}" stroke="#94a3b8" stroke-width="0.9"/>`;
+  s+=`<line x1="${mx(b1)}" y1="${my(0)}" x2="${mx(b1)}" y2="${dy+8}" stroke="#94a3b8" stroke-width="0.9"/>`;
+  s+=`<line x1="${mx(b2)}" y1="${my(0)}" x2="${mx(b2)}" y2="${dy+8}" stroke="#94a3b8" stroke-width="0.9"/>`;
+  s+=`<line x1="${mx(0)}" y1="${dy}" x2="${mx(b1)}" y2="${dy}" stroke="#475569" stroke-width="1.1" marker-start="url(#aSD)" marker-end="url(#aED)"/>`;
+  s+=`<line x1="${mx(b1)}" y1="${dy}" x2="${mx(b2)}" y2="${dy}" stroke="#475569" stroke-width="1.1" marker-start="url(#aSD)" marker-end="url(#aED)"/>`;
+  s+=`<text x="${P((mx(0)+mx(b1))/2)}" y="${dy-6}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${fmt(c)}</text>`;
+  s+=`<text x="${P((mx(b1)+mx(b2))/2)}" y="${dy-6}" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">${fmt(S)}</text>`;
+  s+=`<line x1="${mx(0)}" y1="${my(0)}" x2="${dx-8}" y2="${my(0)}" stroke="#94a3b8" stroke-width="0.9"/>`;
+  s+=`<line x1="${mx(0)}" y1="${my(b1)}" x2="${dx-8}" y2="${my(b1)}" stroke="#94a3b8" stroke-width="0.9"/>`;
+  s+=`<line x1="${mx(0)}" y1="${my(b2)}" x2="${dx-8}" y2="${my(b2)}" stroke="#94a3b8" stroke-width="0.9"/>`;
+  s+=`<line x1="${dx}" y1="${my(0)}" x2="${dx}" y2="${my(b1)}" stroke="#475569" stroke-width="1.1" marker-start="url(#aSD)" marker-end="url(#aED)"/>`;
+  s+=`<line x1="${dx}" y1="${my(b1)}" x2="${dx}" y2="${my(b2)}" stroke="#475569" stroke-width="1.1" marker-start="url(#aSD)" marker-end="url(#aED)"/>`;
+  const ly1=P((my(0)+my(b1))/2), ly2=P((my(b1)+my(b2))/2);
+  s+=`<text x="${dx-13}" y="${ly1}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a" transform="rotate(-90 ${dx-13} ${ly1})">${fmt(c)}</text>`;
+  s+=`<text x="${dx-13}" y="${ly2}" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a" transform="rotate(-90 ${dx-13} ${ly2})">${fmt(S)}</text>`;
+  s+=`<text x="240" y="428" text-anchor="middle" font-size="12.5" fill="#64748b">Шаг ${fmt(S)}×${fmt(S)} мм · Ø${fmt(d)} · защитный слой ${fmt(c)} мм</text>`;
+  return `<svg viewBox="0 0 480 440" width="100%" style="display:block;max-width:500px;margin:0 auto;height:auto" xmlns="http://www.w3.org/2000/svg" role="img">${s}</svg>`;
+}
+
+/* ================= SVG: раскрой хлыста ================= */
+function buildCuttingSVG(patterns, stock){
+  const show = patterns.slice(0, 8);
+  const rowH = 62;
+  const VW = 880;
+  const barX = 150;
+  const barW = 660;
+  const height = show.length * rowH + 30;
+
+  let s = `<svg viewBox="0 0 ${VW} ${height}" width="100%" style="display:block;height:auto" xmlns="http://www.w3.org/2000/svg">`;
+  s += `<defs>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="#f1f5f9"/>
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#cbd5e1" stroke-width="2"/>
+    </pattern>
+  </defs>`;
+
+  for(let r=0;r<show.length;r++){
+    const p = show[r];
+    const y = 15 + r*rowH;
+    // фон-хлыст
+    s += `<rect x="${barX}" y="${y}" width="${barW}" height="30" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1" rx="3"/>`;
+
+    // куски (сортируем по длине убыв.)
+    const pieces = [...p.pieces].sort((a,b) => b.length - a.length);
+    let x = barX;
+    for(const piece of pieces){
+      for(let k=0;k<piece.count;k++){
+        const w = piece.length / stock * barW;
+        const col = COLORS[piece.type];
+        s += `<rect x="${P(x)}" y="${y}" width="${P(w)}" height="30" fill="${col}" stroke="#fff" stroke-width="1"/>`;
+        // подпись только на первом куске группы
+        if(k === 0 && w > 42){
+          const label = piece.count > 1 ? `${piece.length}×${piece.count}` : `${piece.length}`;
+          s += `<text x="${P(x + w/2)}" y="${y+19}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${label}</text>`;
+        }
+        x += w;
+      }
+    }
+
+    // обрезок
+    if(p.rem > 0.5){
+      const w = p.rem / stock * barW;
+      s += `<rect x="${P(x)}" y="${y}" width="${P(w)}" height="30" fill="url(#hatch)" stroke="#cbd5e1" stroke-dasharray="3 2"/>`;
+      if(w > 48){
+        s += `<text x="${P(x + w/2)}" y="${y+19}" text-anchor="middle" font-size="10.5" fill="#64748b">${fmt(P(p.rem))}</text>`;
+      }
+    }
+
+    // левый ярлык
+    s += `<text x="10" y="${y+13}" font-size="12" font-weight="800" fill="#0f172a">${fmt(p.count)} × ${fmt(stock)}</text>`;
+    s += `<text x="10" y="${y+28}" font-size="11" fill="#64748b">хлыст(ов)</text>`;
+  }
+  s += '</svg>';
+  return s;
+}
+
+/* ================= основной расчёт ================= */
+function calc(){
+  const out = document.getElementById('out');
+  const L=num('L'), W=num('W'), S=num('S'), d=num('d'),
+        stock=num('stock'), cover=num('cover'), layers=num('layers'), lapD=num('lapD');
+
+  const fail = m => { out.innerHTML = '<div class="card err">'+m+'</div>'; };
+
+  if(!(L>0) || !(W>0))          return fail('Укажите корректные размеры плиты.');
+  if(!(S>0))                    return fail('Шаг сетки должен быть больше нуля.');
+  if(!(d>0))                    return fail('Укажите диаметр арматуры.');
+  if(!(stock>0))                return fail('Укажите длину хлыста.');
+  if(!(cover>=0))               return fail('Защитный слой не может быть отрицательным.');
+  if(2*cover >= Math.min(L,W))  return fail('Защитный слой слишком большой для таких размеров плиты.');
+  if(!(layers>0))               return fail('Укажите количество слоёв.');
+
+  const Lw = L - 2*cover;
+  const Ww = W - 2*cover;
+  const lap = lapD * d;
+  if(lap >= stock) return fail('Нахлёст ('+fmt(lap)+' мм) больше длины хлыста. Уменьшите коэффициент.');
+
+  const nX = Math.floor(Ww/S) + 1;   // стержни вдоль L
+  const nY = Math.floor(Lw/S) + 1;   // стержни вдоль W
+  const stepXfact = nX>1 ? Ww/(nX-1) : 0;
+  const stepYfact = nY>1 ? Lw/(nY-1) : 0;
+  const cntX = nX * layers;
+  const cntY = nY * layers;
+
+  /* группы, упаковка, паттерны */
+  const groups = buildGroups(Lw, Ww, stock, lap, cntX, cntY);
+  const bins = packFFDGrouped(groups, stock);
+  const patterns = groupBins(bins);
+
+  /* счётчики по типам */
+  let blue=0, green=0, orange=0, purple=0;
+  for(const g of groups){
+    if(g.type==='blue')   blue   += g.count;
+    else if(g.type==='green')  green  += g.count;
+    else if(g.type==='orange') orange += g.count;
+    else if(g.type==='purple') purple += g.count;
+  }
+
+  /* хлысты */
+  const totalStocks = bins.length;
+  let fullStocks = 0;
+  for(const b of bins){
+    const tot = b.pieces.reduce((s,p)=>s+p.count,0);
+    if(tot === 1 && Math.abs(b.pieces[0].length - stock) < 1e-6) fullStocks++;
+  }
+  const cutStocks = totalStocks - fullStocks;
+
+  /* длины и массы */
+  let totalPieceLen = 0, totalPieces = 0;
+  for(const g of groups){ totalPieceLen += g.length*g.count; totalPieces += g.count; }
+  const orderLen = totalStocks * stock;
+  const wasteLen = orderLen - totalPieceLen;
+  const kpm = kgPerM(d);
+  const orderKg  = orderLen/1000 * kpm;
+  const grossKg  = totalPieceLen/1000 * kpm;
+  const wasteKg  = wasteLen/1000 * kpm;
+  const netLenAxes = cntX*Lw + cntY*Ww;
+  const netKg = netLenAxes/1000 * kpm;
+
+  /* описание раскроя одного стержня */
+  const segL = getBarSegments(Lw, stock, lap);
+  const segW = getBarSegments(Ww, stock, lap);
+  const cutDesc = (segs) => {
+    if(segs.length === 1) return fmt(segs[0].length) + ' мм';
+    return segs.map(sg=>fmt(sg.length)).join(' + ') + ' мм';
+  };
+  const nLapsX = (segL.length - 1) * cntX;
+  const nLapsY = (segW.length - 1) * cntY;
+
+  /* ================= ВЫВОД ================= */
+  let html = '';
+
+  /* ---------- Итог ---------- */
+  html += '<div class="card">'
+        + '<h2>Итог</h2>'
+        + '<div class="kpis">'
+        +   '<div class="kpi acc"><div class="lbl">Хлыстов к заказу</div>'
+        +     '<div class="val">'+fmt(totalStocks)+' <small>шт</small></div>'
+        +     '<div class="s2">по '+fmt(stock)+' мм · '+fmt(orderLen/1000,1)+' м</div></div>'
+        +   '<div class="kpi ok"><div class="lbl">Из них цельных (без резки)</div>'
+        +     '<div class="val">'+fmt(fullStocks)+' <small>шт</small></div>'
+        +     '<div class="s2">1 хлыст = 1 стержень</div></div>'
+        +   '<div class="kpi warn"><div class="lbl">Из них под раскрой</div>'
+        +     '<div class="val">'+fmt(cutStocks)+' <small>шт</small></div>'
+        +     '<div class="s2">2+ куска из одного хлыста</div></div>'
+        +   '<div class="kpi"><div class="lbl">Масса к закупке</div>'
+        +     '<div class="val">'+fmt(orderKg)+' <small>кг</small></div>'
+        +     '<div class="s2">'+fmt(orderKg/1000,3)+' т</div></div>'
+        + '</div>'
+        + '<div class="kpis" style="margin-top:12px">'
+        +   '<div class="kpi"><div class="lbl">Масса «в дело» (с нахлёстами)</div>'
+        +     '<div class="val">'+fmt(grossKg)+' <small>кг</small></div>'
+        +     '<div class="s2">'+fmt(grossKg/1000,3)+' т</div></div>'
+        +   '<div class="kpi warn"><div class="lbl">Обрезки</div>'
+        +     '<div class="val">'+fmt(wasteLen/1000,1)+' <small>м</small></div>'
+        +     '<div class="s2">'+fmt(wasteKg)+' кг · '+fmt(wasteLen/orderLen*100,1)+' %</div></div>'
+        +   '<div class="kpi"><div class="lbl">Масса по осям (без нахлёстов)</div>'
+        +     '<div class="val">'+fmt(netKg)+' <small>кг</small></div>'
+        +     '<div class="s2">'+fmt(netKg/1000,3)+' т</div></div>'
+        +   '<div class="kpi"><div class="lbl">Кусков всего</div>'
+        +     '<div class="val">'+fmt(totalPieces)+' <small>шт</small></div>'
+        +     '<div class="s2">'+fmt(totalPieceLen/1000,1)+' м</div></div>'
+        + '</div>'
+        + '<div class="note">Масса 1 м Ø'+fmt(d, d%1?1:0)+' — <b>'+fmt(kpm,3)+' кг/м</b>. '
+        + 'Нахлёст: <b>'+fmt(lap)+' мм</b> ('+fmt(lapD)+'Ø). '
+        + 'Раскрой оптимизирован: остатки от одних кусков идут на другие.</div>'
+        + '</div>';
+
+  /* ---------- Распределение кусков по цветам ---------- */
+  html += '<div class="card"><h2>Распределение кусков</h2><div class="tw"><table>'
+        + '<thead><tr><th>Цвет</th><th>Направление</th><th>Тип куска</th>'
+        + '<th class="num">Длина, мм</th><th class="num">Кол-во, шт</th><th class="num">Длина всего, м</th></tr></thead><tbody>';
+
+  const rows = [
+    {color:COLORS.blue,   dir:'Продольное (вдоль L)',   type:'Полномерный (целый хлыст)', n:blue,   len: stock},
+    {color:COLORS.green,  dir:'Продольное (вдоль L)',   type:'Обрезанный (короче хлыста)', n:green,  len: segL[segL.length-1].length},
+    {color:COLORS.orange, dir:'Поперечное (вдоль W)',   type:'Полномерный (целый хлыст)', n:orange, len: stock},
+    {color:COLORS.purple, dir:'Поперечное (вдоль W)',   type:'Обрезанный (короче хлыста)', n:purple, len: segW[segW.length-1].length}
+  ];
+  for(const r of rows){
+    if(r.n === 0) continue;
+    html += '<tr>'
+          + '<td><span class="dot" style="background:'+r.color+'"></span>'+ (r.color===COLORS.blue?'Синий':r.color===COLORS.green?'Зелёный':r.color===COLORS.orange?'Оранжевый':'Фиолетовый') +'</td>'
+          + '<td>'+r.dir+'</td>'
+          + '<td>'+r.type+'</td>'
+          + '<td class="num">'+fmt(r.len)+'</td>'
+          + '<td class="num"><b>'+fmt(r.n)+'</b></td>'
+          + '<td class="num">'+fmt(r.len*r.n/1000,1)+'</td></tr>';
+  }
+  html += '<tr style="background:#f8fafc;font-weight:800">'
+        + '<td colspan="4">Итого кусков</td>'
+        + '<td class="num">'+fmt(totalPieces)+'</td>'
+        + '<td class="num">'+fmt(totalPieceLen/1000,1)+'</td></tr>';
+  html += '</tbody></table></div>'
+        + '<div class="note"><b>Синие + оранжевые</b> — полномерные куски (по '+fmt(stock)+' мм), каждый занимает отдельный хлыст. '
+        + '<b>Зелёные + фиолетовые</b> — обрезанные куски (короче хлыста), упаковываются по несколько штук в один хлыст.</div>'
+        + '</div>';
+
+  /* ---------- Схема ---------- */
+  html += '<div class="card">'
+        + '<h2>Схема раскладки арматуры</h2>'
+        + buildMainSVG({L,W,S,cover,nX,nY,layers,d,stock,lap,Lw,Ww})
+        + '<div class="lg">'
+        +   '<span><span class="sw" style="background:'+COLORS.blue+'"></span>Полномерные продольные</span>'
+        +   '<span><span class="sw" style="background:'+COLORS.green+'"></span>Обрезанные продольные</span>'
+        +   '<span><span class="sw" style="background:'+COLORS.orange+'"></span>Полномерные поперечные</span>'
+        +   '<span><span class="sw" style="background:'+COLORS.purple+'"></span>Обрезанные поперечные</span>'
+        + '</div>'
+        + '<div class="viz-caption">'
+        + 'Синие линии — целые хлысты по длинной стороне, оранжевые — по короткой. '
+        + 'Зелёные и фиолетовые — куски, полученные резкой хлыстов (в местах нахлёстов).'
+        + (layers==2 ? ' На чертеже показан 1 слой (всего слоёв: 2, все количества удвоены).' : '')
+        + '</div>'
+        + '<div class="viz-detail">'
+        +   '<div class="detail-title">Узел А — шаг сетки и защитный слой</div>'
+        +   buildDetailSVG({S,cover,d})
+        + '</div>'
+        + '</div>';
+
+  /* ---------- Раскрой хлыстов (визуализация) ---------- */
+  html += '<div class="card">'
+        + '<h2>Раскрой хлыстов по '+fmt(stock)+' мм</h2>'
+        + '<div class="cutvis">'
+        +   '<div class="cutvis-title">Каждый ряд — один хлыст и его куски</div>'
+        +   buildCuttingSVG(patterns, stock)
+        + '</div>'
+        + '<div class="note">'
+        +   'Число слева — сколько таких хлыстов нужно. Внутри — куски, получаемые из хлыста (подписаны длины). '
+        +   'Штриховка — обрезок (отход). Одинаковые хлысты сгруппированы.'
+        +   (patterns.length > 8 ? ' Показаны первые 8 паттернов, полный список — в таблице ниже.' : '')
+        + '</div>'
+        + '</div>';
+
+  /* ---------- Направления ---------- */
+  html += '<div class="card"><h2>Раскладка по направлениям</h2><div class="tw"><table>'
+        + '<thead><tr>'
+        + '<th>Направление</th><th class="num">Стержней</th><th class="num">Длина стержня, мм</th>'
+        + '<th>Раскрой одного стержня</th><th class="num">Полных кусков</th><th class="num">Обрезанных</th>'
+        + '<th class="num">Нахлёстов</th>'
+        + '</tr></thead><tbody>';
+
+  html += '<tr>'
+        + '<td><span class="dot" style="background:'+COLORS.blue+'"></span>Вдоль L (продольные)<br>'
+        + '<span style="color:#64748b;font-size:12px">шаг факт. '+fmt(stepXfact)+' мм</span></td>'
+        + '<td class="num">'+fmt(cntX)+'</td>'
+        + '<td class="num">'+fmt(Lw)+'</td>'
+        + '<td>'+cutDesc(segL)+'</td>'
+        + '<td class="num">'+fmt(blue)+'</td>'
+        + '<td class="num">'+fmt(green)+'</td>'
+        + '<td class="num">'+fmt(nLapsX)+'</td>'
+        + '</tr>';
+
+  html += '<tr>'
+        + '<td><span class="dot" style="background:'+COLORS.orange+'"></span>Вдоль W (поперечные)<br>'
+        + '<span style="color:#64748b;font-size:12px">шаг факт. '+fmt(stepYfact)+' мм</span></td>'
+        + '<td class="num">'+fmt(cntY)+'</td>'
+        + '<td class="num">'+fmt(Ww)+'</td>'
+        + '<td>'+cutDesc(segW)+'</td>'
+        + '<td class="num">'+fmt(orange)+'</td>'
+        + '<td class="num">'+fmt(purple)+'</td>'
+        + '<td class="num">'+fmt(nLapsY)+'</td>'
+        + '</tr>';
+
+  html += '</tbody></table></div>'
+        + '<div class="note">'
+        + 'Стержень длиннее хлыста режется на куски: <b>' + fmt(stock) + '</b> мм + остаток. '
+        + 'Каждый стык — нахлёст <b>' + fmt(lap) + ' мм</b>. '
+        + 'Если стержень целиком помещается в хлыст (Lw или Ww ≤ '+fmt(stock)+' мм), он идёт цельным куском.'
+        + '</div>'
+        + '</div>';
+
+  /* ---------- Таблица паттернов ---------- */
+  html += '<div class="card"><h2>Хлысты и их раскрой</h2><div class="tw"><table>'
+        + '<thead><tr>'
+        + '<th>Паттерн</th><th class="num">Кол-во хлыстов</th>'
+        + '<th>Раскрой</th><th class="num">Использовано, мм</th>'
+        + '<th class="num">Обрезок, мм</th><th class="num">Обрезок, м</th>'
+        + '</tr></thead><tbody>';
+
+  for(const p of patterns){
+    const pieces = [...p.pieces].sort((a,b) => b.length - a.length);
+    const used = stock - p.rem;
+    let cut = pieces.map(pc => {
+      const nm = pc.count > 1 ? pc.count + '×' : '';
+      return `<span class="badge" style="background:${COLORS[pc.type]}">${nm}${fmt(pc.length)}</span>`;
+    }).join('');
+    html += '<tr>'
+          + '<td><b>' + (p.count > 1 ? '× '+fmt(p.count)+' шт' : '1 шт') + '</b></td>'
+          + '<td class="num"><b>'+fmt(p.count)+'</b></td>'
+          + '<td>'+cut+'</td>'
+          + '<td class="num">'+fmt(used)+'</td>'
+          + '<td class="num">'+fmt(P(p.rem))+'</td>'
+          + '<td class="num">'+fmt(P(p.rem)*p.count/1000,1)+'</td>'
+          + '</tr>';
+  }
+
+  html += '<tr style="background:#f8fafc;font-weight:800">'
+        + '<td colspan="2">Всего хлыстов</td>'
+        + '<td></td>'
+        + '<td class="num">'+fmt(totalPieceLen)+'</td>'
+        + '<td class="num">'+fmt(wasteLen)+'</td>'
+        + '<td class="num">'+fmt(wasteLen/1000,1)+'</td></tr>';
+  html += '</tbody></table></div>'
+        + '<div class="note">'
+        + 'Каждый хлыст из строки даёт указанный набор кусков. '
+        + '<b>Полномерные куски ('+fmt(stock)+' мм)</b> занимают отдельный хлыст целиком, '
+        + 'более короткие — упаковываются по несколько штук.'
+        + '</div>'
+        + '</div>';
+
+  /* ---------- Примечания ---------- */
+  html += '<div class="card"><h2>Как считалось</h2>'
+        + '<div class="note">'
+        + '• Рабочие размеры: <code>'+fmt(Lw)+' × '+fmt(Ww)+' мм</code> (за вычетом защитного слоя '+fmt(cover)+' мм с каждой стороны).<br>'
+        + '• Количество стержней: <code>N = floor(размер / шаг) + 1</code>, слоёв — '+layers+'.<br>'
+        + '• Стержень длиннее хлыста режется на куски с нахлёстом <code>'+fmt(lap)+' мм</code>:<br>'
+        + '&nbsp;&nbsp;— продольный: <b>'+cutDesc(segL)+'</b> ('+(segL.length-1)+' нахлёст(ов) на стержень)<br>'
+        + '&nbsp;&nbsp;— поперечный: <b>'+cutDesc(segW)+'</b> ('+(segW.length-1)+' нахлёст(ов) на стержень)<br>'
+        + '• Раскрой оптимизирован (first-fit decreasing): короткие остатки от одних стержней используются для других.<br>'
+        + '• Масса: <code>m = π/4 · d² · 7850</code> кг/м.<br><br>'
+        + '<b>Рекомендация:</b> добавьте 2–5 % запаса к количеству хлыстов на подрезку по месту, брак и неучтённые элементы (углы, усиления, примыкания).'
+        + '</div></div>';
+
+  out.innerHTML = html;
+}
+
+calc();
+</script>
+</body>
+</html>

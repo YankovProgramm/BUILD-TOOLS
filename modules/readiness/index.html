@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор готовности монолитных конструкций</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:#151f33; --card2:#1c2942;
+    --accent:#38bdf8; --text:#e6edf7; --muted:#8ba0bd; --border:#26364f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:20px;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%, #17233b, #0b1220 60%);
+    color:var(--text);min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+
+  /* Табы типов */
+  .type-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .type-tab{
+    background:var(--card);border:1px solid var(--border);
+    color:var(--muted);padding:8px 12px;font-size:12px;border-radius:10px;
+    cursor:pointer;transition:.15s;white-space:nowrap;font-family:inherit;
+  }
+  .type-tab:hover{background:var(--card2);color:var(--text)}
+  .type-tab.active{
+    background:linear-gradient(135deg,#0ea5e9,#0284c7);
+    color:#fff;border-color:#0284c7;font-weight:600;
+  }
+
+  /* Экземпляры конструкций */
+  .inst-row{
+    display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;
+    margin-bottom:16px;padding:10px 12px;
+    background:rgba(21,31,51,.55);border:1px solid var(--border);border-radius:12px;
+  }
+  .inst-tabs{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+  .inst-tab{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:6px 10px 6px 12px;background:var(--card);
+    border:1px solid var(--border);border-radius:99px;
+    color:var(--muted);font-size:12px;cursor:pointer;
+    transition:.15s;font-family:inherit;white-space:nowrap;
+    max-width:100%;
+  }
+  .inst-tab:hover{background:var(--card2);color:var(--text)}
+  .inst-tab.active{
+    background:linear-gradient(135deg,#0ea5e9,#0284c7);
+    color:#fff;border-color:#0284c7;font-weight:600;
+  }
+  .inst-tab .inst-name{
+    overflow:hidden;text-overflow:ellipsis;max-width:220px;
+  }
+  .inst-tab .inst-progress{
+    background:rgba(0,0,0,.25);
+    padding:1px 8px;border-radius:99px;
+    font-size:11px;font-weight:700;
+  }
+  .inst-tab.active .inst-progress{
+    background:rgba(255,255,255,.25);
+  }
+  .inst-add{
+    background:transparent;border:1px dashed var(--border);
+    color:var(--muted);
+  }
+  .inst-add:hover{border-color:var(--accent);color:var(--accent);background:rgba(56,189,248,.05)}
+  .inst-actions{display:flex;gap:4px}
+  .inst-actions .btn-mini{width:28px;height:28px;font-size:13px}
+
+  /* Сводка */
+  .summary{
+    position:sticky;top:0;z-index:20;
+    background:linear-gradient(135deg,#17304d,#151f33);
+    border:1px solid var(--border);border-radius:16px;
+    padding:16px 18px;margin-bottom:16px;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  .summary-grid{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+  .stat-label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+  .stat-value{font-size:34px;font-weight:800;line-height:1}
+  .stat-value.remain{color:#94a3b8}
+  .bar{height:14px;border-radius:99px;background:#0d1727;overflow:hidden;border:1px solid var(--border)}
+  .bar-fill{height:100%;width:0%;border-radius:99px;transition:width .35s, background .35s;background:var(--accent)}
+  .summary-foot{
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    font-size:12px;color:var(--muted);margin-top:8px;
+  }
+  #save-status{color:#4ade80;white-space:nowrap}
+
+  /* Кнопки */
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  button{
+    background:var(--card2);color:var(--text);
+    border:1px solid var(--border);border-radius:10px;
+    padding:8px 14px;font-size:13px;cursor:pointer;transition:.15s;font-family:inherit;
+  }
+  button:hover{background:#24365a;border-color:#3b5275}
+  button:active{transform:translateY(1px)}
+  button.primary{background:linear-gradient(135deg,#0ea5e9,#0284c7);border-color:#0284c7;font-weight:600}
+  button.primary:hover{background:linear-gradient(135deg,#38bdf8,#0ea5e9)}
+
+  /* Группы */
+  .group{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:14px;padding:14px 16px;margin-bottom:12px;transition:.2s;
+  }
+  .group.group-off{opacity:.5}
+  .group-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .chk{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+  .chk input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+  .group-name{font-weight:700;font-size:15px}
+  .badge{
+    font-size:11px;color:var(--muted);
+    background:#0d1727;border:1px solid var(--border);
+    padding:2px 8px;border-radius:99px;
+  }
+  .badge.small{font-size:10px;padding:1px 7px}
+  .gprog{margin-left:auto;font-weight:700;font-size:14px;color:var(--accent)}
+  .contrib{font-size:11px;color:var(--muted)}
+  .gbar{height:8px;border-radius:99px;background:#0d1727;overflow:hidden;margin-bottom:10px}
+  .gbar-fill{height:100%;width:0%;background:linear-gradient(90deg,#0ea5e9,#22d3ee);transition:width .35s}
+
+  /* Пункты */
+  .item{
+    display:grid;
+    grid-template-columns:22px minmax(0,1fr) auto 130px 78px 26px 26px;
+    gap:8px;align-items:center;
+    padding:8px 10px;background:var(--card2);
+    border-radius:10px;margin-bottom:6px;transition:.2s;
+  }
+  .item.item-off{opacity:.4}
+  .item-name{font-size:13.5px;line-height:1.3;word-break:break-word}
+  .item input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+  .item input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+  .num{display:flex;align-items:center;gap:3px;justify-content:flex-end}
+  .num input{
+    width:56px;background:#0d1727;color:var(--text);
+    border:1px solid var(--border);border-radius:8px;
+    padding:5px 6px;font-size:13px;text-align:right;
+  }
+  .num input:focus{outline:1px solid var(--accent)}
+  .num span{font-size:12px;color:var(--muted)}
+
+  .btn-mini{
+    padding:0;width:24px;height:24px;border-radius:6px;
+    background:transparent;border:1px solid var(--border);
+    font-size:14px;line-height:1;color:var(--muted);
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .btn-mini:hover{background:#1f3a5f;color:#93c5fd;border-color:#3b5275}
+  .btn-mini.danger:hover{background:#3a1a1a;color:#f87171;border-color:#7f1d1d}
+
+  .btn-add{
+    background:transparent;border:1px dashed var(--border);
+    color:var(--muted);padding:7px 12px;font-size:12px;
+    border-radius:8px;width:100%;cursor:pointer;transition:.15s;
+  }
+  .btn-add:hover{border-color:var(--accent);color:var(--accent);background:rgba(56,189,248,.05)}
+
+  .empty{
+    font-size:12px;color:var(--muted);font-style:italic;
+    padding:10px;text-align:center;border:1px dashed var(--border);border-radius:8px;
+    margin-bottom:6px;
+  }
+
+  /* Модалки */
+  .modal{
+    display:none;position:fixed;inset:0;
+    background:rgba(0,0,0,.75);z-index:100;
+    align-items:center;justify-content:center;padding:20px;
+  }
+  .modal.show{display:flex}
+  .modal-content{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;
+    width:100%;max-width:900px;max-height:92vh;
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .modal-content.small{max-width:460px}
+  .modal-head{
+    padding:14px 20px;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .modal-title{font-weight:700;font-size:16px}
+  .modal-body{padding:20px;overflow-y:auto;flex:1}
+  .modal-foot{
+    padding:14px 20px;border-top:1px solid var(--border);
+    display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;
+  }
+
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .field input{
+    width:100%;background:#0d1727;color:var(--text);
+    border:1px solid var(--border);border-radius:10px;
+    padding:10px 12px;font-size:14px;font-family:inherit;
+  }
+  .field input:focus{outline:1px solid var(--accent)}
+  .edit-hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px}
+
+  /* Отчёт */
+  .rpt h1{font-size:20px;margin:0 0 4px;color:var(--text)}
+  .rpt-type{font-size:13px;color:var(--muted);margin-bottom:4px}
+  .rpt-date{color:var(--muted);font-size:12px;margin-bottom:20px}
+  .rpt-summary{
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;
+    margin-bottom:20px;padding:16px;background:#0d1727;border-radius:12px;
+  }
+  .rpt-summary>div{display:flex;flex-direction:column;gap:4px}
+  .rpt-summary span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .rpt-summary b{font-size:26px}
+  .rpt-table{width:100%;border-collapse:collapse;font-size:13px}
+  .rpt-table th,.rpt-table td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)}
+  .rpt-table th{
+    background:#0d1727;font-size:11px;text-transform:uppercase;
+    letter-spacing:.05em;color:var(--muted);
+  }
+  .rpt-table .rpt-group td{background:#1a2a44;font-weight:700}
+  .rpt-table .rpt-sub td:first-child{padding-left:24px;color:var(--muted)}
+  .rpt-table .rpt-off{opacity:.5}
+
+  /* Адаптив */
+  @media (max-width:720px){
+    .stat-value{font-size:26px}
+    .item{
+      grid-template-columns:22px 1fr 74px 26px 26px;
+      grid-template-areas:
+        "chk name num edit rm"
+        "rng rng  rng rng  rng";
+    }
+    .item>*:nth-child(1){grid-area:chk}
+    .item>*:nth-child(2){grid-area:name}
+    .item>*:nth-child(3){display:none}
+    .item>*:nth-child(4){grid-area:rng;width:100%}
+    .item>*:nth-child(5){grid-area:num}
+    .item>*:nth-child(6){grid-area:edit}
+    .item>*:nth-child(7){grid-area:rm}
+  }
+
+  details{margin-top:16px;color:var(--muted);font-size:13px}
+  summary{cursor:pointer;color:var(--accent)}
+  details p{margin:8px 0}
+
+  /* Печать */
+  @media print {
+    body{background:#fff !important;color:#000 !important;padding:0}
+    body>*{display:none !important}
+    #report-modal{display:block !important;position:static;background:#fff;padding:0}
+    .modal-content{
+      background:#fff !important;border:none !important;border-radius:0 !important;
+      max-width:none !important;max-height:none !important;box-shadow:none !important;
+      display:block !important;
+    }
+    .modal-head,.modal-foot{display:none !important}
+    .modal-body{padding:0;overflow:visible}
+    .rpt h1,.rpt-type,.rpt-date,.rpt-summary span,.rpt-table td,.rpt-table th{color:#000 !important}
+    .rpt-summary{background:#eee !important}
+    .rpt-summary b{color:#000 !important}
+    .rpt-table th{background:#ddd !important;color:#000 !important}
+    .rpt-table .rpt-group td{background:#eee !important;color:#000 !important}
+    .rpt-table td,.rpt-table th{border-color:#999 !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Калькулятор готовности монолитных конструкций</h1>
+  <div class="sub">Выберите тип конструкции и её экземпляр. У каждого экземпляра — свой набор этапов и прогресс.</div>
+
+  <!-- ТАБЫ ТИПОВ -->
+  <div class="type-tabs" id="type-tabs"></div>
+
+  <!-- ЭКЗЕМПЛЯРЫ -->
+  <div class="inst-row">
+    <div class="inst-tabs" id="inst-tabs"></div>
+    <div class="inst-actions">
+      <button class="btn-mini" id="btn-rename-instance" title="Переименовать текущую конструкцию">✎</button>
+      <button class="btn-mini" id="btn-duplicate-instance" title="Дублировать текущую конструкцию">⧉</button>
+      <button class="btn-mini danger" id="btn-delete-instance" title="Удалить текущую конструкцию">🗑</button>
+    </div>
+  </div>
+
+  <!-- СВОДКА -->
+  <div class="summary">
+    <div class="summary-grid">
+      <div>
+        <div class="stat-label">Готовность конструкции</div>
+        <div class="stat-value" id="total-val">0%</div>
+      </div>
+      <div>
+        <div class="stat-label">Осталось до 100%</div>
+        <div class="stat-value remain" id="remain-val">100%</div>
+      </div>
+    </div>
+    <div class="bar"><div class="bar-fill" id="total-bar"></div></div>
+    <div class="summary-foot">
+      <span id="foot-text"></span>
+      <span id="save-status"></span>
+    </div>
+  </div>
+
+  <!-- КНОПКИ -->
+  <div class="toolbar">
+    <button id="btn-report" class="primary">📄 Отчёт и экспорт</button>
+    <button id="btn-save-json">💾 Сохранить проект JSON</button>
+    <button id="btn-load-json">📂 Загрузить JSON</button>
+    <button id="btn-full">Все 100%</button>
+    <button id="btn-zero">Обнулить %</button>
+    <button id="btn-enable">Включить всё</button>
+    <button id="btn-add-group">+ Своя группа</button>
+    <button id="btn-reset">Сбросить конструкцию</button>
+  </div>
+
+  <input type="file" id="file-input" accept=".json,application/json" style="display:none">
+
+  <div id="groups"></div>
+
+  <details>
+    <summary>Как это работает</summary>
+    <p><b>Тип</b> — категория работ (плита, стена, фундамент…). <b>Экземпляр</b> — конкретная конструкция этого типа: «Плита в осях А-Б/1-5», «Плита 2 этажа», «Стена ось 3» и т.д.</p>
+    <p>У каждого экземпляра свой независимый набор групп, подэтапов, весов и сохранённого прогресса. Кнопка <b>⧉ Дублировать</b> копирует экземпляр целиком вместе с прогрессом — удобно, когда одинаковые конструкции на разных этажах.</p>
+    <p>Итог = сумма (вес группы × прогресс группы) / сумма весов включённых групп. Отключённые этапы исключаются, веса нормализуются.</p>
+    <p>JSON-файл проекта хранит <b>все типы и все их экземпляры</b> сразу. localStorage сохраняет всё автоматически при каждом изменении.</p>
+    <p>Внизу сводки показывается средняя готовность по всем экземплярам текущего типа.</p>
+  </details>
+</div>
+
+<!-- МОДАЛКА РЕДАКТИРОВАНИЯ -->
+<div class="modal" id="edit-modal">
+  <div class="modal-content small">
+    <div class="modal-head">
+      <div class="modal-title" id="edit-title">Редактирование</div>
+      <button class="btn-mini" id="btn-close-edit" title="Закрыть">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Название</label>
+        <input type="text" id="edit-name" maxlength="160">
+      </div>
+      <div class="field" id="edit-weight-field">
+        <label>Вес</label>
+        <input type="number" id="edit-weight" min="0.1" step="0.1">
+      </div>
+      <div class="edit-hint" id="edit-hint"></div>
+    </div>
+    <div class="modal-foot">
+      <button id="btn-cancel-edit">Отмена</button>
+      <button id="btn-save-edit" class="primary">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА ОТЧЁТА -->
+<div class="modal" id="report-modal">
+  <div class="modal-content">
+    <div class="modal-head">
+      <div class="modal-title">Отчёт о готовности</div>
+      <button class="btn-mini" id="btn-close-report" title="Закрыть">✕</button>
+    </div>
+    <div class="modal-body" id="report-body"></div>
+    <div class="modal-foot">
+      <button id="btn-txt">📄 Скачать TXT</button>
+      <button id="btn-csv">📊 Скачать Excel (CSV)</button>
+      <button id="btn-print">🖨 Печать / PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= ТИПЫ КОНСТРУКЦИЙ ================= */
+const TYPES_DEF = {
+  plate: {
+    name: 'Монолитная плита перекрытия',
+    short: 'Плита перекрытия',
+    defaultName: 'Плита перекрытия 1',
+    build: () => [
+      { id:'A', name:'A. Опалубка низа / подготовка', weight:20, items:[
+        { id:'A1', name:'Разметка и подготовка основания', weight:10 },
+        { id:'A2', name:'Монтаж стоек / лесов', weight:30 },
+        { id:'A3', name:'Установка балок / прогонов', weight:25 },
+        { id:'A4', name:'Монтаж щитов опалубки низа', weight:35 },
+      ]},
+      { id:'B', name:'B. Армирование', weight:55, items:[
+        { id:'B1', name:'Нижняя сетка', weight:25 },
+        { id:'B2', name:'Усиление нижней зоны', weight:12 },
+        { id:'B3', name:'Фиксаторы («лягушки» / стульчики / каркасы)', weight:10 },
+        { id:'B4', name:'Колодцы, проёмы, закладные в теле плиты', weight:8 },
+        { id:'B5', name:'Верхняя сетка', weight:22 },
+        { id:'B6', name:'Усиление верхней зоны', weight:11 },
+        { id:'B7', name:'Установка закладных деталей', weight:12 },
+      ]},
+      { id:'C', name:'C. Опалубка по периметру', weight:5, items:[
+        { id:'C1', name:'Монтаж бортовой опалубки', weight:70 },
+        { id:'C2', name:'Крепление и герметизация', weight:30 },
+      ]},
+      { id:'D', name:'D. Подготовка к бетонированию', weight:5, items:[
+        { id:'D1', name:'Очистка / продувка / уборка', weight:40 },
+        { id:'D2', name:'Обработка каркаса кислотой / обезжиривание (опция)', weight:20 },
+        { id:'D3', name:'Проверка и приёмка', weight:40 },
+      ]},
+      { id:'E', name:'E. Бетонирование (по секциям)', weight:15, isSection:true, items:[
+        { id:'E1', name:'Секция 1', weight:50 },
+        { id:'E2', name:'Секция 2', weight:50 },
+      ]},
+    ]
+  },
+  wall: {
+    name: 'Монолитная стена',
+    short: 'Стена',
+    defaultName: 'Стена 1',
+    build: () => [
+      { id:'A', name:'A. Опалубка', weight:25, items:[
+        { id:'A1', name:'Разметка и выставление осей', weight:15 },
+        { id:'A2', name:'Монтаж щитов с одной стороны', weight:35 },
+        { id:'A3', name:'Монтаж щитов с другой стороны', weight:30 },
+        { id:'A4', name:'Стяжки, распорки, раскосы', weight:20 },
+      ]},
+      { id:'B', name:'B. Армирование', weight:50, items:[
+        { id:'B1', name:'Вертикальные стержни', weight:25 },
+        { id:'B2', name:'Горизонтальные стержни / хомуты', weight:25 },
+        { id:'B3', name:'Усиление углов и примыканий', weight:15 },
+        { id:'B4', name:'Усиление проёмов', weight:15 },
+        { id:'B5', name:'Фиксаторы защитного слоя', weight:20 },
+      ]},
+      { id:'C', name:'C. Закладные и проёмы', weight:5, items:[
+        { id:'C1', name:'Оконные / дверные проёмы', weight:50 },
+        { id:'C2', name:'Закладные детали, гильзы', weight:50 },
+      ]},
+      { id:'D', name:'D. Подготовка к бетонированию', weight:5, items:[
+        { id:'D1', name:'Очистка и уборка', weight:50 },
+        { id:'D2', name:'Проверка и приёмка', weight:50 },
+      ]},
+      { id:'E', name:'E. Бетонирование (по ярусам/секциям)', weight:15, isSection:true, items:[
+        { id:'E1', name:'Захватка 1', weight:50 },
+        { id:'E2', name:'Захватка 2', weight:50 },
+      ]},
+    ]
+  },
+  strip: {
+    name: 'Ленточный фундамент',
+    short: 'Ленточный фундамент',
+    defaultName: 'Ленточный фундамент 1',
+    build: () => [
+      { id:'A', name:'A. Подготовка основания', weight:15, items:[
+        { id:'A1', name:'Разметка', weight:20 },
+        { id:'A2', name:'Выемка грунта / планировка', weight:30 },
+        { id:'A3', name:'Песчано-щебёночная подушка', weight:35 },
+        { id:'A4', name:'Геотекстиль / гидроизоляция', weight:15 },
+      ]},
+      { id:'B', name:'B. Опалубка', weight:15, items:[
+        { id:'B1', name:'Монтаж опалубки', weight:70 },
+        { id:'B2', name:'Крепление и раскосы', weight:30 },
+      ]},
+      { id:'C', name:'C. Армирование', weight:40, items:[
+        { id:'C1', name:'Нижний пояс', weight:25 },
+        { id:'C2', name:'Верхний пояс', weight:25 },
+        { id:'C3', name:'Хомуты / поперечная арматура', weight:20 },
+        { id:'C4', name:'Усиление углов и примыканий', weight:15 },
+        { id:'C5', name:'Фиксаторы защитного слоя', weight:15 },
+      ]},
+      { id:'D', name:'D. Закладные и вводы', weight:10, items:[
+        { id:'D1', name:'Гильзы под коммуникации', weight:60 },
+        { id:'D2', name:'Закладные детали', weight:40 },
+      ]},
+      { id:'E', name:'E. Подготовка к бетонированию', weight:5, items:[
+        { id:'E1', name:'Очистка и уборка', weight:50 },
+        { id:'E2', name:'Проверка и приёмка', weight:50 },
+      ]},
+      { id:'F', name:'F. Бетонирование (по секциям)', weight:15, isSection:true, items:[
+        { id:'F1', name:'Секция 1', weight:50 },
+        { id:'F2', name:'Секция 2', weight:50 },
+      ]},
+    ]
+  },
+  slabfound: {
+    name: 'Плитный фундамент',
+    short: 'Плитный фундамент',
+    defaultName: 'Плитный фундамент 1',
+    build: () => [
+      { id:'A', name:'A. Подготовка основания', weight:10, items:[
+        { id:'A1', name:'Разметка', weight:15 },
+        { id:'A2', name:'Выемка грунта / планировка', weight:25 },
+        { id:'A3', name:'Песчано-щебёночная подушка', weight:35 },
+        { id:'A4', name:'Геотекстиль', weight:25 },
+      ]},
+      { id:'B', name:'B. Бетонная подготовка', weight:5, items:[
+        { id:'B1', name:'Устройство подбетонки', weight:100 },
+      ]},
+      { id:'C', name:'C. Гидроизоляция', weight:5, items:[
+        { id:'C1', name:'Обмазочная / рулонная гидроизоляция', weight:100 },
+      ]},
+      { id:'D', name:'D. Опалубка по периметру', weight:10, items:[
+        { id:'D1', name:'Монтаж бортовой опалубки', weight:70 },
+        { id:'D2', name:'Крепление и герметизация', weight:30 },
+      ]},
+      { id:'E', name:'E. Армирование', weight:40, items:[
+        { id:'E1', name:'Нижняя сетка', weight:25 },
+        { id:'E2', name:'Верхняя сетка', weight:20 },
+        { id:'E3', name:'Усиление (углы, проёмы, под колонны)', weight:20 },
+        { id:'E4', name:'Фиксаторы защитного слоя', weight:15 },
+        { id:'E5', name:'Закладные детали', weight:20 },
+      ]},
+      { id:'F', name:'F. Подготовка к бетонированию', weight:5, items:[
+        { id:'F1', name:'Очистка и уборка', weight:50 },
+        { id:'F2', name:'Проверка и приёмка', weight:50 },
+      ]},
+      { id:'G', name:'G. Бетонирование (по секциям)', weight:25, isSection:true, items:[
+        { id:'G1', name:'Секция 1', weight:50 },
+        { id:'G2', name:'Секция 2', weight:50 },
+      ]},
+    ]
+  },
+  colfound: {
+    name: 'Столбчатый фундамент',
+    short: 'Столбчатый фундамент',
+    defaultName: 'Столбчатый фундамент 1',
+    build: () => [
+      { id:'A', name:'A. Разметка и подготовка', weight:10, items:[
+        { id:'A1', name:'Разметка осей', weight:40 },
+        { id:'A2', name:'Подготовка основания', weight:60 },
+      ]},
+      { id:'B', name:'B. Опалубка', weight:20, items:[
+        { id:'B1', name:'Монтаж опалубки столбов / стаканов', weight:70 },
+        { id:'B2', name:'Крепление', weight:30 },
+      ]},
+      { id:'C', name:'C. Армирование', weight:40, items:[
+        { id:'C1', name:'Каркасы столбов', weight:40 },
+        { id:'C2', name:'Подколонники / стаканы', weight:30 },
+        { id:'C3', name:'Выпуски под колонны', weight:15 },
+        { id:'C4', name:'Фиксаторы защитного слоя', weight:15 },
+      ]},
+      { id:'D', name:'D. Закладные', weight:10, items:[
+        { id:'D1', name:'Закладные под колонны / анкеры', weight:60 },
+        { id:'D2', name:'Гильзы / вводы', weight:40 },
+      ]},
+      { id:'E', name:'E. Подготовка', weight:5, items:[
+        { id:'E1', name:'Очистка и приёмка', weight:100 },
+      ]},
+      { id:'F', name:'F. Бетонирование (по столбам)', weight:15, isSection:true, items:[
+        { id:'F1', name:'Столб 1', weight:50 },
+        { id:'F2', name:'Столб 2', weight:50 },
+      ]},
+    ]
+  },
+  column: {
+    name: 'Монолитная колонна',
+    short: 'Колонна',
+    defaultName: 'Колонна 1',
+    build: () => [
+      { id:'A', name:'A. Опалубка', weight:25, items:[
+        { id:'A1', name:'Монтаж опалубки', weight:50 },
+        { id:'A2', name:'Крепление и раскосы', weight:30 },
+        { id:'A3', name:'Опалубка оголовка', weight:20 },
+      ]},
+      { id:'B', name:'B. Армирование', weight:45, items:[
+        { id:'B1', name:'Основные стержни', weight:35 },
+        { id:'B2', name:'Хомуты', weight:30 },
+        { id:'B3', name:'Стыковка с выпусками', weight:20 },
+        { id:'B4', name:'Фиксаторы защитного слоя', weight:15 },
+      ]},
+      { id:'C', name:'C. Закладные и выпуски', weight:5, items:[
+        { id:'C1', name:'Закладные детали', weight:100 },
+      ]},
+      { id:'D', name:'D. Подготовка', weight:5, items:[
+        { id:'D1', name:'Очистка и приёмка', weight:100 },
+      ]},
+      { id:'E', name:'E. Бетонирование (по ярусам/секциям)', weight:20, isSection:true, items:[
+        { id:'E1', name:'Захватка 1', weight:50 },
+        { id:'E2', name:'Захватка 2', weight:50 },
+      ]},
+    ]
+  },
+  stair: {
+    name: 'Монолитная лестница',
+    short: 'Лестница',
+    defaultName: 'Лестница 1',
+    build: () => [
+      { id:'A', name:'A. Опалубка', weight:30, items:[
+        { id:'A1', name:'Леса / подпорки', weight:25 },
+        { id:'A2', name:'Щиты марша', weight:30 },
+        { id:'A3', name:'Щиты площадок', weight:20 },
+        { id:'A4', name:'Опалубка ступеней', weight:25 },
+      ]},
+      { id:'B', name:'B. Армирование', weight:40, items:[
+        { id:'B1', name:'Каркас марша', weight:30 },
+        { id:'B2', name:'Каркас площадок', weight:30 },
+        { id:'B3', name:'Усиление примыканий', weight:20 },
+        { id:'B4', name:'Фиксаторы защитного слоя', weight:20 },
+      ]},
+      { id:'C', name:'C. Закладные', weight:5, items:[
+        { id:'C1', name:'Закладные под ограждения', weight:100 },
+      ]},
+      { id:'D', name:'D. Подготовка', weight:5, items:[
+        { id:'D1', name:'Очистка и приёмка', weight:100 },
+      ]},
+      { id:'E', name:'E. Бетонирование (по маршам)', weight:20, isSection:true, items:[
+        { id:'E1', name:'Марш 1', weight:50 },
+        { id:'E2', name:'Марш 2', weight:50 },
+      ]},
+    ]
+  },
+  beam: {
+    name: 'Монолитная балка / ригель',
+    short: 'Балка / ригель',
+    defaultName: 'Балка 1',
+    build: () => [
+      { id:'A', name:'A. Опалубка', weight:25, items:[
+        { id:'A1', name:'Леса / подпорки', weight:30 },
+        { id:'A2', name:'Щиты днища', weight:30 },
+        { id:'A3', name:'Боковые щиты', weight:25 },
+        { id:'A4', name:'Крепление и раскосы', weight:15 },
+      ]},
+      { id:'B', name:'B. Армирование', weight:45, items:[
+        { id:'B1', name:'Продольная арматура', weight:30 },
+        { id:'B2', name:'Хомуты', weight:25 },
+        { id:'B3', name:'Усиление опорных зон', weight:20 },
+        { id:'B4', name:'Стыковка с выпусками', weight:15 },
+        { id:'B5', name:'Фиксаторы защитного слоя', weight:10 },
+      ]},
+      { id:'C', name:'C. Закладные', weight:5, items:[
+        { id:'C1', name:'Закладные детали', weight:100 },
+      ]},
+      { id:'D', name:'D. Подготовка', weight:5, items:[
+        { id:'D1', name:'Очистка и приёмка', weight:100 },
+      ]},
+      { id:'E', name:'E. Бетонирование (по секциям)', weight:20, isSection:true, items:[
+        { id:'E1', name:'Секция 1', weight:50 },
+        { id:'E2', name:'Секция 2', weight:50 },
+      ]},
+    ]
+  },
+  custom: {
+    name: 'Своя конструкция',
+    short: 'Своя конструкция',
+    defaultName: 'Своя конструкция 1',
+    build: () => [
+      { id:'A', name:'A. Этапы', weight:100, items:[] }
+    ]
+  }
+};
+
+/* ================= ХРАНИЛИЩЕ ================= */
+const STORAGE_KEY_V3 = 'monolith_calc_v3';
+const STORAGE_KEY_V2 = 'monolith_calc_v2';
+const STORAGE_KEY_V1 = 'monolith_plate_calc_v1';
+
+/* STORE = { typeId: { instances: [{id, name, data, state}], activeId } } */
+const STORE = {};
+let activeType = 'plate';
+let currentInstance = null;
+
+let DATA = [];
+let state = { groups:{}, items:{} };
+const refs = { groups:{}, totalVal:null, remainVal:null, totalBar:null, footText:null, saveStatus:null };
+
+/* ================= УТИЛИТЫ ================= */
+const clamp = v => {
+  v = Math.round(Number(v));
+  if (!isFinite(v)) v = 0;
+  return Math.max(0, Math.min(100, v));
+};
+const fmt = n => (Math.round(n*10)/10).toFixed(1).replace('.', ',');
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p => p + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+const deepCopy = o => JSON.parse(JSON.stringify(o));
+
+/* ================= ИНСТАНСЫ И STATE ================= */
+function ensureStateForInstance(inst){
+  if (!inst.state) inst.state = { groups:{}, items:{} };
+  inst.data.forEach(g => {
+    if (!inst.state.groups[g.id]) inst.state.groups[g.id] = { enabled:true };
+    g.items.forEach(it => {
+      if (!inst.state.items[it.id]) inst.state.items[it.id] = { enabled:true, value:0 };
+    });
+  });
+}
+
+function makeInstance(typeId, name){
+  const inst = {
+    id: uid('inst'),
+    name: name || (TYPES_DEF[typeId]?.defaultName || 'Конструкция'),
+    data: TYPES_DEF[typeId].build(),
+    state: null
+  };
+  ensureStateForInstance(inst);
+  return inst;
+}
+
+function ensureType(typeId){
+  if (!STORE[typeId]){
+    STORE[typeId] = { instances: [], activeId: null };
+  }
+  const t = STORE[typeId];
+  if (t.instances.length === 0){
+    const inst = makeInstance(typeId);
+    t.instances.push(inst);
+    t.activeId = inst.id;
+  }
+  if (!t.activeId || !t.instances.find(i => i.id === t.activeId)){
+    t.activeId = t.instances[0].id;
+  }
+  t.instances.forEach(ensureStateForInstance);
+}
+
+/* ================= LOCALSTORAGE ================= */
+function makePayload(){
+  return {
+    app: 'monolith-calc',
+    version: 3,
+    savedAt: new Date().toISOString(),
+    activeType,
+    store: STORE
+  };
+}
+
+let saveTimer = null;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveToLocal, 250);
+}
+
+function saveToLocal(){
+  try {
+    localStorage.setItem(STORAGE_KEY_V3, JSON.stringify(makePayload()));
+    flashSaved();
+  } catch(e){
+    console.warn('Не удалось сохранить в localStorage', e);
+  }
+}
+
+function loadFromLocal(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_V3);
+    if (!raw) return false;
+    const p = JSON.parse(raw);
+    if (!p || !p.store || typeof p.store !== 'object') return false;
+
+    Object.keys(STORE).forEach(k => delete STORE[k]);
+    Object.keys(p.store).forEach(typeId => {
+      const t = p.store[typeId];
+      if (!t) return;
+      if (Array.isArray(t.instances)){
+        STORE[typeId] = t;
+      } else if (Array.isArray(t.data)){
+        // v2 формат — один экземпляр
+        const inst = {
+          id: uid('inst'),
+          name: TYPES_DEF[typeId]?.defaultName || 'Конструкция',
+          data: t.data,
+          state: t.state || null
+        };
+        ensureStateForInstance(inst);
+        STORE[typeId] = { instances: [inst], activeId: inst.id };
+      }
+    });
+    if (p.activeType && STORE[p.activeType]) activeType = p.activeType;
+    return true;
+  } catch(e){
+    console.warn('Ошибка чтения localStorage:', e);
+    return false;
+  }
+}
+
+function tryMigrateV2(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_V2);
+    if (!raw) return false;
+    const p = JSON.parse(raw);
+    if (!p || !p.store) return false;
+    Object.keys(STORE).forEach(k => delete STORE[k]);
+    Object.keys(p.store).forEach(typeId => {
+      const t = p.store[typeId];
+      if (!t || !Array.isArray(t.data)) return;
+      const inst = {
+        id: uid('inst'),
+        name: TYPES_DEF[typeId]?.defaultName || 'Конструкция',
+        data: t.data,
+        state: t.state || null
+      };
+      ensureStateForInstance(inst);
+      STORE[typeId] = { instances: [inst], activeId: inst.id };
+    });
+    if (p.activeType && STORE[p.activeType]) activeType = p.activeType;
+    return true;
+  } catch(e){ return false; }
+}
+
+function tryMigrateV1(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_V1);
+    if (!raw) return false;
+    const p = JSON.parse(raw);
+    if (!p || !Array.isArray(p.data)) return false;
+    const inst = {
+      id: uid('inst'),
+      name: TYPES_DEF.plate?.defaultName || 'Плита перекрытия 1',
+      data: p.data,
+      state: p.state || null
+    };
+    ensureStateForInstance(inst);
+    STORE.plate = { instances: [inst], activeId: inst.id };
+    activeType = 'plate';
+    return true;
+  } catch(e){ return false; }
+}
+
+function flashSaved(){
+  if (!refs.saveStatus) return;
+  refs.saveStatus.textContent = '💾 сохранено ' + new Date().toLocaleTimeString('ru-RU');
+}
+
+/* ================= РАСЧЁТ ================= */
+function computeForDataState(data, st){
+  let totalNum = 0, totalWeight = 0;
+  const groupResults = [];
+  data.forEach(g => {
+    const gEnabled = st.groups[g.id]?.enabled ?? false;
+    let num = 0, den = 0;
+    g.items.forEach(it => {
+      const s = st.items[it.id];
+      if (!s || !s.enabled) return;
+      num += (it.weight || 0) * s.value;
+      den += (it.weight || 0);
+    });
+    const gp = den ? num / den : 0;
+    if (gEnabled){
+      totalNum += (g.weight || 0) * gp;
+      totalWeight += (g.weight || 0);
+    }
+    groupResults.push({ group:g, gp, gEnabled });
+  });
+  return { total: totalWeight ? totalNum / totalWeight : 0, totalWeight, groupResults };
+}
+
+function computeAll(){ return computeForDataState(DATA, state); }
+function computeForInstance(inst){ return computeForDataState(inst.data, inst.state).total; }
+
+/* ================= ТАБЫ ТИПОВ ================= */
+function buildTabsUI(){
+  const wrap = document.getElementById('type-tabs');
+  wrap.innerHTML = '';
+  Object.keys(TYPES_DEF).forEach(id => {
+    const def = TYPES_DEF[id];
+    const btn = document.createElement('button');
+    btn.className = 'type-tab';
+    btn.dataset.type = id;
+    btn.title = def.name;
+    btn.addEventListener('click', () => switchType(id));
+    wrap.appendChild(btn);
+  });
+}
+
+function updateTabs(){
+  document.querySelectorAll('.type-tab').forEach(btn => {
+    const typeId = btn.dataset.type;
+    btn.classList.toggle('active', typeId === activeType);
+    const t = STORE[typeId];
+    const count = t?.instances?.length || 0;
+    const def = TYPES_DEF[typeId];
+    btn.textContent = def.short + (count > 1 ? ` (${count})` : '');
+  });
+}
+
+/* ================= ЧИПЫ ИНСТАНСОВ ================= */
+function renderInstanceTabs(){
+  const wrap = document.getElementById('inst-tabs');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+
+  const t = STORE[activeType];
+  if (!t) return;
+
+  t.instances.forEach(inst => {
+    const btn = document.createElement('button');
+    btn.className = 'inst-tab' + (inst.id === t.activeId ? ' active' : '');
+    btn.dataset.id = inst.id;
+    btn.title = inst.name;
+    const prog = computeForInstance(inst);
+    btn.innerHTML = `
+      <span class="inst-name">${escapeHtml(inst.name)}</span>
+      <span class="inst-progress">${fmt(prog)}%</span>
+    `;
+    btn.addEventListener('click', () => switchInstance(inst.id));
+    wrap.appendChild(btn);
+  });
+
+  const addBtn = document.createElement('button');
+  addBtn.className = 'inst-tab inst-add';
+  addBtn.textContent = '+ Новая конструкция';
+  addBtn.addEventListener('click', () => promptAddInstance());
+  wrap.appendChild(addBtn);
+}
+
+/* ================= ПЕРЕКЛЮЧЕНИЕ ================= */
+function loadTypeAndInstance(typeId){
+  activeType = typeId;
+  ensureType(typeId);
+  const t = STORE[typeId];
+  currentInstance = t.instances.find(i => i.id === t.activeId) || t.instances[0];
+  t.activeId = currentInstance.id;
+  DATA  = currentInstance.data;
+  state = currentInstance.state;
+  updateTabs();
+  renderInstanceTabs();
+  render();
+  recalc();
+}
+
+function switchType(typeId){
+  if (typeId === activeType) return;
+  loadTypeAndInstance(typeId);
+}
+
+function switchInstance(instId){
+  const t = STORE[activeType];
+  const inst = t.instances.find(i => i.id === instId);
+  if (!inst) return;
+  t.activeId = inst.id;
+  currentInstance = inst;
+  DATA  = inst.data;
+  state = inst.state;
+  renderInstanceTabs();
+  render();
+  recalc();
+}
+
+/* ================= УПРАВЛЕНИЕ ИНСТАНСАМИ ================= */
+function promptAddInstance(){
+  const def = TYPES_DEF[activeType];
+  const t = STORE[activeType];
+  const defaultName = def.short + ' ' + (t.instances.length + 1);
+  openEditor({
+    title: 'Новая конструкция типа «' + def.short + '»',
+    defaultName,
+    hideWeight: true,
+    hint: 'Например: «Плита в осях А-Б/1-5», «Плита 2 этажа», «Стена по оси 3».',
+    onSave: (name) => {
+      const inst = makeInstance(activeType, name);
+      t.instances.push(inst);
+      t.activeId = inst.id;
+      currentInstance = inst;
+      DATA  = inst.data;
+      state = inst.state;
+    }
+  });
+}
+
+function renameInstance(){
+  if (!currentInstance) return;
+  openEditor({
+    title: 'Название конструкции',
+    defaultName: currentInstance.name,
+    hideWeight: true,
+    hint: 'Укажите привязку: оси, этаж, отметку — чтобы не путать с другими.',
+    onSave: (name) => { currentInstance.name = name; }
+  });
+}
+
+function duplicateInstance(){
+  if (!currentInstance) return;
+  const t = STORE[activeType];
+  const copy = {
+    id: uid('inst'),
+    name: currentInstance.name + ' (копия)',
+    data: deepCopy(currentInstance.data),
+    state: deepCopy(currentInstance.state)
+  };
+  t.instances.push(copy);
+  t.activeId = copy.id;
+  currentInstance = copy;
+  DATA  = copy.data;
+  state = copy.state;
+  renderInstanceTabs();
+  render();
+  recalc();
+}
+
+function deleteInstance(){
+  if (!currentInstance) return;
+  const t = STORE[activeType];
+  if (t.instances.length <= 1){
+    alert('Должна остаться хотя бы одна конструкция этого типа.');
+    return;
+  }
+  if (!confirm('Удалить «' + currentInstance.name + '»? Действие необратимо.')) return;
+
+  const idx = t.instances.findIndex(i => i.id === currentInstance.id);
+  if (idx === -1) return;
+  t.instances.splice(idx, 1);
+  t.activeId = t.instances[0].id;
+  currentInstance = t.instances[0];
+  DATA  = currentInstance.data;
+  state = currentInstance.state;
+  renderInstanceTabs();
+  render();
+  recalc();
+}
+
+function resetCurrentInstance(){
+  if (!currentInstance) return;
+  currentInstance.data = TYPES_DEF[activeType].build();
+  currentInstance.state = null;
+  ensureStateForInstance(currentInstance);
+  DATA  = currentInstance.data;
+  state = currentInstance.state;
+  render();
+  recalc();
+}
+
+/* ================= РЕНДЕР ================= */
+function render(){
+  const container = document.getElementById('groups');
+  container.innerHTML = '';
+  refs.groups = {};
+
+  DATA.forEach(g => {
+    const card = document.createElement('div');
+    card.className = 'group';
+
+    const head = document.createElement('div');
+    head.className = 'group-head';
+    head.innerHTML = `
+      <label class="chk">
+        <input type="checkbox" checked>
+        <span class="group-name">${escapeHtml(g.name)}</span>
+      </label>
+      <span class="badge">вес ${fmt(g.weight)}%</span>
+      <button class="btn-mini" data-action="edit-group" title="Редактировать группу">✎</button>
+      ${g.custom ? '<button class="btn-mini danger" data-action="rm-group" title="Удалить группу">×</button>' : ''}
+      <span class="gprog">0%</span>
+      <span class="contrib">вклад 0%</span>
+    `;
+    card.appendChild(head);
+
+    const gbar = document.createElement('div');
+    gbar.className = 'gbar';
+    const gbarFill = document.createElement('div');
+    gbarFill.className = 'gbar-fill';
+    gbar.appendChild(gbarFill);
+    card.appendChild(gbar);
+
+    const itemsEl = document.createElement('div');
+    itemsEl.className = 'items';
+
+    if (g.items.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'Нет подэтапов. Нажмите кнопку ниже, чтобы добавить.';
+      itemsEl.appendChild(empty);
+    }
+
+    const itemRefs = {};
+
+    g.items.forEach(it => {
+      const row = document.createElement('div');
+      row.className = 'item';
+      const removable = !!g.isSection || !!it.custom;
+      row.innerHTML = `
+        <input type="checkbox" checked>
+        <div class="item-name">${escapeHtml(it.name)}</div>
+        <span class="badge small">вес ${fmt(it.weight)}</span>
+        <input type="range" min="0" max="100" step="1" value="0">
+        <div class="num">
+          <input type="number" min="0" max="100" step="1" value="0">
+          <span>%</span>
+        </div>
+        <button class="btn-mini" data-action="edit-item" title="Редактировать">✎</button>
+        ${removable ? '<button class="btn-mini danger" data-action="rm-item" title="Удалить">×</button>' : '<span></span>'}
+      `;
+
+      const children = row.children;
+      const chk     = children[0];
+      const rangeEl = children[3];
+      const numWrap = children[4];
+      const numEl   = numWrap.querySelector('input');
+      const editBtn = children[5];
+      const rmBtn   = children[6];
+
+      chk.addEventListener('change', () => {
+        state.items[it.id].enabled = chk.checked;
+        recalc();
+      });
+
+      rangeEl.addEventListener('input', () => {
+        const v = clamp(rangeEl.value);
+        state.items[it.id].value = v;
+        numEl.value = v;
+        recalc();
+      });
+
+      numEl.addEventListener('input', () => {
+        const v = clamp(numEl.value);
+        state.items[it.id].value = v;
+        rangeEl.value = v;
+        recalc();
+      });
+
+      numEl.addEventListener('change', () => {
+        const v = clamp(numEl.value);
+        numEl.value = v;
+        rangeEl.value = v;
+        state.items[it.id].value = v;
+        recalc();
+      });
+
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openEditItem(g.id, it.id);
+      });
+
+      if (rmBtn && removable){
+        rmBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (g.isSection) removeSection(it.id);
+          else removeCustomItem(g.id, it.id);
+        });
+      }
+
+      itemRefs[it.id] = { row, chk, rangeEl, numEl };
+      itemsEl.appendChild(row);
+    });
+
+    card.appendChild(itemsEl);
+
+    const addWrap = document.createElement('div');
+    addWrap.style.marginTop = '8px';
+    addWrap.innerHTML = g.isSection
+      ? '<button class="btn-add">+ Добавить секцию</button>'
+      : '<button class="btn-add">+ Добавить подэтап</button>';
+    addWrap.querySelector('button').addEventListener('click', () => {
+      if (g.isSection) addSection();
+      else addCustomItem(g.id);
+    });
+    card.appendChild(addWrap);
+
+    const groupChk = head.querySelector('input[type=checkbox]');
+    groupChk.addEventListener('change', () => {
+      state.groups[g.id].enabled = groupChk.checked;
+      recalc();
+    });
+
+    head.querySelector('[data-action="edit-group"]').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openEditGroup(g.id);
+    });
+
+    const rmGroupBtn = head.querySelector('[data-action="rm-group"]');
+    if (rmGroupBtn){
+      rmGroupBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        removeCustomGroup(g.id);
+      });
+    }
+
+    container.appendChild(card);
+
+    refs.groups[g.id] = {
+      card, head, gbarFill,
+      gprogEl: head.querySelector('.gprog'),
+      contribEl: head.querySelector('.contrib'),
+      groupChk,
+      items: itemRefs
+    };
+  });
+}
+
+/* ================= ПЕРЕСЧЁТ ================= */
+function recalc(){
+  const { total, totalWeight, groupResults } = computeAll();
+  const remain = 100 - total;
+
+  groupResults.forEach(gr => {
+    const ref = refs.groups[gr.group.id];
+    if (!ref) return;
+
+    ref.card.classList.toggle('group-off', !gr.gEnabled);
+    ref.groupChk.checked = gr.gEnabled;
+
+    ref.gprogEl.textContent = fmt(gr.gp) + '%';
+    ref.gbarFill.style.width = gr.gp + '%';
+
+    gr.group.items.forEach(it => {
+      const s = state.items[it.id];
+      const iref = ref.items[it.id];
+      if (!iref || !s) return;
+      const active = gr.gEnabled && s.enabled;
+      iref.row.classList.toggle('item-off', !active);
+      iref.chk.checked = s.enabled;
+      iref.chk.disabled = !gr.gEnabled;
+      iref.rangeEl.disabled = !active;
+      iref.numEl.disabled = !active;
+    });
+
+    const contrib = totalWeight ? (gr.group.weight / totalWeight) * gr.gp : 0;
+    ref.contribEl.textContent = 'вклад ' + fmt(contrib) + '%';
+  });
+
+  if (totalWeight === 0){
+    refs.totalVal.textContent = '—';
+    refs.remainVal.textContent = '—';
+    refs.totalBar.style.width = '0%';
+  } else {
+    refs.totalVal.textContent = fmt(total) + '%';
+    refs.remainVal.textContent = fmt(remain) + '%';
+    refs.totalBar.style.width = total + '%';
+    const hue = Math.round(total * 1.2);
+    refs.totalVal.style.color = `hsl(${hue}, 80%, 58%)`;
+    refs.totalBar.style.background = `hsl(${hue}, 80%, 50%)`;
+  }
+
+  // Средняя по типу
+  const t = STORE[activeType];
+  let typeAvg = 0;
+  if (t && t.instances.length){
+    typeAvg = t.instances.reduce((acc, i) => acc + computeForInstance(i), 0) / t.instances.length;
+  }
+
+  const activeGroups = DATA.filter(g => state.groups[g.id]?.enabled).length;
+  refs.footText.textContent =
+    `Учтено групп: ${activeGroups} из ${DATA.length} · Суммарный вес: ${fmt(totalWeight)}%` +
+    ` · По типу: ${fmt(typeAvg)}% (${t ? t.instances.length : 0} экз.)`;
+
+  // Обновим чипы и табы (прогресс и счётчики)
+  renderInstanceTabs();
+  updateTabs();
+
+  scheduleSave();
+}
+
+/* ================= РЕДАКТОР ================= */
+let editContext = null;
+
+function openEditor(ctx){
+  editContext = ctx;
+  document.getElementById('edit-title').textContent = ctx.title;
+  document.getElementById('edit-name').value = ctx.defaultName || '';
+  document.getElementById('edit-weight').value = ctx.defaultWeight ?? 10;
+  document.getElementById('edit-hint').textContent = ctx.hint || '';
+
+  const wField = document.getElementById('edit-weight-field');
+  wField.style.display = ctx.hideWeight ? 'none' : '';
+
+  document.getElementById('edit-modal').classList.add('show');
+  setTimeout(() => document.getElementById('edit-name').focus(), 60);
+}
+
+function closeEditor(){
+  editContext = null;
+  document.getElementById('edit-modal').classList.remove('show');
+}
+
+function applyEdit(){
+  if (!editContext) return;
+  const name = document.getElementById('edit-name').value.trim();
+  const weight = Number(document.getElementById('edit-weight').value);
+
+  if (!name){ alert('Введите название'); return; }
+  if (!editContext.hideWeight){
+    if (!isFinite(weight) || weight <= 0){
+      alert('Введите корректный вес (больше 0)');
+      return;
+    }
+  }
+
+  editContext.onSave(name, weight);
+  closeEditor();
+  render();
+  recalc();
+}
+
+function openEditGroup(groupId){
+  const g = DATA.find(x => x.id === groupId);
+  if (!g) return;
+  openEditor({
+    title: 'Редактирование группы',
+    defaultName: g.name,
+    defaultWeight: g.weight,
+    hint: 'Вес группы в общем объёме работ (сумма весов групп желательна = 100).',
+    onSave: (name, weight) => { g.name = name; g.weight = weight; }
+  });
+}
+
+function openEditItem(groupId, itemId){
+  const g = DATA.find(x => x.id === groupId);
+  const it = g?.items.find(x => x.id === itemId);
+  if (!it) return;
+  const isSection = !!g.isSection;
+  openEditor({
+    title: isSection ? 'Редактирование секции' : 'Редактирование подэтапа',
+    defaultName: it.name,
+    defaultWeight: it.weight,
+    hideWeight: isSection,
+    hint: isSection
+      ? 'Введите название секции. Вес секций выравнивается автоматически.'
+      : 'Вес подэтапа внутри группы «' + g.name + '».',
+    onSave: (name, weight) => {
+      it.name = name;
+      if (!isSection) it.weight = weight;
+    }
+  });
+}
+
+/* ================= СЕКЦИИ ================= */
+function redistributeSectionWeights(group){
+  const n = group.items.length;
+  if (n === 0) return;
+  const w = 100 / n;
+  group.items.forEach(it => it.weight = w);
+}
+
+function addSection(){
+  const group = DATA.find(g => g.isSection);
+  if (!group) return;
+  openEditor({
+    title: 'Новая секция бетонирования',
+    defaultName: 'Секция ' + (group.items.length + 1),
+    defaultWeight: 100,
+    hideWeight: true,
+    hint: 'Вес секций распределяется автоматически поровну.',
+    onSave: (name) => {
+      const id = uid('E');
+      group.items.push({ id, name, weight: 100 });
+      state.items[id] = { enabled:true, value:0 };
+      redistributeSectionWeights(group);
+    }
+  });
+}
+
+function removeSection(itemId){
+  const group = DATA.find(g => g.isSection);
+  if (!group) return;
+  if (group.items.length <= 1){
+    alert('Должна остаться хотя бы одна секция.');
+    return;
+  }
+  const idx = group.items.findIndex(it => it.id === itemId);
+  if (idx === -1) return;
+  if (!confirm('Удалить «' + group.items[idx].name + '»?')) return;
+
+  group.items.splice(idx, 1);
+  delete state.items[itemId];
+
+  let n = 1;
+  group.items.forEach(it => {
+    if (/^Секция \d+$/.test(it.name)) it.name = 'Секция ' + (n++);
+  });
+
+  redistributeSectionWeights(group);
+  render();
+  recalc();
+}
+
+/* ================= ПОЛЬЗОВАТЕЛЬСКИЕ ПОДЭТАПЫ / ГРУППЫ ================= */
+function addCustomItem(groupId){
+  const group = DATA.find(g => g.id === groupId);
+  if (!group) return;
+  openEditor({
+    title: 'Новый подэтап',
+    defaultName: '',
+    defaultWeight: 10,
+    hint: 'Название и вес подэтапа внутри группы «' + group.name + '».',
+    onSave: (name, weight) => {
+      const id = uid('item');
+      group.items.push({ id, name, weight, custom:true });
+      state.items[id] = { enabled:true, value:0 };
+    }
+  });
+}
+
+function removeCustomItem(groupId, itemId){
+  const group = DATA.find(g => g.id === groupId);
+  if (!group) return;
+  const idx = group.items.findIndex(it => it.id === itemId);
+  if (idx === -1) return;
+  if (!confirm('Удалить «' + group.items[idx].name + '»?')) return;
+
+  group.items.splice(idx, 1);
+  delete state.items[itemId];
+  render();
+  recalc();
+}
+
+function addCustomGroup(){
+  openEditor({
+    title: 'Новая группа этапов',
+    defaultName: '',
+    defaultWeight: 5,
+    hint: 'Название новой группы и её вес в общем объёме работ.',
+    onSave: (name, weight) => {
+      const id = uid('group');
+      DATA.push({ id, name, weight, items:[], custom:true });
+      state.groups[id] = { enabled:true };
+    }
+  });
+}
+
+function removeCustomGroup(groupId){
+  const idx = DATA.findIndex(g => g.id === groupId);
+  if (idx === -1) return;
+  if (!confirm('Удалить группу «' + DATA[idx].name + '» и все её подэтапы?')) return;
+
+  DATA[idx].items.forEach(it => delete state.items[it.id]);
+  DATA.splice(idx, 1);
+  delete state.groups[groupId];
+  render();
+  recalc();
+}
+
+/* ================= ОТЧЁТ ================= */
+function currentTitle(){
+  const typeName = TYPES_DEF[activeType]?.name || 'Конструкция';
+  const instName = currentInstance?.name || '';
+  if (!instName) return typeName;
+  // Если имя содержит название типа — не дублируем
+  if (instName.toLowerCase().includes(typeName.toLowerCase().slice(0, 10))){
+    return instName;
+  }
+  return typeName + ' — ' + instName;
+}
+
+function renderReportHTML(){
+  const { total, totalWeight, groupResults } = computeAll();
+  const dateStr = new Date().toLocaleString('ru-RU');
+  const typeName = TYPES_DEF[activeType]?.name || 'Конструкция';
+  const instName = currentInstance?.name || '';
+  const title = currentTitle();
+
+  let h = '<div class="rpt">';
+  h += `<h1>${escapeHtml(title)}</h1>`;
+  h += `<div class="rpt-type">Тип: ${escapeHtml(typeName)}${instName && instName !== typeName ? ' · Экземпляр: ' + escapeHtml(instName) : ''}</div>`;
+  h += `<div class="rpt-date">Дата формирования: ${dateStr}</div>`;
+
+  h += '<div class="rpt-summary">';
+  h += `<div><span>Готовность</span><b>${fmt(total)}%</b></div>`;
+  h += `<div><span>Осталось до 100%</span><b>${fmt(100 - total)}%</b></div>`;
+  h += '</div>';
+
+  h += '<table class="rpt-table">';
+  h += '<thead><tr><th>Этап / подэтап</th><th>Вес</th><th>Выполнение</th><th>Вклад</th></tr></thead><tbody>';
+
+  groupResults.forEach(gr => {
+    if (!gr.gEnabled) return;
+    const contrib = totalWeight ? (gr.group.weight / totalWeight) * gr.gp : 0;
+    h += `<tr class="rpt-group">`;
+    h += `<td>${escapeHtml(gr.group.name)}</td>`;
+    h += `<td>${fmt(gr.group.weight)}%</td>`;
+    h += `<td>${fmt(gr.gp)}%</td>`;
+    h += `<td>${fmt(contrib)}%</td>`;
+    h += `</tr>`;
+
+    gr.group.items.forEach(it => {
+      const s = state.items[it.id];
+      if (!s) return;
+      const off = !s.enabled;
+      h += `<tr class="rpt-sub ${off ? 'rpt-off' : ''}">`;
+      h += `<td>${escapeHtml(it.name)}${off ? ' [отключено]' : ''}</td>`;
+      h += `<td>${fmt(it.weight)}</td>`;
+      h += `<td>${off ? '—' : s.value + '%'}</td>`;
+      h += `<td>—</td>`;
+      h += `</tr>`;
+    });
+  });
+
+  h += '</tbody></table></div>';
+  return h;
+}
+
+function openReport(){
+  document.getElementById('report-body').innerHTML = renderReportHTML();
+  document.getElementById('report-modal').classList.add('show');
+}
+function closeReport(){
+  document.getElementById('report-modal').classList.remove('show');
+}
+
+/* ================= ЭКСПОРТ TXT / CSV ================= */
+function generateTXT(){
+  const { total, totalWeight, groupResults } = computeAll();
+  const title = currentTitle();
+  const lines = [];
+  const line = '='.repeat(64);
+  lines.push('ОТЧЁТ О ГОТОВНОСТИ: ' + title);
+  lines.push('Дата: ' + new Date().toLocaleString('ru-RU'));
+  lines.push(line);
+  lines.push('');
+  lines.push('ОБЩАЯ ГОТОВНОСТЬ: ' + fmt(total) + '%');
+  lines.push('ОСТАЛОСЬ ДО 100%: ' + fmt(100 - total) + '%');
+  lines.push('');
+
+  groupResults.forEach(gr => {
+    if (!gr.gEnabled) return;
+    const contrib = totalWeight ? (gr.group.weight / totalWeight) * gr.gp : 0;
+    lines.push('-'.repeat(64));
+    lines.push(gr.group.name);
+    lines.push(`Вес группы: ${fmt(gr.group.weight)}% | Прогресс: ${fmt(gr.gp)}% | Вклад: ${fmt(contrib)}%`);
+    gr.group.items.forEach(it => {
+      const s = state.items[it.id];
+      if (!s) return;
+      const val = s.enabled ? (s.value + '%') : '— (отключено)';
+      lines.push(`  • ${it.name}: ${val}   (вес ${fmt(it.weight)})`);
+    });
+    lines.push('');
+  });
+
+  return lines.join('\r\n');
+}
+
+function generateCSV(){
+  const { total, totalWeight, groupResults } = computeAll();
+  const title = currentTitle();
+  const rows = [];
+  const esc = c => {
+    const s = String(c ?? '');
+    return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const push = arr => rows.push(arr.map(esc).join(';'));
+
+  push(['Отчёт о готовности: ' + title]);
+  push(['Дата', new Date().toLocaleString('ru-RU')]);
+  push([]);
+  push(['Общая готовность', fmt(total) + '%']);
+  push(['Осталось до 100%', fmt(100 - total) + '%']);
+  push([]);
+  push(['Группа','Вес группы','Прогресс группы','Вклад','Подэтап','Вес','Выполнение']);
+
+  groupResults.forEach(gr => {
+    if (!gr.gEnabled) return;
+    const contrib = totalWeight ? (gr.group.weight / totalWeight) * gr.gp : 0;
+    push([gr.group.name, fmt(gr.group.weight), fmt(gr.gp) + '%', fmt(contrib) + '%', '', '', '']);
+    gr.group.items.forEach(it => {
+      const s = state.items[it.id];
+      if (!s) return;
+      const val = s.enabled ? (s.value + '%') : '— (отключено)';
+      push(['', '', '', '', it.name, fmt(it.weight), val]);
+    });
+  });
+
+  return '\uFEFF' + rows.join('\r\n');
+}
+
+function download(filename, content, mime){
+  const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ================= JSON ПРОЕКТА ================= */
+function exportProjectJSON(){
+  const json = JSON.stringify(makePayload(), null, 2);
+  const name = 'проект_монолит_' + new Date().toISOString().slice(0,10) + '.json';
+  download(name, json, 'application/json;charset=utf-8');
+}
+
+function applyImportedPayload(p){
+  if (!p) return false;
+
+  if (p.store && typeof p.store === 'object'){
+    Object.keys(STORE).forEach(k => delete STORE[k]);
+    Object.keys(p.store).forEach(typeId => {
+      const t = p.store[typeId];
+      if (!t) return;
+      if (Array.isArray(t.instances)){
+        STORE[typeId] = t;
+        t.instances.forEach(ensureStateForInstance);
+      } else if (Array.isArray(t.data)){
+        const inst = {
+          id: uid('inst'),
+          name: TYPES_DEF[typeId]?.defaultName || 'Конструкция',
+          data: t.data,
+          state: t.state || null
+        };
+        ensureStateForInstance(inst);
+        STORE[typeId] = { instances: [inst], activeId: inst.id };
+      }
+    });
+    if (p.activeType && STORE[p.activeType]) activeType = p.activeType;
+    else if (!STORE[activeType]) activeType = Object.keys(STORE)[0] || 'plate';
+    ensureAllTypes();
+    loadTypeAndInstance(activeType);
+    saveToLocal();
+    return true;
+  }
+
+  if (Array.isArray(p.data)){
+    if (!confirm('Файл в старом формате (один тип). Загрузить в «Плиту перекрытия»?')) return false;
+    Object.keys(STORE).forEach(k => delete STORE[k]);
+    const inst = {
+      id: uid('inst'),
+      name: TYPES_DEF.plate?.defaultName || 'Плита перекрытия 1',
+      data: p.data,
+      state: p.state || null
+    };
+    ensureStateForInstance(inst);
+    STORE.plate = { instances: [inst], activeId: inst.id };
+    activeType = 'plate';
+    ensureAllTypes();
+    loadTypeAndInstance('plate');
+    saveToLocal();
+    return true;
+  }
+
+  return false;
+}
+
+function importProjectJSON(file){
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const p = JSON.parse(e.target.result);
+      if (!applyImportedPayload(p)) throw new Error('Неверный формат файла.');
+      alert('Проект успешно загружен.');
+    } catch(err){
+      alert('Ошибка загрузки: ' + err.message);
+    }
+  };
+  reader.onerror = () => alert('Не удалось прочитать файл.');
+  reader.readAsText(file, 'utf-8');
+}
+
+function ensureAllTypes(){
+  Object.keys(TYPES_DEF).forEach(id => ensureType(id));
+}
+
+/* ================= СОБЫТИЯ ================= */
+document.getElementById('btn-full').addEventListener('click', () => {
+  DATA.forEach(g => {
+    state.groups[g.id].enabled = true;
+    g.items.forEach(it => { state.items[it.id].enabled = true; state.items[it.id].value = 100; });
+  });
+  render(); recalc();
+});
+
+document.getElementById('btn-zero').addEventListener('click', () => {
+  DATA.forEach(g => g.items.forEach(it => { state.items[it.id].value = 0; }));
+  render(); recalc();
+});
+
+document.getElementById('btn-enable').addEventListener('click', () => {
+  DATA.forEach(g => {
+    state.groups[g.id].enabled = true;
+    g.items.forEach(it => { state.items[it.id].enabled = true; });
+  });
+  render(); recalc();
+});
+
+document.getElementById('btn-add-group').addEventListener('click', addCustomGroup);
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (!currentInstance) return;
+  if (!confirm('Сбросить конструкцию «' + currentInstance.name + '» к шаблону? Её прогресс и пользовательские этапы будут потеряны.')) return;
+  resetCurrentInstance();
+});
+
+document.getElementById('btn-rename-instance').addEventListener('click', renameInstance);
+document.getElementById('btn-duplicate-instance').addEventListener('click', duplicateInstance);
+document.getElementById('btn-delete-instance').addEventListener('click', deleteInstance);
+
+document.getElementById('btn-report').addEventListener('click', openReport);
+document.getElementById('btn-close-report').addEventListener('click', closeReport);
+document.getElementById('report-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'report-modal') closeReport();
+});
+
+document.getElementById('btn-txt').addEventListener('click', () => {
+  const short = (currentInstance?.name || 'construction').replace(/[^\wа-яёА-ЯЁ\-]+/gi, '_').slice(0, 40);
+  const name = `Отчёт_${short}_${new Date().toISOString().slice(0,10)}.txt`;
+  download(name, generateTXT(), 'text/plain;charset=utf-8');
+});
+
+document.getElementById('btn-csv').addEventListener('click', () => {
+  const short = (currentInstance?.name || 'construction').replace(/[^\wа-яёА-ЯЁ\-]+/gi, '_').slice(0, 40);
+  const name = `Отчёт_${short}_${new Date().toISOString().slice(0,10)}.csv`;
+  download(name, generateCSV(), 'text/csv;charset=utf-8');
+});
+
+document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+document.getElementById('btn-save-json').addEventListener('click', exportProjectJSON);
+document.getElementById('btn-load-json').addEventListener('click', () => {
+  document.getElementById('file-input').click();
+});
+
+document.getElementById('file-input').addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (file) importProjectJSON(file);
+  e.target.value = '';
+});
+
+document.getElementById('btn-close-edit').addEventListener('click', closeEditor);
+document.getElementById('btn-cancel-edit').addEventListener('click', closeEditor);
+document.getElementById('btn-save-edit').addEventListener('click', applyEdit);
+document.getElementById('edit-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'edit-modal') closeEditor();
+});
+
+document.getElementById('edit-name').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter'){ e.preventDefault(); applyEdit(); }
+});
+document.getElementById('edit-weight').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter'){ e.preventDefault(); applyEdit(); }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape'){
+    if (document.getElementById('edit-modal').classList.contains('show')) closeEditor();
+    else if (document.getElementById('report-modal').classList.contains('show')) closeReport();
+  }
+});
+
+/* ================= СТАРТ ================= */
+function bootstrap(){
+  buildTabsUI();
+
+  const loaded = loadFromLocal() || tryMigrateV2() || tryMigrateV1();
+  ensureAllTypes();
+
+  if (!STORE[activeType]) activeType = 'plate';
+
+  refs.totalVal    = document.getElementById('total-val');
+  refs.remainVal   = document.getElementById('remain-val');
+  refs.totalBar    = document.getElementById('total-bar');
+  refs.footText    = document.getElementById('foot-text');
+  refs.saveStatus  = document.getElementById('save-status');
+
+  loadTypeAndInstance(activeType);
+}
+
+bootstrap();
+</script>
+</body>
+</html>

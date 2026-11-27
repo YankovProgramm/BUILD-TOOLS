@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14263d"><title>GEOLISP(YankovProgramm) BUILD TOOLS</title><link rel="stylesheet" href="./assets/css/app.css"></head>
+<body>
+<header class="topbar">
+<a class="brand" href="./"><span class="logo">GL</span><span><b>GEOLISP(YankovProgramm) BUILD TOOLS</b><small>Инженерные и строительные инструменты</small></span></a>
+<button class="hamb" id="hamb" aria-label="Меню">☰</button>
+<nav id="nav"><button data-view="home" class="active">Главная</button><button data-view="catalog">Все инструменты</button><button data-view="about">О платформе</button></nav>
+<span class="status">● Рабочая платформа</span></header>
+<main class="page">
+<section class="hero" id="hero"><div><label>ЕДИНАЯ ИНЖЕНЕРНАЯ СРЕДА</label><h1>Все строительные<br><em>инструменты в одном месте</em></h1><p>Единая оболочка для независимых HTML-программ. YankovProgramm.</p><button class="primary" id="goCatalog">Открыть каталог　→</button></div><div class="hero-drawing" aria-hidden="true">▱<br>╱╲<br>▰</div></section>
+<section class="heading"><div><label>РАБОЧЕЕ ПРОСТРАНСТВО</label><h2 id="heading">Быстрый запуск</h2><p id="subheading">Основные инструменты платформы.</p></div><input id="search" type="search" placeholder="⌕  Найти инструмент..."></section>
+<section id="home" class="view active"><div class="grid" id="featured"></div><p class="more"><button data-view="catalog">Посмотреть весь каталог →</button></p></section>
+<section id="catalog" class="view"><p id="count"></p><div class="grid" id="allModules"></div><p id="empty" hidden>Ничего не найдено.</p></section>
+<section id="about" class="view"><article class="about"><h2>О GEOLISP(YankovProgramm) BUILD TOOLS</h2><p>Общая оболочка объединяет самостоятельные программы. Каждый модуль работает независимо от главной страницы.</p><ul><li>Единая навигация и каталог.</li><li>Адаптация под смартфоны и планшеты.</li><li>Независимый запуск модулей.</li><li>Подключение новых программ через каталог.</li><li>Дополнительные ресурсы.  <a href="https://t.me/ProgrammYankov" target="_blank">🧮 ProgrammYankov</a> |
+ <a href="https://geolisp.lovable.app/" target="_blank"> GeoLisp</a> |
+ <a href="https://t.me/GeoLisp" target="_blank">📢  Канал GeoLisp</a> |
+ </li></ul></article></section>
+<section id="workspace" hidden><div class="workhead"><button id="back">← Каталог</button><b id="moduleTitle">Модуль</b><a id="external" target="_blank" rel="noopener">Открыть отдельно ↗</a></div><iframe id="frame" title="Рабочий модуль"></iframe></section>
+<footer>© <span id="year"></span> GEOLISP(YankovProgramm) BUILD TOOLS <span>Единая платформа независимых инженерных модулей</span></footer>
+</main><script src="./assets/js/app.js"></script></body></html>
