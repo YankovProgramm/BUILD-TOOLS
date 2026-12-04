@@ -5,7 +5,9 @@ const MODULES=[
 {id:"geodesy",title:"Геодезия и нивелирование",description:"Геодезические инструменты и полевые измерения.",icon:"⌖",category:"Геодезия",src:"./modules/geodesy/index.html",featured:true},
 {id:"calculations",title:"Строительные расчёты",description:"Объёмы, материалы и расчёты конструкций.",icon:"∑",category:"Расчёты",src:"./modules/calculations/index.html",planned:true},
 {id:"documents",title:"Документы проекта",description:"Документы проекта.",icon:"⊟",category:"Документы",src:"./modules/documents/index.html",planned:true},
-{id:"armatura",title:"Калькулятор арматуры",description:"Калькулятор арматуры фундаментной плиты.",icon:"⍈",category:"Калькулятор",src:"./modules/armatura/index.html",featured:true}
+{id:"armatura",title:"Калькулятор арматуры",description:"Калькулятор арматуры фундаментной плиты.",icon:"⍈",category:"Калькулятор",src:"./modules/armatura/index.html",featured:true},
+{id:"vkzurnal",title:"Журнал входного контроля",description:"Журнал входного контроля.",icon:"⍈",category:"Журналы",src:"./modules/vkzurnal/index.html",featured:true},
+{id:"raznoe",title:"ProgrammYankov — дополнительные ресурсы",description:"ProgrammYankov — дополнительные ресурсы.",icon:"📢",category:"Ресурсы",src:"./modules/raznoe/index.html",featured:true}
 ];
 const $=s=>document.querySelector(s), featured=$("#featured"), all=$("#allModules"), frame=$("#frame");
 function card(m){return `<article class="card"><div><span class="tag">${m.category}</span><div class="card-icon">${m.icon}</div></div><h3>${m.title}</h3><p>${m.description}</p><button data-open="${m.id}" ${m.planned?"disabled":""}>${m.planned?"В разработке":"Открыть →"}</button></article>`}

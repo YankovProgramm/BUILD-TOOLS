@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Журнал входного контроля строительных материалов</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #1e5d8c; --primary-hover: #164a70;
+    --accent: #2e7d32; --accent-hover: #256628;
+    --danger: #c62828; --danger-hover: #a01f1f;
+    --warning: #ef6c00; --warning-hover: #d55f00;
+    --bg: #f4f6f8; --panel: #ffffff; --text: #1f2933; --muted: #6b7785;
+    --border: #d7dde3; --row-alt: #f8fafc;
+    --shadow: 0 1px 3px rgba(0,0,0,.06);
+    --import-bg: #f0f7f0; --import-bg-alt: #e6f3e7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.45; font-size: 14px;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary), #2a7bb8);
+    color: #fff; padding: 18px 24px; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 12.5px; opacity: .9; }
+  .container { max-width: 1500px; margin: 0 auto; padding: 20px; }
+
+  /* Вкладки */
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 18px; flex-wrap: wrap; }
+  .tab {
+    padding: 11px 20px; background: transparent; border: none;
+    border-bottom: 3px solid transparent; border-radius: 0;
+    font-size: 14px; font-weight: 600; color: var(--muted);
+    cursor: pointer; margin-bottom: -2px; transition: color .15s, border-color .15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  section {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px 20px; margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  section h2 {
+    margin: 0 0 14px; font-size: 16px; color: var(--primary);
+    border-bottom: 2px solid var(--border); padding-bottom: 8px;
+  }
+
+  /* Панель автора */
+  .author-bar {
+    display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    background: #f8fafc; border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;
+  }
+  .author-bar .field {
+    flex-direction: row; align-items: center; gap: 8px; margin: 0;
+  }
+  .author-bar .field label {
+    margin: 0; text-transform: none; font-size: 13px; white-space: nowrap;
+    color: var(--text); font-weight: 600;
+  }
+  .author-bar .field input {
+    width: 220px; padding: 5px 8px; font-size: 13px;
+  }
+  .author-bar .hint { font-size: 11.5px; color: var(--muted); flex: 1; min-width: 200px; }
+
+  .form-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 18px;
+  }
+  .field { display: flex; flex-direction: column; }
+  .field.full { grid-column: 1 / -1; }
+  .field label {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    margin-bottom: 5px; text-transform: uppercase; letter-spacing: .02em;
+  }
+  .field input, .field select, .field textarea {
+    padding: 8px 10px; font-size: 14px; border: 1px solid var(--border);
+    border-radius: 6px; background: #fff; color: var(--text);
+    font-family: inherit; transition: border-color .15s, box-shadow .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,93,140,.12);
+  }
+  .field textarea { min-height: 60px; resize: vertical; }
+
+  .quick-select-field {
+    background: #eaf2f8; border: 1px solid #c5dced;
+    border-radius: 8px; padding: 12px 14px; margin-bottom: 16px;
+  }
+  .quick-select-field label {
+    color: var(--primary); text-transform: none; font-size: 13px;
+    letter-spacing: normal; margin-bottom: 6px;
+  }
+  .quick-select-field select { background: #fff; font-weight: 600; font-size: 14px; }
+
+  .checks-row { display: flex; gap: 14px; flex-wrap: wrap; padding: 6px 0; }
+  .checks-row label {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
+    color: var(--text); text-transform: none; font-weight: 500;
+    letter-spacing: normal; cursor: pointer;
+  }
+  .checks-row input[type="checkbox"] {
+    width: 16px; height: 16px; padding: 0; margin: 0;
+    accent-color: var(--primary); cursor: pointer;
+  }
+
+  .actions {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--border);
+  }
+
+  button {
+    padding: 8px 16px; font-size: 13.5px; font-weight: 600;
+    border: none; border-radius: 6px; cursor: pointer;
+    transition: background .15s, transform .05s; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-success { background: var(--accent); color: #fff; }
+  .btn-success:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-secondary { background: #e6eaef; color: var(--text); }
+  .btn-secondary:hover:not(:disabled) { background: #d7dde3; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-warning:hover:not(:disabled) { background: var(--warning-hover); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+  .btn-merge { background: #6a1b9a; color: #fff; }
+  .btn-merge:hover:not(:disabled) { background: #4a148c; }
+  .btn-small { padding: 4px 10px; font-size: 12px; }
+  .btn-tiny { padding: 4px 8px; font-size: 12px; }
+  .btn-edit { background: var(--warning); color: #fff; padding: 4px 9px; font-size: 12px; }
+  .btn-edit:hover { background: var(--warning-hover); }
+  .btn-delete { background: var(--danger); color: #fff; padding: 4px 9px; font-size: 12px; }
+  .btn-delete:hover { background: var(--danger-hover); }
+  .btn-use { background: var(--primary); color: #fff; padding: 4px 9px; font-size: 12px; }
+  .btn-use:hover { background: var(--primary-hover); }
+
+  .materials-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .materials-table thead th {
+    background: var(--primary); color: #fff; font-weight: 600;
+    text-align: left; padding: 10px 8px;
+  }
+  .materials-table tbody td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .materials-table tbody tr:nth-child(even) { background: var(--row-alt); }
+  .materials-table tbody tr:hover { background: #eaf2f8; }
+  .materials-table td.center, .materials-table th.center { text-align: center; }
+
+  .photo-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .photo-thumb-wrap {
+    position: relative; width: 80px; height: 80px; border-radius: 6px;
+    overflow: hidden; border: 1px solid var(--border); background: #f0f0f0;
+  }
+  .photo-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-thumb-remove {
+    position: absolute; top: 2px; right: 2px; width: 20px; height: 20px;
+    border-radius: 50%; background: rgba(198, 40, 40, .9); color: #fff;
+    border: none; font-size: 13px; font-weight: 700; cursor: pointer;
+    line-height: 1; padding: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .photo-thumb-remove:hover { background: var(--danger-hover); }
+  .file-input-label {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; background: #e6eaef; border-radius: 6px;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    color: var(--text); transition: background .15s;
+  }
+  .file-input-label:hover { background: #d7dde3; }
+  .file-input-label input[type="file"] { display: none; }
+
+  .toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .toolbar h2 { margin: 0; border: none; padding: 0; }
+  .toolbar .btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .export-note {
+    font-size: 11.5px; color: var(--muted); font-style: italic;
+    width: 100%; text-align: right; margin-top: -6px;
+  }
+  .counter {
+    font-size: 12.5px; color: var(--muted); font-weight: 500;
+    padding: 4px 10px; background: #eef2f6; border-radius: 12px;
+  }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  table.journal {
+    width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 1500px;
+  }
+  table.journal thead th {
+    background: var(--primary); color: #fff; font-weight: 600;
+    text-align: left; padding: 10px 6px; position: sticky; top: 0;
+    z-index: 1; vertical-align: bottom;
+  }
+  table.journal tbody td {
+    padding: 7px 6px; border-bottom: 1px solid var(--border);
+    vertical-align: top; word-break: break-word;
+  }
+  table.journal tbody tr:nth-child(even) { background: var(--row-alt); }
+  table.journal tbody tr:hover { background: #eaf2f8; }
+  td.center, th.center { text-align: center; }
+
+  /* Импортированные записи */
+  tr.row-imported { background: var(--import-bg) !important; }
+  tr.row-imported:nth-child(even) { background: var(--import-bg-alt) !important; }
+  tr.row-imported:hover { background: #d4ecd6 !important; }
+  tr.row-imported td:first-child {
+    border-left: 4px solid var(--accent);
+  }
+  .merge-badge {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    background: #c8e6c9; color: #1b5e20;
+    padding: 1px 6px; border-radius: 8px; margin-left: 6px;
+    cursor: help; vertical-align: middle;
+  }
+  .merge-badge.updated { background: #ffe0b2; color: #e65100; }
+  .author-badge {
+    display: inline-block; font-size: 10.5px; font-weight: 600;
+    background: #e3f2fd; color: #0d47a1;
+    padding: 1px 6px; border-radius: 8px; margin-left: 6px;
+    cursor: help; vertical-align: middle;
+  }
+
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+    font-size: 11px; font-weight: 600; white-space: nowrap; margin: 1px 2px 1px 0;
+  }
+  .badge-vis { background: #e3f2fd; color: #0d47a1; }
+  .badge-inst { background: #f3e5f5; color: #4a148c; }
+  .badge-lab { background: #e8f5e9; color: #1b5e20; }
+  mark { background: #fff59d; padding: 0 2px; border-radius: 2px; }
+  .photo-cell-thumbs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .photo-cell-thumb {
+    width: 38px; height: 38px; border-radius: 4px; object-fit: cover;
+    cursor: pointer; border: 1px solid var(--border); transition: transform .15s;
+  }
+  .photo-cell-thumb:hover { transform: scale(1.08); }
+  .photo-more {
+    width: 38px; height: 38px; border-radius: 4px; background: #e6eaef;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer;
+  }
+  .photo-more:hover { background: #d7dde3; }
+  .empty-msg { text-align: center; color: var(--muted); padding: 30px 10px; font-style: italic; }
+
+  .edit-notice {
+    display: none; background: #fff3e0; border-left: 4px solid var(--warning);
+    padding: 10px 14px; border-radius: 6px; margin-bottom: 14px;
+    font-size: 13px; color: #7a4a00;
+  }
+  .edit-notice.active { display: block; }
+  .edit-notice button {
+    background: none; color: var(--warning); padding: 0 0 0 8px;
+    font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer;
+  }
+  .storage-info { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+
+  .pagination {
+    display: flex; gap: 6px; justify-content: center; align-items: center;
+    flex-wrap: wrap; padding: 14px 0 4px; margin-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+  .pagination button {
+    padding: 6px 12px; font-size: 13px; font-weight: 600;
+    background: #e6eaef; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .pagination button:hover:not(:disabled):not(.active) { background: #d7dde3; }
+  .pagination button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .pagination button:disabled { opacity: .4; cursor: not-allowed; }
+  .pagination .page-ellipsis { padding: 6px 4px; color: var(--muted); }
+  .pagination .page-show-all {
+    background: var(--accent); color: #fff; border-color: var(--accent); margin-left: 12px;
+  }
+  .pagination .page-show-all:hover { background: var(--accent-hover); }
+  .pagination .page-info {
+    color: var(--muted); font-size: 12.5px; font-weight: 600;
+    padding: 6px 12px; background: #eef2f6; border-radius: 6px; margin-right: 8px;
+  }
+
+  .filter-grid {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 14px 18px;
+  }
+  @media (max-width: 1100px) { .filter-grid { grid-template-columns: 1fr 1fr 1fr; } }
+  @media (max-width: 700px)  { .filter-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px)  { .filter-grid { grid-template-columns: 1fr; } }
+  .filter-grid .field.full { grid-column: 1 / -1; }
+  .filter-actions {
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border);
+  }
+  .filter-info {
+    font-size: 13px; font-weight: 600; color: var(--muted);
+    padding: 5px 12px; background: #eef2f6; border-radius: 12px;
+  }
+  .filter-info.active { background: #fff3e0; color: #7a4a00; }
+  .filter-badge {
+    display: inline-block; background: var(--warning); color: #fff;
+    font-size: 11px; padding: 1px 7px; border-radius: 8px;
+    margin-left: 6px; font-weight: 700;
+  }
+
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.82);
+    z-index: 1000; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-content {
+    background: #fff; border-radius: 12px; padding: 14px;
+    max-width: 90vw; max-height: 92vh; overflow: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .modal-content img {
+    max-width: 85vw; max-height: 75vh; object-fit: contain; display: block; border-radius: 6px;
+  }
+  .modal-controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .modal-controls .caption { color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 640px) {
+    header { padding: 14px 16px; }
+    header h1 { font-size: 16px; }
+    .container { padding: 12px; }
+    section { padding: 14px; }
+    .tab { padding: 9px 14px; font-size: 13px; }
+  }
+
+  @media print {
+    body { background: #fff; font-size: 10px; }
+    header, .tabs, .form-section, .filter-section, .toolbar .btn-group,
+    .toolbar .counter, .actions, .no-print, .photo-thumb-remove,
+    .edit-notice, .export-note, .pagination, .author-bar { display: none !important; }
+    .tab-panel { display: block !important; }
+    #tab-materials { display: none !important; }
+    section { box-shadow: none; border: none; padding: 0; margin: 0 0 6px; }
+    .table-wrap { border: 1px solid #999; overflow: visible; }
+    table.journal { min-width: auto; font-size: 9px; }
+    table.journal thead th {
+      background: #e0e0e0 !important; color: #000 !important;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      padding: 4px 3px !important;
+    }
+    table.journal tbody td { padding: 3px 3px !important; }
+    tbody tr:nth-child(even) { background: #f5f5f5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    tr.row-imported { background: #f0f7f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .photo-cell-thumb, .photo-more { display: none !important; }
+    @page { size: landscape; margin: 10mm; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Журнал входного контроля строительных материалов</h1>
+  <p>Ведение в электронном виде согласно СП 543.1325800.2024 и ГОСТ 24297-2013. Поддерживается слияние журналов от разных пользователей.</p>
+</header>
+
+<div class="container">
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="journal" role="tab">📋 Журнал входного контроля</button>
+    <button type="button" class="tab" data-tab="materials" role="tab">📚 Справочник материалов</button>
+  </div>
+
+  <!-- ==================== ЖУРНАЛ ==================== -->
+  <div id="tab-journal" class="tab-panel active">
+
+    <!-- Панель автора -->
+    <div class="author-bar">
+      <div class="field">
+        <label for="authorName">👤 Ваше имя:</label>
+        <input type="text" id="authorName" placeholder="Иванов И.И.">
+      </div>
+      <span class="hint">Используется для отметки авторства при экспорте и при слиянии проектов от разных устройств.</span>
+    </div>
+
+    <!-- Форма -->
+    <section class="form-section" id="formSection">
+      <h2 id="formTitle">Добавление записи</h2>
+      <div id="editNotice" class="edit-notice">
+        Режим редактирования записи №<span id="editNumber"></span>.
+        <button type="button" id="cancelEditBtn">Отменить и создать новую</button>
+      </div>
+
+      <form id="entryForm" novalidate>
+        <div class="quick-select-field">
+          <div class="field full" style="margin:0;">
+            <label for="quickSelect">⚡ Быстрый выбор из справочника материалов</label>
+            <select id="quickSelect">
+              <option value="">— выбрать материал из справочника —</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="date">Дата поставки *</label>
+            <input type="date" id="date" name="date" required>
+          </div>
+          <div class="field full">
+            <label for="material">Наименование материала / изделия / конструкции *</label>
+            <input type="text" id="material" name="material" list="materialsList" required
+                   placeholder="Начните вводить или выберите из справочника">
+          </div>
+          <div class="field">
+            <label for="unit">Ед. изм. *</label>
+            <input type="text" id="unit" name="unit" list="unitsList" required placeholder="м³">
+          </div>
+          <div class="field">
+            <label for="quantity">Кол-во *</label>
+            <input type="number" id="quantity" name="quantity" step="any" min="0" required placeholder="25">
+          </div>
+          <div class="field">
+            <label for="supplier">Поставщик *</label>
+            <input type="text" id="supplier" name="supplier" list="suppliersList" required placeholder="ООО «Поставщик»">
+          </div>
+          <div class="field full">
+            <label for="document">Наименование сопроводительного документа</label>
+            <input type="text" id="document" name="document" placeholder="Паспорт качества №123, Сертификат №...">
+          </div>
+          <div class="field full">
+            <label>Вид контроля *</label>
+            <div class="checks-row">
+              <label><input type="checkbox" name="controlType" value="Визуальный"> Визуальный</label>
+              <label><input type="checkbox" name="controlType" value="Инструментальный"> Инструментальный</label>
+              <label><input type="checkbox" name="controlType" value="Лабораторный"> Лабораторный</label>
+            </div>
+          </div>
+          <div class="field full">
+            <label for="controlResult">Результат контроля *</label>
+            <textarea id="controlResult" name="controlResult" required placeholder="Например: соответствует требованиям ГОСТ..."></textarea>
+          </div>
+          <div class="field">
+            <label for="signature">Подпись (ФИО) *</label>
+            <input type="text" id="signature" name="signature" required placeholder="Иванов И.И.">
+          </div>
+          <div class="field">
+            <label for="purpose">Назначение</label>
+            <input type="text" id="purpose" name="purpose" placeholder="Устройство фундамента, оси 1–5">
+          </div>
+          <div class="field full">
+            <label>Фотографии (необязательно)</label>
+            <label class="file-input-label">
+              📷 Добавить фото
+              <input type="file" id="photoInput" accept="image/*" multiple>
+            </label>
+            <div class="photo-preview" id="photoPreview"></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary" id="submitBtn">Добавить запись</button>
+          <button type="button" class="btn-secondary" id="resetBtn">Очистить форму</button>
+          <span class="storage-info" id="storageInfo"></span>
+        </div>
+      </form>
+    </section>
+
+    <!-- Фильтр -->
+    <section class="filter-section">
+      <h2>Поиск и фильтр</h2>
+      <div class="filter-grid">
+        <div class="field full">
+          <label for="filterSearch">Поиск по тексту</label>
+          <input type="search" id="filterSearch" placeholder="Материал, поставщик, документ, назначение, ФИО, результат...">
+        </div>
+        <div class="field"><label for="filterDateFrom">Дата с</label><input type="date" id="filterDateFrom"></div>
+        <div class="field"><label for="filterDateTo">Дата по</label><input type="date" id="filterDateTo"></div>
+        <div class="field">
+          <label for="filterMaterial">Материал</label>
+          <select id="filterMaterial"><option value="">— все —</option></select>
+        </div>
+        <div class="field">
+          <label for="filterSupplier">Поставщик</label>
+          <select id="filterSupplier"><option value="">— все —</option></select>
+        </div>
+        <div class="field full">
+          <label>Вид контроля (хотя бы один)</label>
+          <div class="checks-row">
+            <label><input type="checkbox" class="ftControlType" value="Визуальный"> Визуальный</label>
+            <label><input type="checkbox" class="ftControlType" value="Инструментальный"> Инструментальный</label>
+            <label><input type="checkbox" class="ftControlType" value="Лабораторный"> Лабораторный</label>
+          </div>
+        </div>
+      </div>
+      <div class="filter-actions">
+        <button type="button" class="btn-secondary" id="filterResetBtn">✕ Сбросить фильтры</button>
+        <label class="checks-row" style="margin:0;">
+          <label><input type="checkbox" id="filterOnlyImported"> Только импортированные</label>
+        </label>
+        <span class="filter-info" id="filterInfo">Показано: 0 из 0</span>
+      </div>
+    </section>
+
+    <!-- Журнал -->
+    <section>
+      <div class="toolbar">
+        <h2>Журнал записей</h2>
+        <div class="btn-group">
+          <span class="counter" id="counter">Записей: 0</span>
+          <button type="button" class="btn-success" id="exportExcelBtn" title="Экспорт отфильтрованных записей">📊 Excel</button>
+          <button type="button" class="btn-secondary" id="exportExcelAllBtn">📊 Excel (все)</button>
+          <button type="button" class="btn-secondary" id="exportTxtBtn">📄 TXT</button>
+          <button type="button" class="btn-secondary" id="exportCsvBtn">📋 CSV</button>
+          <button type="button" class="btn-warning" id="exportJsonBtn">💾 Сохранить проект</button>
+          <label class="btn-secondary file-input-label" style="background:#e6eaef;">
+            📂 Заменить (JSON)
+            <input type="file" id="importJsonInput" accept=".json,application/json">
+          </label>
+          <label class="btn-merge file-input-label">
+            📥 Дополнить (JSON)
+            <input type="file" id="mergeJsonInput" accept=".json,application/json">
+          </label>
+          <button type="button" class="btn-secondary" id="printBtn">🖨 Печать</button>
+        </div>
+        <div class="export-note">
+          📥 <b>Дополнить</b> — слияние с другим журналом (другой пользователь/устройство): записи сопоставляются по ID, конфликты решаются по дате создания/редактирования, новые помечаются значком <span class="merge-badge">📥</span>.
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="journal" id="journalTable">
+          <thead>
+            <tr>
+              <th class="center" style="width:60px;">№ п/п</th>
+              <th>Наименование материала</th>
+              <th style="width:100px;">Дата поставки</th>
+              <th style="width:70px;">Ед. изм.</th>
+              <th style="width:70px;">Кол-во</th>
+              <th>Поставщик</th>
+              <th>Сопроводительный документ</th>
+              <th style="width:130px;">Вид контроля</th>
+              <th>Результат контроля</th>
+              <th style="width:110px;">Подпись</th>
+              <th>Назначение</th>
+              <th class="center no-print" style="width:110px;">Фото</th>
+              <th class="center no-print" style="width:130px;">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyMsg" class="empty-msg">Записей нет. Заполните форму выше и нажмите «Добавить запись».</div>
+      <div id="pagination" class="pagination no-print"></div>
+    </section>
+   
+   
+   
+   
+  </div>
+
+  <!-- ==================== СПРАВОЧНИК ==================== -->
+  <div id="tab-materials" class="tab-panel">
+    <section>
+      <h2 id="tplFormTitle">Добавление материала в справочник</h2>
+      <div id="tplEditNotice" class="edit-notice">
+        Режим редактирования материала. <button type="button" id="tplCancelEditBtn">Отменить</button>
+      </div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="tplName">Наименование материала *</label>
+          <input type="text" id="tplName" placeholder="Например: Бетон тяжёлый B25 F200 W6">
+        </div>
+        <div class="field">
+          <label for="tplUnit">Ед. изм.</label>
+          <input type="text" id="tplUnit" list="unitsList" placeholder="м³">
+        </div>
+        <div class="field">
+          <label for="tplSupplier">Поставщик (частый)</label>
+          <input type="text" id="tplSupplier" list="suppliersList" placeholder="ООО «СтройБетон»">
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="tplSaveBtn">➕ Добавить материал</button>
+        <button type="button" class="btn-secondary" id="tplResetBtn">Очистить</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Материалы в справочнике <span class="counter" id="tplCounter">0</span></h2>
+      <div class="table-wrap">
+        <table class="materials-table">
+          <thead>
+            <tr>
+              <th class="center" style="width:44px;">№</th>
+              <th>Наименование материала</th>
+              <th style="width:80px;">Ед. изм.</th>
+              <th>Поставщик</th>
+              <th class="center" style="width:290px;">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="materialsBody"></tbody>
+        </table>
+      </div>
+      <div id="materialsEmpty" class="empty-msg">Справочник пуст. Добавьте первый материал.</div>
+    </section>
+  </div>
+
+</div>
+
+<datalist id="unitsList">
+  <option value="шт"></option><option value="компл"></option>
+  <option value="м"></option><option value="м²"></option>
+  <option value="м³"></option><option value="кг"></option>
+  <option value="т"></option><option value="л"></option>
+  <option value="упак"></option><option value="пог. м"></option>
+  <option value="рул"></option>
+</datalist>
+<datalist id="materialsList"></datalist>
+<datalist id="suppliersList"></datalist>
+
+<div class="modal-overlay" id="photoModal">
+  <div class="modal-content">
+    <img id="modalImage" alt="Фото">
+    <div class="modal-controls">
+      <button type="button" class="btn-secondary btn-small" id="modalPrev">← Назад</button>
+      <span class="caption" id="modalCaption"></span>
+      <button type="button" class="btn-secondary btn-small" id="modalNext">Вперёд →</button>
+      <button type="button" class="btn-danger btn-small" id="modalClose">✕ Закрыть</button>
+    </div>
+	
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ============ КОНСТАНТЫ ============
+  const STORAGE_KEY = 'input_control_journal_v6';
+  const TEMPLATES_KEY = 'input_control_materials_v6';
+  const AUTHOR_KEY = 'input_control_author_v1';
+  const PROJECT_VERSION = 6;
+  const PAGE_SIZE = 20;
+
+  // ============ DOM ============
+  const tabButtons = document.querySelectorAll('.tab');
+  const tabPanels = document.querySelectorAll('.tab-panel');
+  const authorName = document.getElementById('authorName');
+
+  const form = document.getElementById('entryForm');
+  const formSection = document.getElementById('formSection');
+  const formTitle = document.getElementById('formTitle');
+  const submitBtn = document.getElementById('submitBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const editNotice = document.getElementById('editNotice');
+  const editNumber = document.getElementById('editNumber');
+  const storageInfo = document.getElementById('storageInfo');
+  const quickSelect = document.getElementById('quickSelect');
+
+  const filterSearch = document.getElementById('filterSearch');
+  const filterDateFrom = document.getElementById('filterDateFrom');
+  const filterDateTo = document.getElementById('filterDateTo');
+  const filterMaterial = document.getElementById('filterMaterial');
+  const filterSupplier = document.getElementById('filterSupplier');
+  const filterOnlyImported = document.getElementById('filterOnlyImported');
+  const filterResetBtn = document.getElementById('filterResetBtn');
+  const filterInfo = document.getElementById('filterInfo');
+
+  const tableBody = document.getElementById('tableBody');
+  const emptyMsg = document.getElementById('emptyMsg');
+  const counter = document.getElementById('counter');
+  const pagination = document.getElementById('pagination');
+
+  const exportExcelBtn = document.getElementById('exportExcelBtn');
+  const exportExcelAllBtn = document.getElementById('exportExcelAllBtn');
+  const exportTxtBtn = document.getElementById('exportTxtBtn');
+  const exportCsvBtn = document.getElementById('exportCsvBtn');
+  const exportJsonBtn = document.getElementById('exportJsonBtn');
+  const importJsonInput = document.getElementById('importJsonInput');
+  const mergeJsonInput = document.getElementById('mergeJsonInput');
+  const printBtn = document.getElementById('printBtn');
+
+  const photoInput = document.getElementById('photoInput');
+  const photoPreview = document.getElementById('photoPreview');
+
+  const photoModal = document.getElementById('photoModal');
+  const modalImage = document.getElementById('modalImage');
+  const modalCaption = document.getElementById('modalCaption');
+  const modalPrev = document.getElementById('modalPrev');
+  const modalNext = document.getElementById('modalNext');
+  const modalClose = document.getElementById('modalClose');
+
+  const tplName = document.getElementById('tplName');
+  const tplUnit = document.getElementById('tplUnit');
+  const tplSupplier = document.getElementById('tplSupplier');
+  const tplSaveBtn = document.getElementById('tplSaveBtn');
+  const tplResetBtn = document.getElementById('tplResetBtn');
+  const tplFormTitle = document.getElementById('tplFormTitle');
+  const tplEditNotice = document.getElementById('tplEditNotice');
+  const tplCancelEditBtn = document.getElementById('tplCancelEditBtn');
+  const materialsBody = document.getElementById('materialsBody');
+  const materialsEmpty = document.getElementById('materialsEmpty');
+  const tplCounter = document.getElementById('tplCounter');
+
+  const materialsList = document.getElementById('materialsList');
+  const suppliersList = document.getElementById('suppliersList');
+
+  // ============ СОСТОЯНИЕ ============
+  let records = [];
+  let templates = [];
+  let editingId = null;
+  let editingTemplateId = null;
+  let currentPhotos = [];
+  let currentPage = 1;
+  let showAllRecords = false;
+  let currentTotalPages = 1;
+  let modalState = { photos: [], index: 0 };
+  let searchTimer = null;
+
+  // ============ УТИЛИТЫ ============
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function formatDateRu(iso) {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-');
+    if (!y || !m || !d) return iso;
+    return `${d}.${m}.${y}`;
+  }
+  function formatDateTimeRu(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${day}.${month}.${year} ${hh}:${mm}`;
+  }
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function escapeRegex(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function controlTypeBadge(v) {
+    if (v === 'Визуальный') return '<span class="badge badge-vis">Визуальный</span>';
+    if (v === 'Инструментальный') return '<span class="badge badge-inst">Инструментальный</span>';
+    if (v === 'Лабораторный') return '<span class="badge badge-lab">Лабораторный</span>';
+    return escapeHtml(v);
+  }
+  function parseQty(v) {
+    if (v == null || v === '') return '';
+    const n = parseFloat(String(v).replace(',', '.'));
+    return isNaN(n) ? String(v) : n;
+  }
+  function highlight(text, search) {
+    const safe = escapeHtml(text);
+    if (!search) return safe;
+    try {
+      const re = new RegExp('(' + escapeRegex(search) + ')', 'gi');
+      return safe.replace(re, '<mark>$1</mark>');
+    } catch (e) { return safe; }
+  }
+  function getAuthorName() {
+    return (authorName.value || '').trim();
+  }
+  function getRecordTimestamp(rec) {
+    const ts = rec.updatedAt || rec.createdAt;
+    if (!ts) return 0;
+    const t = new Date(ts).getTime();
+    return isNaN(t) ? 0 : t;
+  }
+
+  // ============ ХРАНИЛИЩЕ ============
+  function loadRecords() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      // миграция: проставить createdAt/updatedAt
+      return arr.map(function (r) {
+        const created = r.createdAt || new Date().toISOString();
+        return Object.assign({}, r, {
+          createdAt: created,
+          updatedAt: r.updatedAt || created
+        });
+      });
+    } catch (e) { console.error(e); return []; }
+  }
+  function loadTemplates() {
+    try {
+      const raw = localStorage.getItem(TEMPLATES_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.map(t => ({
+        id: t.id || uid(),
+        name: t.name || '',
+        unit: t.unit || '',
+        supplier: t.supplier || ''
+      })).filter(t => t.name) : [];
+    } catch (e) { console.error(e); return []; }
+  }
+  function saveRecords() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); return true; }
+    catch (e) {
+      console.error(e);
+      alert('Не удалось сохранить данные: возможно, превышен лимит localStorage (≈5 МБ).\n\nУдалите часть фотографий или экспортируйте проект и очистите записи.');
+      return false;
+    }
+  }
+  function saveTemplates() {
+    try { localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates)); return true; }
+    catch (e) { console.error(e); return false; }
+  }
+  function updateStorageInfo() {
+    try {
+      let bytes = 0;
+      for (let k in localStorage) {
+        if (Object.prototype.hasOwnProperty.call(localStorage, k)) {
+          bytes += (localStorage[k].length + k.length) * 2;
+        }
+      }
+      storageInfo.textContent = `Использовано localStorage: ≈ ${(bytes / (1024 * 1024)).toFixed(2)} МБ`;
+    } catch (e) { storageInfo.textContent = ''; }
+  }
+
+  // ============ ВКЛАДКИ ============
+  function switchTab(name) {
+    tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    tabPanels.forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+    if (name === 'materials') renderMaterialsTable();
+  }
+  tabButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
+  });
+
+  // ============ СЖАТИЕ ИЗОБРАЖЕНИЙ ============
+  function compressImage(file, maxSize, quality) {
+    maxSize = maxSize || 900; quality = quality || 0.72;
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          let w = img.width, h = img.height;
+          if (w > maxSize || h > maxSize) {
+            if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+            else { w = Math.round(w * maxSize / h); h = maxSize; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          try { resolve(canvas.toDataURL('image/jpeg', quality)); }
+          catch (err) { reject(err); }
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ============ СПРАВОЧНИК ============
+  function renderQuickSelect() {
+    const current = quickSelect.value;
+    quickSelect.innerHTML = '<option value="">— выбрать материал из справочника —</option>';
+    templates.forEach(function (t) {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.name + (t.unit ? ' (' + t.unit + ')' : '') +
+                        (t.supplier ? ' — ' + t.supplier : '');
+      quickSelect.appendChild(opt);
+    });
+    if (current && templates.some(t => t.id === current)) quickSelect.value = current;
+  }
+
+  function renderMaterialsTable() {
+    materialsBody.innerHTML = '';
+    tplCounter.textContent = templates.length + ' шт.';
+    if (templates.length === 0) {
+      materialsEmpty.style.display = 'block';
+      return;
+    }
+    materialsEmpty.style.display = 'none';
+    templates.forEach(function (t, i) {
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td class="center">' + (i + 1) + '</td>' +
+        '<td><b>' + escapeHtml(t.name) + '</b></td>' +
+        '<td>' + escapeHtml(t.unit || '—') + '</td>' +
+        '<td>' + escapeHtml(t.supplier || '—') + '</td>' +
+        '<td class="center">' +
+          '<button type="button" class="btn-use" data-mtpl-action="use" data-mtpl-id="' + t.id + '">→ В форму</button> ' +
+          '<button type="button" class="btn-edit" data-mtpl-action="edit" data-mtpl-id="' + t.id + '">✏ Изм.</button> ' +
+          '<button type="button" class="btn-delete" data-mtpl-action="delete" data-mtpl-id="' + t.id + '">🗑 Уд.</button>' +
+        '</td>';
+      materialsBody.appendChild(tr);
+    });
+  }
+
+  function updateMaterialDatalist() {
+    const set = new Set();
+    templates.forEach(t => { if (t.name) set.add(t.name); });
+    records.forEach(r => { if (r.material) set.add(r.material); });
+    materialsList.innerHTML = Array.from(set).sort((a, b) => a.localeCompare(b, 'ru'))
+      .map(n => '<option value="' + escapeHtml(n) + '"></option>').join('');
+  }
+  function updateSupplierDatalist() {
+    const set = new Set();
+    templates.forEach(t => { if (t.supplier) set.add(t.supplier); });
+    records.forEach(r => { if (r.supplier) set.add(r.supplier); });
+    suppliersList.innerHTML = Array.from(set).sort((a, b) => a.localeCompare(b, 'ru'))
+      .map(n => '<option value="' + escapeHtml(n) + '"></option>').join('');
+  }
+
+  function resetTemplateForm() {
+    editingTemplateId = null;
+    tplName.value = ''; tplUnit.value = ''; tplSupplier.value = '';
+    tplFormTitle.textContent = 'Добавление материала в справочник';
+    tplSaveBtn.textContent = '➕ Добавить материал';
+    tplSaveBtn.classList.remove('btn-warning');
+    tplSaveBtn.classList.add('btn-primary');
+    tplEditNotice.classList.remove('active');
+  }
+
+  tplSaveBtn.addEventListener('click', function () {
+    const name = tplName.value.trim();
+    const unit = tplUnit.value.trim();
+    const supplier = tplSupplier.value.trim();
+    if (!name) { alert('Введите наименование материала.'); tplName.focus(); return; }
+
+    if (editingTemplateId) {
+      const t = templates.find(x => x.id === editingTemplateId);
+      if (t) { t.name = name; t.unit = unit; t.supplier = supplier; }
+      saveTemplates();
+      resetTemplateForm();
+      renderMaterialsTable(); renderQuickSelect();
+      refreshFilterOptions(); updateMaterialDatalist(); updateSupplierDatalist();
+      alert('Изменения сохранены.');
+    } else {
+      templates.push({ id: uid(), name: name, unit: unit, supplier: supplier });
+      saveTemplates();
+      renderMaterialsTable(); renderQuickSelect();
+      refreshFilterOptions(); updateMaterialDatalist(); updateSupplierDatalist();
+      tplName.value = ''; tplUnit.value = ''; tplSupplier.value = '';
+      tplName.focus();
+      alert('Материал добавлен в справочник.');
+    }
+  });
+
+  tplResetBtn.addEventListener('click', resetTemplateForm);
+  tplCancelEditBtn.addEventListener('click', resetTemplateForm);
+
+  materialsBody.addEventListener('click', function (e) {
+    const btn = e.target.closest('button[data-mtpl-action]');
+    if (!btn) return;
+    const action = btn.getAttribute('data-mtpl-action');
+    const id = btn.getAttribute('data-mtpl-id');
+
+    if (action === 'use') {
+      const t = templates.find(x => x.id === id);
+      if (!t) return;
+      switchTab('journal');
+      form.material.value = t.name;
+      form.unit.value = t.unit || '';
+      if (t.supplier) form.supplier.value = t.supplier;
+      if (!form.date.value) {
+        form.date.value = new Date().toISOString().slice(0, 10);
+        form.date.focus();
+      } else if (!form.quantity.value) {
+        form.quantity.focus();
+      } else {
+        form.material.focus();
+      }
+      formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (action === 'edit') {
+      const t = templates.find(x => x.id === id);
+      if (!t) return;
+      editingTemplateId = id;
+      tplName.value = t.name; tplUnit.value = t.unit || ''; tplSupplier.value = t.supplier || '';
+      tplFormTitle.textContent = 'Редактирование материала';
+      tplSaveBtn.textContent = '💾 Сохранить изменения';
+      tplSaveBtn.classList.remove('btn-primary');
+      tplSaveBtn.classList.add('btn-warning');
+      tplEditNotice.classList.add('active');
+      document.querySelector('#tab-materials section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      tplName.focus();
+    } else if (action === 'delete') {
+      if (!confirm('Удалить материал из справочника?')) return;
+      templates = templates.filter(x => x.id !== id);
+      saveTemplates();
+      if (editingTemplateId === id) resetTemplateForm();
+      renderMaterialsTable(); renderQuickSelect();
+      refreshFilterOptions(); updateMaterialDatalist(); updateSupplierDatalist();
+    }
+  });
+
+  quickSelect.addEventListener('change', function () {
+    const id = quickSelect.value;
+    if (!id) return;
+    const t = templates.find(x => x.id === id);
+    if (!t) return;
+    form.material.value = t.name;
+    form.unit.value = t.unit || '';
+    if (t.supplier) form.supplier.value = t.supplier;
+    if (!form.date.value) form.date.value = new Date().toISOString().slice(0, 10);
+    form.quantity.focus();
+    quickSelect.value = '';
+  });
+
+  form.material.addEventListener('change', function () {
+    const val = form.material.value.trim();
+    if (!val) return;
+    const t = templates.find(x => x.name === val);
+    if (t) {
+      if (!form.unit.value) form.unit.value = t.unit || '';
+      if (!form.supplier.value && t.supplier) form.supplier.value = t.supplier;
+    }
+  });
+
+  // ============ ФОТО ============
+  photoInput.addEventListener('change', async function () {
+    const files = Array.from(photoInput.files || []);
+    if (!files.length) return;
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) { alert('Пропущен файл (не изображение): ' + file.name); continue; }
+      try {
+        const dataUrl = await compressImage(file, 900, 0.72);
+        currentPhotos.push(dataUrl);
+      } catch (err) { console.error('Не удалось обработать', file.name, err); }
+    }
+    photoInput.value = '';
+    renderPhotoPreview();
+  });
+  function renderPhotoPreview() {
+    photoPreview.innerHTML = '';
+    currentPhotos.forEach(function (src, i) {
+      const wrap = document.createElement('div');
+      wrap.className = 'photo-thumb-wrap';
+      wrap.innerHTML =
+        '<img src="' + src + '" alt="Фото ' + (i + 1) + '">' +
+        '<button type="button" class="photo-thumb-remove" data-photo-idx="' + i + '" title="Удалить">✕</button>';
+      photoPreview.appendChild(wrap);
+    });
+  }
+  photoPreview.addEventListener('click', function (e) {
+    const btn = e.target.closest('button[data-photo-idx]');
+    if (!btn) return;
+    const idx = parseInt(btn.getAttribute('data-photo-idx'), 10);
+    currentPhotos.splice(idx, 1);
+    renderPhotoPreview();
+  });
+
+  // ============ ФИЛЬТР ============
+  function getSelectedFilterControlTypes() {
+    return Array.from(document.querySelectorAll('.ftControlType:checked')).map(cb => cb.value);
+  }
+  function isFilterActive() {
+    return !!(filterSearch.value.trim() || filterDateFrom.value || filterDateTo.value ||
+      filterMaterial.value || filterSupplier.value || filterOnlyImported.checked ||
+      getSelectedFilterControlTypes().length > 0);
+  }
+  function getFilteredRecords() {
+    const search = filterSearch.value.trim().toLowerCase();
+    const dateFrom = filterDateFrom.value;
+    const dateTo = filterDateTo.value;
+    const matFilter = filterMaterial.value;
+    const supFilter = filterSupplier.value;
+    const types = getSelectedFilterControlTypes();
+    const onlyImported = filterOnlyImported.checked;
+
+    return records
+      .map((rec, idx) => ({ rec, originalIdx: idx }))
+      .filter(function (item) {
+        const rec = item.rec;
+        if (onlyImported && !rec._importInfo) return false;
+        if (search) {
+          const hay = [rec.material, rec.supplier, rec.document, rec.purpose,
+            rec.controlResult, rec.signature, rec.unit, rec.quantity].join(' ').toLowerCase();
+          if (hay.indexOf(search) === -1) return false;
+        }
+        if (dateFrom && (!rec.date || rec.date < dateFrom)) return false;
+        if (dateTo && (!rec.date || rec.date > dateTo)) return false;
+        if (matFilter && rec.material !== matFilter) return false;
+        if (supFilter && rec.supplier !== supFilter) return false;
+        if (types.length > 0) {
+          const recTypes = rec.controlTypes || [];
+          if (!types.some(t => recTypes.indexOf(t) !== -1)) return false;
+        }
+        return true;
+      });
+  }
+  function refreshFilterOptions() {
+    const prevMat = filterMaterial.value;
+    const materialsSet = new Set();
+    records.forEach(r => { if (r.material) materialsSet.add(r.material); });
+    templates.forEach(t => { if (t.name) materialsSet.add(t.name); });
+    const materials = Array.from(materialsSet).sort((a, b) => a.localeCompare(b, 'ru'));
+    filterMaterial.innerHTML = '<option value="">— все —</option>';
+    materials.forEach(m => {
+      const opt = document.createElement('option'); opt.value = m; opt.textContent = m;
+      filterMaterial.appendChild(opt);
+    });
+    if (prevMat && materials.indexOf(prevMat) !== -1) filterMaterial.value = prevMat;
+
+    const prevSup = filterSupplier.value;
+    const suppliersSet = new Set();
+    records.forEach(r => { if (r.supplier) suppliersSet.add(r.supplier); });
+    templates.forEach(t => { if (t.supplier) suppliersSet.add(t.supplier); });
+    const suppliers = Array.from(suppliersSet).sort((a, b) => a.localeCompare(b, 'ru'));
+    filterSupplier.innerHTML = '<option value="">— все —</option>';
+    suppliers.forEach(s => {
+      const opt = document.createElement('option'); opt.value = s; opt.textContent = s;
+      filterSupplier.appendChild(opt);
+    });
+    if (prevSup && suppliers.indexOf(prevSup) !== -1) filterSupplier.value = prevSup;
+  }
+  function updateFilterInfo(filteredCount) {
+    const active = isFilterActive();
+    if (records.length === 0) {
+      filterInfo.textContent = 'Записей нет';
+      filterInfo.classList.remove('active');
+      return;
+    }
+    if (active) {
+      filterInfo.innerHTML = `Показано: <b>${filteredCount}</b> из ${records.length}<span class="filter-badge">фильтр</span>`;
+      filterInfo.classList.add('active');
+    } else {
+      filterInfo.textContent = `Показано: ${records.length} из ${records.length}`;
+      filterInfo.classList.remove('active');
+    }
+  }
+  function applyFilter() { currentPage = 1; showAllRecords = false; renderTable(); }
+
+  filterSearch.addEventListener('input', function () {
+    clearTimeout(searchTimer); searchTimer = setTimeout(applyFilter, 250);
+  });
+  filterDateFrom.addEventListener('change', applyFilter);
+  filterDateTo.addEventListener('change', applyFilter);
+  filterMaterial.addEventListener('change', applyFilter);
+  filterSupplier.addEventListener('change', applyFilter);
+  filterOnlyImported.addEventListener('change', applyFilter);
+  document.querySelectorAll('.ftControlType').forEach(cb => cb.addEventListener('change', applyFilter));
+
+  filterResetBtn.addEventListener('click', function () {
+    filterSearch.value = '';
+    filterDateFrom.value = ''; filterDateTo.value = '';
+    filterMaterial.value = ''; filterSupplier.value = '';
+    filterOnlyImported.checked = false;
+    document.querySelectorAll('.ftControlType').forEach(cb => cb.checked = false);
+    applyFilter();
+  });
+
+  // ============ ОТРИСОВКА ЖУРНАЛА ============
+  function renderTable() {
+    const filtered = getFilteredRecords();
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    currentTotalPages = totalPages;
+
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    let pageItems, startIdx = 0;
+    if (showAllRecords) {
+      pageItems = filtered; startIdx = 0;
+    } else {
+      startIdx = (currentPage - 1) * PAGE_SIZE;
+      pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+    }
+
+    const searchTerm = filterSearch.value.trim();
+    tableBody.innerHTML = '';
+
+    if (total === 0) {
+      emptyMsg.style.display = 'block';
+      emptyMsg.textContent = records.length === 0
+        ? 'Записей нет. Заполните форму выше и нажмите «Добавить запись».'
+        : 'По заданным фильтрам записей не найдено.';
+    } else {
+      emptyMsg.style.display = 'none';
+    }
+
+    pageItems.forEach(function (item) {
+      const rec = item.rec;
+      const originalIdx = item.originalIdx;
+      const tr = document.createElement('tr');
+      if (rec._importInfo) tr.classList.add('row-imported');
+
+      const photos = rec.photos || [];
+      const thumbsHtml = photos.slice(0, 2).map(function (src, i) {
+        return '<img class="photo-cell-thumb" src="' + src + '" data-rec-id="' + rec.id + '" data-photo-idx="' + i + '" alt="Фото">';
+      }).join('') +
+        (photos.length > 2 ? '<span class="photo-more" data-rec-id="' + rec.id + '" data-photo-idx="2">+' + (photos.length - 2) + '</span>' : '');
+
+      const controlTypesHtml = (rec.controlTypes && rec.controlTypes.length)
+        ? rec.controlTypes.map(controlTypeBadge).join(' ')
+        : '<span style="color:var(--muted)">—</span>';
+
+      // Бейдж импорта
+      let importBadge = '';
+      if (rec._importInfo) {
+        const type = rec._importInfo.type === 'updated' ? 'updated' : '';
+        const title = 'Импортирован: ' + formatDateTimeRu(rec._importInfo.at) +
+          (rec._importInfo.author ? ' от ' + rec._importInfo.author : '') +
+          (rec._importInfo.type === 'updated' ? ' (обновлённая версия)' : ' (новая запись)');
+        importBadge = '<span class="merge-badge ' + type + '" title="' + escapeHtml(title) + '">📥</span>';
+      }
+      // Бейдж автора (если у записи другой автор)
+      let authorBadge = '';
+      const myAuthor = getAuthorName();
+      if (rec.author && myAuthor && rec.author !== myAuthor) {
+        authorBadge = '<span class="author-badge" title="Автор записи">👤 ' + escapeHtml(rec.author) + '</span>';
+      }
+
+      tr.innerHTML =
+        '<td class="center">' + (originalIdx + 1) + '</td>' +
+        '<td>' + highlight(rec.material, searchTerm) + importBadge + authorBadge + '</td>' +
+        '<td>' + escapeHtml(formatDateRu(rec.date)) + '</td>' +
+        '<td>' + highlight(rec.unit || '', searchTerm) + '</td>' +
+        '<td>' + highlight(rec.quantity || '', searchTerm) + '</td>' +
+        '<td>' + highlight(rec.supplier, searchTerm) + '</td>' +
+        '<td>' + highlight(rec.document || '—', searchTerm) + '</td>' +
+        '<td>' + controlTypesHtml + '</td>' +
+        '<td>' + highlight(rec.controlResult || '—', searchTerm) + '</td>' +
+        '<td>' + highlight(rec.signature, searchTerm) + '</td>' +
+        '<td>' + highlight(rec.purpose || '—', searchTerm) + '</td>' +
+        '<td class="center no-print"><div class="photo-cell-thumbs">' + (thumbsHtml || '<span style="color:var(--muted);font-size:11px;">—</span>') + '</div></td>' +
+        '<td class="center no-print">' +
+          '<button type="button" class="btn-edit" data-action="edit" data-id="' + rec.id + '">Изм.</button> ' +
+          '<button type="button" class="btn-delete" data-action="delete" data-id="' + rec.id + '">Уд.</button>' +
+        '</td>';
+      tableBody.appendChild(tr);
+    });
+
+    if (records.length === 0) counter.textContent = 'Записей: 0';
+    else if (total === records.length) counter.textContent = 'Записей: ' + records.length;
+    else counter.textContent = 'Показано: ' + total + ' из ' + records.length;
+
+    updateFilterInfo(total);
+    updateStorageInfo();
+    renderPagination(total, totalPages);
+  }
+
+  function renderPagination(total, totalPages) {
+    pagination.innerHTML = '';
+    if (showAllRecords) {
+      pagination.innerHTML =
+        '<span class="page-info">Показаны все записи (' + total + ')</span>' +
+        '<button type="button" data-action="paginate">📄 По ' + PAGE_SIZE + ' на страницу</button>';
+      return;
+    }
+    if (total <= PAGE_SIZE) return;
+
+    const prev = document.createElement('button');
+    prev.type = 'button'; prev.textContent = '← Назад';
+    prev.disabled = currentPage === 1; prev.dataset.action = 'prev';
+    pagination.appendChild(prev);
+
+    const pagesToShow = [];
+    pagesToShow.push(1);
+    if (currentPage > 3) pagesToShow.push('...');
+    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) pagesToShow.push(i);
+    if (currentPage < totalPages - 2) pagesToShow.push('...');
+    if (totalPages > 1) pagesToShow.push(totalPages);
+
+    const finalPages = [];
+    let lastWasEllipsis = false;
+    pagesToShow.forEach(p => {
+      if (p === '...') {
+        if (!lastWasEllipsis) { finalPages.push('...'); lastWasEllipsis = true; }
+      } else {
+        if (finalPages.indexOf(p) === -1) { finalPages.push(p); lastWasEllipsis = false; }
+      }
+    });
+
+    finalPages.forEach(function (p) {
+      if (p === '...') {
+        const span = document.createElement('span');
+        span.className = 'page-ellipsis'; span.textContent = '…';
+        pagination.appendChild(span);
+      } else {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.textContent = p; btn.dataset.page = p;
+        if (p === currentPage) btn.classList.add('active');
+        pagination.appendChild(btn);
+      }
+    });
+
+    const next = document.createElement('button');
+    next.type = 'button'; next.textContent = 'Вперёд →';
+    next.disabled = currentPage === totalPages; next.dataset.action = 'next';
+    pagination.appendChild(next);
+
+    const showAll = document.createElement('button');
+    showAll.type = 'button'; showAll.textContent = '📋 Показать все (' + total + ')';
+    showAll.className = 'page-show-all'; showAll.dataset.action = 'showAll';
+    pagination.appendChild(showAll);
+  }
+
+  pagination.addEventListener('click', function (e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.action === 'prev' && currentPage > 1) { currentPage--; renderTable(); }
+    else if (btn.dataset.action === 'next' && currentPage < currentTotalPages) { currentPage++; renderTable(); }
+    else if (btn.dataset.action === 'showAll') { showAllRecords = true; renderTable(); }
+    else if (btn.dataset.action === 'paginate') { showAllRecords = false; currentPage = 1; renderTable(); }
+    else if (btn.dataset.page) { currentPage = parseInt(btn.dataset.page, 10); renderTable(); }
+  });
+
+  // ============ ЛОГИКА ФОРМЫ ============
+  function readForm() {
+    const controlTypes = Array.from(form.querySelectorAll('input[name="controlType"]:checked')).map(cb => cb.value);
+    return {
+      date: form.date.value,
+      material: form.material.value.trim(),
+      unit: form.unit.value.trim(),
+      quantity: form.quantity.value.trim(),
+      supplier: form.supplier.value.trim(),
+      document: form.document.value.trim(),
+      controlTypes: controlTypes,
+      controlResult: form.controlResult.value.trim(),
+      signature: form.signature.value.trim(),
+      purpose: form.purpose.value.trim(),
+      photos: currentPhotos.slice()
+    };
+  }
+  function validate(values) {
+    if (!values.date) { alert('Укажите дату поставки.'); form.date.focus(); return false; }
+    if (!values.material) { alert('Укажите наименование материала.'); form.material.focus(); return false; }
+    if (!values.unit) { alert('Укажите единицу измерения.'); form.unit.focus(); return false; }
+    if (!values.quantity) { alert('Укажите количество.'); form.quantity.focus(); return false; }
+    if (!values.supplier) { alert('Укажите поставщика.'); form.supplier.focus(); return false; }
+    if (!values.controlTypes.length) { alert('Выберите хотя бы один вид контроля.'); return false; }
+    if (!values.controlResult) { alert('Укажите результат контроля.'); form.controlResult.focus(); return false; }
+    if (!values.signature) { alert('Укажите ФИО лица, осуществляющего контроль.'); form.signature.focus(); return false; }
+    return true;
+  }
+  function setFormValues(rec) {
+    form.date.value = rec.date || '';
+    form.material.value = rec.material || '';
+    form.unit.value = rec.unit || '';
+    form.quantity.value = rec.quantity || '';
+    form.supplier.value = rec.supplier || '';
+    form.document.value = rec.document || '';
+    form.controlResult.value = rec.controlResult || '';
+    form.signature.value = rec.signature || '';
+    form.purpose.value = rec.purpose || '';
+    const types = rec.controlTypes || [];
+    form.querySelectorAll('input[name="controlType"]').forEach(function (cb) {
+      cb.checked = types.indexOf(cb.value) !== -1;
+    });
+    currentPhotos = (rec.photos || []).slice();
+    renderPhotoPreview();
+  }
+  function resetFormToCreate() {
+    editingId = null;
+    form.reset();
+    form.date.value = new Date().toISOString().slice(0, 10);
+    form.querySelectorAll('input[name="controlType"]').forEach(cb => cb.checked = false);
+    currentPhotos = [];
+    renderPhotoPreview();
+    formTitle.textContent = 'Добавление записи';
+    submitBtn.textContent = 'Добавить запись';
+    editNotice.classList.remove('active');
+    editNumber.textContent = '';
+    quickSelect.value = '';
+  }
+  function enterEditMode(rec, displayNumber) {
+    editingId = rec.id;
+    setFormValues(rec);
+    formTitle.textContent = 'Редактирование записи';
+    submitBtn.textContent = 'Сохранить изменения';
+    editNotice.classList.add('active');
+    editNumber.textContent = displayNumber;
+    formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    form.material.focus();
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const values = readForm();
+    if (!validate(values)) return;
+    const now = new Date().toISOString();
+    const author = getAuthorName();
+
+    if (editingId) {
+      const idx = records.findIndex(r => r.id === editingId);
+      if (idx !== -1) {
+        records[idx] = Object.assign({}, records[idx], values, {
+          updatedAt: now,
+          author: records[idx].author || author
+        });
+        // пометка импорта при локальном редактировании сохраняется — не снимаем
+      }
+      if (saveRecords()) {
+        resetFormToCreate();
+        refreshFilterOptions(); updateMaterialDatalist(); updateSupplierDatalist();
+        renderTable();
+        alert('Изменения сохранены.');
+      }
+    } else {
+      const newRec = Object.assign({
+        id: uid(),
+        createdAt: now,
+        updatedAt: now,
+        author: author
+      }, values);
+      records.push(newRec);
+      if (saveRecords()) {
+        const prevDate = form.date.value;
+        const prevSignature = form.signature.value;
+        resetFormToCreate();
+        form.date.value = prevDate || new Date().toISOString().slice(0, 10);
+        form.signature.value = prevSignature;
+        refreshFilterOptions(); updateMaterialDatalist(); updateSupplierDatalist();
+        renderTable();
+        if (isFilterActive()) {
+          const visible = getFilteredRecords().some(x => x.rec.id === newRec.id);
+          if (!visible) {
+            setTimeout(() => {
+              if (confirm('Запись добавлена, но не отображается из-за активного фильтра.\n\nСбросить фильтр?')) {
+                filterResetBtn.click();
+              }
+            }, 100);
+          }
+        }
+      }
+    }
+  });
+
+  resetBtn.addEventListener('click', resetFormToCreate);
+  cancelEditBtn.addEventListener('click', resetFormToCreate);
+
+  tableBody.addEventListener('click', function (e) {
+    const btn = e.target.closest('button[data-action]');
+    if (btn) {
+      const action = btn.getAttribute('data-action');
+      const id = btn.getAttribute('data-id');
+      if (action === 'edit') {
+        const idx = records.findIndex(r => r.id === id);
+        if (idx !== -1) enterEditMode(records[idx], idx + 1);
+      } else if (action === 'delete') {
+        const idx = records.findIndex(r => r.id === id);
+        if (idx === -1) return;
+        if (confirm(`Удалить запись №${idx + 1}?`)) {
+          records.splice(idx, 1);
+          saveRecords();
+          if (editingId === id) resetFormToCreate();
+          refreshFilterOptions(); renderTable();
+        }
+      }
+      return;
+    }
+    const photoEl = e.target.closest('[data-photo-idx]');
+    if (photoEl) {
+      const recId = photoEl.getAttribute('data-rec-id');
+      const idx = parseInt(photoEl.getAttribute('data-photo-idx'), 10);
+      const rec = records.find(r => r.id === recId);
+      if (rec && rec.photos && rec.photos.length) {
+        openModal(rec.photos, Math.min(idx, rec.photos.length - 1));
+      }
+    }
+  });
+
+  // ============ МОДАЛ ФОТО ============
+  function openModal(photos, index) {
+    if (!photos || !photos.length) return;
+    modalState.photos = photos; modalState.index = index || 0;
+    updateModal(); photoModal.classList.add('active');
+  }
+  function updateModal() {
+    if (!modalState.photos.length) return;
+    modalImage.src = modalState.photos[modalState.index];
+    modalCaption.textContent = `Фото ${modalState.index + 1} из ${modalState.photos.length}`;
+    modalPrev.disabled = modalState.index === 0;
+    modalNext.disabled = modalState.index === modalState.photos.length - 1;
+  }
+  modalPrev.addEventListener('click', function () { if (modalState.index > 0) { modalState.index--; updateModal(); } });
+  modalNext.addEventListener('click', function () { if (modalState.index < modalState.photos.length - 1) { modalState.index++; updateModal(); } });
+  modalClose.addEventListener('click', function () { photoModal.classList.remove('active'); });
+  photoModal.addEventListener('click', function (e) { if (e.target === photoModal) photoModal.classList.remove('active'); });
+  document.addEventListener('keydown', function (e) {
+    if (!photoModal.classList.contains('active')) return;
+    if (e.key === 'Escape') photoModal.classList.remove('active');
+    if (e.key === 'ArrowLeft') modalPrev.click();
+    if (e.key === 'ArrowRight') modalNext.click();
+  });
+
+  // ============ ЭКСПОРТ ============
+  const EXPORT_HEADERS = [
+    '№ п/п', 'Наименование материала', 'Дата поставки', 'Ед. изм.', 'Кол-во',
+    'Поставщик', 'Наименование сопроводительного документа', 'Вид контроля',
+    'Результат контроля', 'Подпись лица, осуществляющего контроль',
+    'Назначение', 'Кол-во фото'
+  ];
+  function buildExportRows(items) {
+    return items.map(function (item) {
+      const rec = item.rec; const originalIdx = item.originalIdx;
+      return [
+        originalIdx + 1, rec.material || '', formatDateRu(rec.date),
+        rec.unit || '', parseQty(rec.quantity), rec.supplier || '',
+        rec.document || '', (rec.controlTypes || []).join(', '),
+        rec.controlResult || '', rec.signature || '',
+        rec.purpose || '', (rec.photos || []).length
+      ];
+    });
+  }
+  function allRecordsItems() {
+    return records.map((rec, idx) => ({ rec, originalIdx: idx }));
+  }
+  function csvEscape(value) {
+    const s = String(value == null ? '' : value);
+    return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  exportCsvBtn.addEventListener('click', function () {
+    const items = getFilteredRecords();
+    if (items.length === 0) { alert('Нет записей для экспорта.'); return; }
+    const rows = [EXPORT_HEADERS.map(csvEscape).join(';')];
+    buildExportRows(items).forEach(row => rows.push(row.map(csvEscape).join(';')));
+    const csvContent = '\uFEFF' + rows.join('\r\n');
+    downloadBlob(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }),
+      'Журнал_входного_контроля_' + fileStamp() + '.csv');
+  });
+  exportTxtBtn.addEventListener('click', function () {
+    const items = getFilteredRecords();
+    if (items.length === 0) { alert('Нет записей для экспорта.'); return; }
+    const lines = [EXPORT_HEADERS.join('\t')];
+    buildExportRows(items).forEach(row => {
+      lines.push(row.map(v => String(v == null ? '' : v).replace(/\t/g, ' ').replace(/\r?\n/g, ' ')).join('\t'));
+    });
+    const txtContent = '\uFEFF' + lines.join('\r\n');
+    downloadBlob(new Blob([txtContent], { type: 'text/plain;charset=utf-8;' }),
+      'Журнал_входного_контроля_' + fileStamp() + '.txt');
+  });
+
+  function computeColWidths(aoa) {
+    return aoa[0].map(function (_, colIdx) {
+      let maxLen = 10;
+      aoa.forEach(function (row) {
+        const val = row[colIdx] != null ? String(row[colIdx]) : '';
+        maxLen = Math.max(maxLen, Math.min(val.length, 60));
+      });
+      return { wch: maxLen + 2 };
+    });
+  }
+  function buildSummarySheet(items) {
+    const aoa = [];
+    const now = new Date();
+    const dateStr = String(now.getDate()).padStart(2, '0') + '.' +
+      String(now.getMonth() + 1).padStart(2, '0') + '.' + now.getFullYear() + ' ' +
+      String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    aoa.push(['СВОДКА ПО ЖУРНАЛУ ВХОДНОГО КОНТРОЛЯ']);
+    aoa.push(['Дата формирования:', dateStr]);
+    aoa.push(['Записей в выборке:', items.length]);
+    aoa.push([]);
+    const withPhotos = items.filter(x => (x.rec.photos || []).length > 0).length;
+    aoa.push(['Записей с фотографиями:', withPhotos]);
+    const imported = items.filter(x => x.rec._importInfo).length;
+    if (imported > 0) aoa.push(['Из них импортированных:', imported]);
+    const dates = items.map(x => x.rec.date).filter(Boolean).sort();
+    if (dates.length) aoa.push(['Период:', 'с ' + formatDateRu(dates[0]) + ' по ' + formatDateRu(dates[dates.length - 1])]);
+    aoa.push([]);
+
+    aoa.push(['ПО ВИДАМ КОНТРОЛЯ']);
+    aoa.push(['Вид контроля', 'Кол-во записей']);
+    const byType = { 'Визуальный': 0, 'Инструментальный': 0, 'Лабораторный': 0 };
+    items.forEach(x => (x.rec.controlTypes || []).forEach(t => { if (byType[t] !== undefined) byType[t]++; }));
+    Object.keys(byType).forEach(t => aoa.push([t, byType[t]]));
+    aoa.push([]);
+
+    aoa.push(['ПО ПОСТАВЩИКАМ']);
+    aoa.push(['Поставщик', 'Кол-во записей']);
+    const bySupplier = {};
+    items.forEach(x => {
+      const s = x.rec.supplier || '(не указан)';
+      bySupplier[s] = (bySupplier[s] || 0) + 1;
+    });
+    Object.entries(bySupplier).sort((a, b) => b[1] - a[1]).forEach(([s, n]) => aoa.push([s, n]));
+    aoa.push([]);
+
+    aoa.push(['ПО МАТЕРИАЛАМ']);
+    aoa.push(['Материал', 'Ед. изм.', 'Кол-во записей', 'Суммарный объём']);
+    const byMaterial = {};
+    items.forEach(x => {
+      const key = (x.rec.material || '') + '||' + (x.rec.unit || '');
+      if (!byMaterial[key]) byMaterial[key] = { material: x.rec.material || '', unit: x.rec.unit || '', count: 0, total: 0 };
+      byMaterial[key].count++;
+      const q = parseQty(x.rec.quantity);
+      if (typeof q === 'number') byMaterial[key].total += q;
+    });
+    Object.values(byMaterial).sort((a, b) => b.count - a.count)
+      .forEach(m => aoa.push([m.material, m.unit, m.count, m.total]));
+    aoa.push([]);
+
+    aoa.push(['ПО МЕСЯЦАМ']);
+    aoa.push(['Месяц', 'Кол-во записей']);
+    const byMonth = {};
+    items.forEach(x => {
+      if (!x.rec.date) return;
+      const [y, m] = x.rec.date.split('-');
+      if (!y || !m) return;
+      const key = y + '-' + m;
+      byMonth[key] = (byMonth[key] || 0) + 1;
+    });
+    const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    Object.keys(byMonth).sort().forEach(k => {
+      const [y, m] = k.split('-');
+      aoa.push([monthNames[parseInt(m, 10) - 1] + ' ' + y, byMonth[k]]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{ wch: 40 }, { wch: 18 }, { wch: 18 }, { wch: 20 }];
+    return ws;
+  }
+  function exportExcel(items, filenameSuffix) {
+    if (typeof XLSX === 'undefined') {
+      alert('Библиотека SheetJS не загрузилась. Проверьте подключение к интернету и обновите страницу.');
+      return;
+    }
+    if (items.length === 0) { alert('Нет записей для экспорта.'); return; }
+    const aoa = [EXPORT_HEADERS].concat(buildExportRows(items));
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!autofilter'] = {
+      ref: XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: EXPORT_HEADERS.length - 1, r: aoa.length - 1 } })
+    };
+    ws['!cols'] = computeColWidths(aoa);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Входной контроль');
+    XLSX.utils.book_append_sheet(wb, buildSummarySheet(items), 'Сводка');
+    const suffix = filenameSuffix ? '_' + filenameSuffix : '';
+    XLSX.writeFile(wb, 'Журнал_входного_контроля' + suffix + '_' + fileStamp() + '.xlsx');
+  }
+  exportExcelBtn.addEventListener('click', function () { exportExcel(getFilteredRecords(), 'фильтр'); });
+  exportExcelAllBtn.addEventListener('click', function () { exportExcel(allRecordsItems(), 'все'); });
+
+  // ============ JSON ЭКСПОРТ ============
+  exportJsonBtn.addEventListener('click', function () {
+    const project = {
+      app: 'input-control-journal',
+      version: PROJECT_VERSION,
+      exportedAt: new Date().toISOString(),
+      author: getAuthorName() || 'не указан',
+      records: records,
+      templates: templates
+    };
+    const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json;charset=utf-8' });
+    downloadBlob(blob, 'Журнал_проект_' + fileStamp() + '.json');
+  });
+
+  // ============ JSON ЗАМЕНА (importJsonInput) ============
+  importJsonInput.addEventListener('change', function () {
+    const file = importJsonInput.files && importJsonInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      let data;
+      try { data = JSON.parse(e.target.result); }
+      catch (err) {
+        alert('Не удалось прочитать JSON: файл повреждён или имеет неверный формат.');
+        importJsonInput.value = ''; return;
+      }
+      if (!data || typeof data !== 'object' || !Array.isArray(data.records)) {
+        alert('Файл не похож на проект журнала.');
+        importJsonInput.value = ''; return;
+      }
+      const recCount = data.records.length;
+      const tplCount = Array.isArray(data.templates) ? data.templates.length : 0;
+      const hasPhotos = data.records.some(r => Array.isArray(r.photos) && r.photos.length);
+      if (!confirm(
+        '⚠ РЕЖИМ ЗАМЕНЫ\n\n' +
+        'Текущие данные будут ПОЛНОСТЬЮ заменены.\n\n' +
+        'Проект от: ' + (data.author || 'не указан') + '\n' +
+        '• записей: ' + recCount + '\n' +
+        '• материалов: ' + tplCount + '\n' +
+        (hasPhotos ? '• содержит фотографии\n' : '') +
+        '\nПродолжить? (Отмена — выберите «📥 Дополнить» для слияния.)'
+      )) { importJsonInput.value = ''; return; }
+
+      records = data.records.map(function (r) {
+        const created = r.createdAt || new Date().toISOString();
+        return {
+          id: r.id || uid(),
+          createdAt: created,
+          updatedAt: r.updatedAt || created,
+          author: r.author || '',
+          date: r.date || '',
+          material: r.material || '',
+          unit: r.unit || '',
+          quantity: r.quantity != null ? String(r.quantity) : '',
+          supplier: r.supplier || '',
+          document: r.document || '',
+          controlTypes: Array.isArray(r.controlTypes) ? r.controlTypes.filter(Boolean) : [],
+          controlResult: r.controlResult || '',
+          signature: r.signature || '',
+          purpose: r.purpose || '',
+          photos: Array.isArray(r.photos) ? r.photos.filter(s => typeof s === 'string') : []
+        };
+      });
+      templates = Array.isArray(data.templates)
+        ? data.templates.map(t => ({
+            id: t.id || uid(), name: t.name || '', unit: t.unit || '', supplier: t.supplier || ''
+          })).filter(t => t.name)
+        : [];
+
+      const okR = saveRecords();
+      const okT = saveTemplates();
+      resetFormToCreate(); resetTemplateForm();
+      renderQuickSelect(); refreshFilterOptions();
+      updateMaterialDatalist(); updateSupplierDatalist();
+      renderMaterialsTable();
+      currentPage = 1; showAllRecords = false; renderTable();
+      if (okR && okT) alert('Проект загружен. Записей: ' + records.length + ', материалов: ' + templates.length + '.');
+      importJsonInput.value = '';
+    };
+    reader.onerror = function () { alert('Не удалось прочитать файл.'); importJsonInput.value = ''; };
+    reader.readAsText(file, 'UTF-8');
+  });
+
+  // ============ JSON ДОПОЛНЕНИЕ (mergeJsonInput) ============
+  mergeJsonInput.addEventListener('change', function () {
+    const file = mergeJsonInput.files && mergeJsonInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      let data;
+      try { data = JSON.parse(e.target.result); }
+      catch (err) {
+        alert('Не удалось прочитать JSON: файл повреждён или имеет неверный формат.');
+        mergeJsonInput.value = ''; return;
+      }
+      if (!data || typeof data !== 'object' || !Array.isArray(data.records)) {
+        alert('Файл не похож на проект журнала.');
+        mergeJsonInput.value = ''; return;
+      }
+      // Превью
+      const preview = computeMergePreview(data);
+      const msg =
+        '📥 СЛИЯНИЕ ЖУРНАЛОВ\n\n' +
+        'Проект от: ' + (data.author || 'не указан') + '\n' +
+        'Дата экспорта: ' + (data.exportedAt ? formatDateTimeRu(data.exportedAt) : 'не указана') + '\n\n' +
+        'ЗАПИСИ:\n' +
+        '  • добавится новых: ' + preview.recordsAdded + '\n' +
+        '  • обновится (импорт новее): ' + preview.recordsUpdated + '\n' +
+        '  • пропущено (локальная версия новее/равна): ' + preview.recordsSkipped + '\n\n' +
+        'МАТЕРИАЛЫ:\n' +
+        '  • добавится новых: ' + preview.templatesAdded + '\n' +
+        '  • дополнено полями: ' + preview.templatesUpdated + '\n' +
+        '  • пропущено (уже есть): ' + preview.templatesSkipped + '\n\n' +
+        'Выполнить слияние?';
+      if (!confirm(msg)) { mergeJsonInput.value = ''; return; }
+
+      const stats = mergeProject(data);
+      const okR = saveRecords();
+      const okT = saveTemplates();
+
+      renderQuickSelect(); refreshFilterOptions();
+      updateMaterialDatalist(); updateSupplierDatalist();
+      renderMaterialsTable();
+      currentPage = 1; showAllRecords = false; renderTable();
+
+      if (okR && okT) {
+        alert(
+          '✅ Слияние выполнено\n\n' +
+          'Записей добавлено: ' + stats.recordsAdded + '\n' +
+          'Записей обновлено: ' + stats.recordsUpdated + '\n' +
+          'Записей пропущено: ' + stats.recordsSkipped + '\n\n' +
+          'Материалов добавлено: ' + stats.templatesAdded + '\n' +
+          'Материалов дополнено: ' + stats.templatesUpdated + '\n\n' +
+          'Импортированные записи отмечены значком 📥 и подсвечены зелёным.'
+        );
+      }
+      mergeJsonInput.value = '';
+    };
+    reader.onerror = function () { alert('Не удалось прочитать файл.'); mergeJsonInput.value = ''; };
+    reader.readAsText(file, 'UTF-8');
+  });
+
+  function normalizeRecord(r, fallbackAuthor) {
+    const created = r.createdAt || new Date().toISOString();
+    return {
+      id: r.id || uid(),
+      createdAt: created,
+      updatedAt: r.updatedAt || created,
+      author: r.author || fallbackAuthor || '',
+      date: r.date || '',
+      material: r.material || '',
+      unit: r.unit || '',
+      quantity: r.quantity != null ? String(r.quantity) : '',
+      supplier: r.supplier || '',
+      document: r.document || '',
+      controlTypes: Array.isArray(r.controlTypes) ? r.controlTypes.filter(Boolean) : [],
+      controlResult: r.controlResult || '',
+      signature: r.signature || '',
+      purpose: r.purpose || '',
+      photos: Array.isArray(r.photos) ? r.photos.filter(s => typeof s === 'string') : []
+    };
+  }
+
+  function computeMergePreview(data) {
+    const stats = {
+      recordsAdded: 0, recordsUpdated: 0, recordsSkipped: 0,
+      templatesAdded: 0, templatesUpdated: 0, templatesSkipped: 0
+    };
+    const fallbackAuthor = (data.author || '').trim();
+    data.records.forEach(function (r) {
+      const imp = normalizeRecord(r, fallbackAuthor);
+      const existing = records.find(x => x.id === imp.id);
+      if (!existing) {
+        stats.recordsAdded++;
+      } else {
+        const localTs = getRecordTimestamp(existing);
+        const impTs = getRecordTimestamp(imp);
+        if (impTs > localTs) stats.recordsUpdated++;
+        else stats.recordsSkipped++;
+      }
+    });
+    (data.templates || []).forEach(function (t) {
+      const impName = (t.name || '').trim().toLowerCase();
+      if (!impName) return;
+      const existing = templates.find(x => (x.name || '').trim().toLowerCase() === impName);
+      if (!existing) stats.templatesAdded++;
+      else {
+        const needsUpdate = (!existing.unit && t.unit) || (!existing.supplier && t.supplier);
+        if (needsUpdate) stats.templatesUpdated++;
+        else stats.templatesSkipped++;
+      }
+    });
+    return stats;
+  }
+
+  function mergeProject(data) {
+    const importTime = new Date().toISOString();
+    const fallbackAuthor = (data.author || '').trim();
+    const stats = {
+      recordsAdded: 0, recordsUpdated: 0, recordsSkipped: 0,
+      templatesAdded: 0, templatesUpdated: 0, templatesSkipped: 0
+    };
+
+    data.records.forEach(function (r) {
+      const imp = normalizeRecord(r, fallbackAuthor);
+      const idx = records.findIndex(x => x.id === imp.id);
+      if (idx === -1) {
+        imp._importInfo = { at: importTime, author: fallbackAuthor || 'не указан', type: 'new' };
+        records.push(imp);
+        stats.recordsAdded++;
+      } else {
+        const local = records[idx];
+        const localTs = getRecordTimestamp(local);
+        const impTs = getRecordTimestamp(imp);
+        if (impTs > localTs) {
+          imp._importInfo = { at: importTime, author: fallbackAuthor || 'не указан', type: 'updated' };
+          records[idx] = imp;
+          stats.recordsUpdated++;
+        } else {
+          stats.recordsSkipped++;
+        }
+      }
+    });
+
+    (data.templates || []).forEach(function (t) {
+      const impName = (t.name || '').trim();
+      if (!impName) return;
+      const impNameLower = impName.toLowerCase();
+      const existing = templates.find(x => (x.name || '').trim().toLowerCase() === impNameLower);
+      if (!existing) {
+        templates.push({
+          id: t.id || uid(), name: impName,
+          unit: t.unit || '', supplier: t.supplier || ''
+        });
+        stats.templatesAdded++;
+      } else {
+        let changed = false;
+        if (!existing.unit && t.unit) { existing.unit = t.unit; changed = true; }
+        if (!existing.supplier && t.supplier) { existing.supplier = t.supplier; changed = true; }
+        if (changed) stats.templatesUpdated++;
+        else stats.templatesSkipped++;
+      }
+    });
+
+    return stats;
+  }
+
+  // ============ ВСПОМОГАТЕЛЬНЫЕ ============
+  function fileStamp() {
+    const d = new Date();
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0') + '_' +
+      String(d.getHours()).padStart(2, '0') + '-' +
+      String(d.getMinutes()).padStart(2, '0');
+  }
+  function downloadBlob(blob, filename) {
+    if (window.navigator && window.navigator.msSaveBlob) {
+      window.navigator.msSaveBlob(blob, filename); return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  printBtn.addEventListener('click', function () {
+    const wasShowAll = showAllRecords; const wasPage = currentPage;
+    showAllRecords = true; renderTable();
+    const restore = function () {
+      showAllRecords = wasShowAll; currentPage = wasPage;
+      renderTable(); window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    setTimeout(function () { window.print(); }, 60);
+  });
+
+  // Автор — сохранение
+  authorName.addEventListener('change', function () {
+    try { localStorage.setItem(AUTHOR_KEY, authorName.value.trim()); } catch (e) {}
+    renderTable();
+  });
+
+  // ============ ИНИЦИАЛИЗАЦИЯ ============
+  (function init() {
+    records = loadRecords();
+    templates = loadTemplates();
+    try {
+      const savedAuthor = localStorage.getItem(AUTHOR_KEY);
+      if (savedAuthor) authorName.value = savedAuthor;
+    } catch (e) {}
+    resetFormToCreate(); resetTemplateForm();
+    renderQuickSelect(); refreshFilterOptions();
+    updateMaterialDatalist(); updateSupplierDatalist();
+    renderMaterialsTable(); renderTable(); updateStorageInfo();
+  })();
+
+})();
+</script>
+</body>
+</html>

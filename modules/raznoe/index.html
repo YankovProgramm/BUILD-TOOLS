@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProgrammYankov — дополнительные ресурсы</title>
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="дополнительные ресурсы — .">
+<meta name="theme-color" content="#0e1116">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e1116; --surface:#151a21; --surface-2:#1b222c; --surface-3:#232c38;
+  --border:#2b3442; --text:#e7ecf3; --text-muted:#8a97a8;
+  --accent:#4cc2ff; --accent-2:#2e9ed6; --danger:#ff5d6c; --ok:#3ddc97;
+  --radius:12px; --radius-sm:8px;
+  --shadow:0 8px 30px rgba(0,0,0,.35);
+  --font:'Onest',system-ui,sans-serif; --mono:'JetBrains Mono',monospace;
+}
+[data-theme="light"]{
+  --bg:#f4f6fa; --surface:#ffffff; --surface-2:#eef2f8; --surface-3:#e3e9f2;
+  --border:#d7deea; --text:#1a2230; --text-muted:#63718a; --accent:#1f8fce;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+
+.pz-shell-bar{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--border)}
+.pz-shell-left,.pz-shell-right{display:flex;align-items:center;gap:6px}
+.pz-shell-tab{background:none;border:0;padding:8px 12px;border-radius:var(--radius-sm);color:var(--text-muted);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.pz-shell-tab.on,.pz-shell-tab:hover{background:var(--surface-2);color:var(--text)}
+
+.app{display:flex;flex-direction:column;height:calc(100% - 44px)}
+.topbar{display:flex;align-items:center;gap:16px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{color:var(--text)}
+.brand-name{font-weight:600;letter-spacing:.2px}
+.brand-name b{color:var(--accent)}
+.brand-name span{color:var(--text-muted);font-weight:400;font-size:12px}
+.project-name{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;min-width:220px}
+.project-name:focus{outline:none;border-color:var(--accent)}
+.topbar-spacer{flex:1}
+.badge{background:var(--surface-2);border:1px solid var(--border);padding:4px 10px;border-radius:20px;font-size:12px;color:var(--text-muted);font-family:var(--mono)}
+
+.hint-strip{display:flex;align-items:center;gap:10px;padding:7px 16px;background:linear-gradient(90deg,rgba(76,194,255,.12),rgba(76,194,255,0));border-bottom:1px solid var(--border);color:var(--text-muted);font-size:12.5px}
+.hint-strip b{color:var(--text)}
+.hint-strip code{background:var(--surface-2);padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:11.5px;color:var(--accent)}
+.hint-strip .sp{flex:1}
+
+.main{display:grid;grid-template-columns:1fr 280px;gap:12px;padding:12px;flex:1;min-height:0}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panel-scroll{overflow:auto;padding:14px;flex:1}
+.tabs{display:flex;gap:4px;padding:8px 8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.tab{background:none;border:0;padding:9px 12px;color:var(--text-muted);font-weight:500;cursor:pointer;border-radius:var(--radius-sm) var(--radius-sm) 0 0;font-size:12.5px}
+.tab.on{color:var(--text);background:var(--surface-2)}
+
+.btn{border:1px solid var(--border);background:var(--surface-2);padding:9px 14px;border-radius:var(--radius-sm);font-weight:600;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:inherit}
+.btn:hover{background:var(--surface-3)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#06121b}
+.btn-primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+.btn-ghost{background:transparent}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-block{width:100%;margin-top:8px}
+
+.input{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;width:100%;transition:.15s}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,194,255,.15)}
+
+.stage{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.stage-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.search{flex:1;max-width:420px}
+.sel{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px}
+.lbl{font-size:12px;color:var(--text-muted);font-family:var(--mono)}
+.feed-scroll{overflow:auto;padding:14px}
+.feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-content:start}
+
+.post{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:.15s;animation:fade .25s ease}
+.post:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--shadow)}
+.post.featured{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow)}
+.post-cover{aspect-ratio:16/9;background:var(--surface-3);position:relative;overflow:hidden;cursor:pointer}
+.post-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.post-body{padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.post-title{font-weight:600;font-size:15px;cursor:pointer}
+.post-title:hover{color:var(--accent)}
+.post-text{color:var(--text-muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.post-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:rgba(76,194,255,.12);color:var(--accent);border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600}
+.post-meta{display:flex;align-items:center;gap:10px;color:var(--text-muted);font-size:11px;font-family:var(--mono);margin-top:auto}
+.post-meta .sp{flex:1}
+.post-actions{display:flex;gap:6px;padding:0 14px 12px}
+.post-actions .btn,.post-actions a.btn{flex:1;padding:6px;font-size:12px}
+
+.ad-price{font-family:var(--mono);font-weight:600;color:var(--ok);font-size:13px}
+.ad-price-lg{font-size:22px;margin:6px 0}
+
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:60px 20px;color:var(--text-muted);text-align:center}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center}
+.stat-val{display:block;font-family:var(--mono);font-size:20px;font-weight:600;color:var(--accent)}
+.stat-lbl{font-size:11px;color:var(--text-muted)}
+.side-h{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin:20px 0 8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags .tag{cursor:pointer}
+.tags .tag:hover{background:rgba(76,194,255,.25)}
+.hint-box{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--text-muted);line-height:1.6}
+.hint-box code{background:var(--surface-3);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--accent)}
+
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:50;backdrop-filter:blur(4px)}
+.veil.on{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:min(720px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.modal-h{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);font-weight:600}
+.modal-h .close{background:none;border:0;color:var(--text-muted);font-size:22px;cursor:pointer;line-height:1}
+.modal-h .close:hover{color:var(--text)}
+.modal-b{padding:18px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal-b img{max-width:100%;border-radius:var(--radius-sm)}
+.modal-f{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.modal .post-text{-webkit-line-clamp:unset;display:block;color:var(--text)}
+
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surface-3);border-radius:10px;border:2px solid var(--surface)}
+::-webkit-scrollbar-thumb:hover{background:#33404f}
+
+@media(max-width:1000px){
+  .main{grid-template-columns:1fr}
+  .panel-right{display:none}
+}
+@media(max-width:760px){
+  .feed{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="root">
+  <nav class="pz-shell-bar">
+    <div class="pz-shell-left">
+      <button class="pz-shell-tab on">Блоки</button>
+      <a class="pz-shell-tab" href="https://t.me/ProgrammYankov" target="_blank">ProgrammYankov</a>
+    </div>
+    <div class="pz-shell-right">
+      <button class="btn btn-ghost btn-sm" id="btn-theme">Тема</button>
+    </div>
+  </nav>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <rect x="2.5" y="2.5" width="23" height="21" rx="3.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M3 23.5c5.5 3.2 16.5 3.2 22 0" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-name"><b>Programm</b>Yankov <span>· дополнительные ресурсы</span></div>
+      </div>
+      <input class="project-name" value="Дополнительные ресурсы" id="project-name">
+      <div class="topbar-spacer"></div>
+      <div class="topbar-actions">
+        <span class="badge" id="post-count">0 блоков</span>
+      </div>
+    </header>
+
+    <div class="hint-strip">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+      </svg>
+      <span>Блоки дополнительных ресурсов</code>.</span>
+      <span class="sp"></span>
+    </div>
+
+    <div class="main">
+      <section class="stage">
+        <div class="stage-bar">
+          <input class="input search" id="search" placeholder="Поиск по заголовку, тексту, тегам…">
+          <select class="sel" id="sort">
+            <option value="new">Сначала новые</option>
+            <option value="old">Сначала старые</option>
+            <option value="title">По заголовку</option>
+          </select>
+          <span class="lbl" id="feed-stat">0</span>
+        </div>
+        <div class="stage-body feed-scroll">
+          <div class="feed" id="feed"></div>
+          <div class="empty" id="feed-empty" hidden>
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+              <rect x="3" y="4" width="18" height="16" rx="3"/>
+              <path d="M7 9h10M7 13h7"/>
+            </svg>
+            <p>yankovprogramm.github.io/BUILD-TOOLS/.</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <nav class="tabs">
+          <button class="tab on">Сводка</button>
+        </nav>
+        <div class="panel-scroll">
+          <div class="stat-grid">
+            <div class="stat"><span class="stat-val" id="stat-posts">0</span><span class="stat-lbl">Блоков</span></div>
+            
+          
+          </div>
+          <h3 class="side-h">Теги</h3>
+          <div class="tags" id="tag-cloud"></div>
+          
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<div class="veil" id="modal-veil">
+  <div class="modal">
+    <div class="modal-h">
+      <span id="modal-title">Просмотр</span>
+      <button class="close" data-close>&times;</button>
+    </div>
+    <div class="modal-b" id="modal-body"></div>
+    <div class="modal-f">
+      <button class="btn" data-close>Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   РЕКЛАМНЫЕ БЛОКИ — ВСТАВЛЯЙТЕ СЮДА ВРУЧНУЮ
+   =========================================================================
+   Обычный блок:
+   {
+     id: 'ad-5',                 // уникальный id
+     title: 'Заголовок',
+     text: 'Описание...',
+     image: 'https://rrlnxdnciubhqplpkuam.supabase.co/storage/v1/object/public/ad-images/9ad044c4-266e-42cb-b000-9a0551185f50/60e92b3c-05d9-47c5-a069-9e1cf5a3584d.jpg',        // URL картинки (необязательно)
+     url: 'https://ad-grid-obyavleniya.lovable.app/',          // ссылка «Перейти» (необязательно)
+     tags: ['Промо', 'Скидки'],
+     price: '10 000 ₽',
+     contacts: '@username',
+     createdAt: '2024-01-15',
+     featured: false,             // выделить рамкой
+   },
+   
+   {
+     id: 'ad-1',                 // уникальный id
+     title: 'Заголовок',
+     text: 'Описание...',
+     image: 'https://...',        // URL картинки (необязательно)
+     url: 'https://...',          // ссылка «Перейти» (необязательно)
+     tags: ['Промо', 'Скидки'],
+     price: '10 000 ₽',
+     contacts: '@username',
+     createdAt: '2024-01-15',
+     featured: false,             // выделить рамкой
+   }
+
+
+   Произвольный HTML-блок (вставится как есть):
+   {
+     id: 'ad-html-1',
+     html: '<div style="padding:20px">Любой HTML</div>',
+     tags: ['HTML'],
+   }
+   ========================================================================= */
+const AD_BLOCKS = [
+  {
+    id: 'ad-welcome',
+    title: 'GEOLISP(YankovProgramm) BUILD TOOLS',
+    text: 'ЕДИНАЯ ИНЖЕНЕРНАЯ СРЕДА Все строительные инструменты в одном месте.',
+    image: 'https://s6.iimage.su/s/04/th_gbEw4V9xdqc12preLIo2aBEzWTP4n2ZqwjKeFVnoD.png',
+    url: 'https://yankovprogramm.github.io/BUILD-TOOLS/',
+    tags: ['Основной сайт', 'Промо'],
+    price: 'Бесплатно',
+    contacts: '@YankovProgramm',
+    createdAt: '2026-12-04',
+    featured: true,
+  },
+  {
+    id: 'ad-2',
+    title: 'СтройОмск55',
+    text: 'Ищете команду, которая возьмет на себя весь комплекс строительных задач или выполнит отдельные этапы безупречно? Наша фирма – ваш идеальный выбор!',
+    image: 'https://s6.iimage.su/s/04/th_gZyjIdNxljZh5dmvQKH88M4YCZPs80UVsSdIozJkf.jpg',
+    url: 'https://stroyomsk55.lovable.app/',
+    tags: ['Услуги'],
+    price: 'Консультируем бесплатно',
+    createdAt: '2025-07-03',
+  },
+  {
+    id: 'ad-3',
+    title: 'Канал GeoLisp',
+    text: 'Канал связанный с разработкой в AUTOCAD.',
+    url: 'https://t.me/GeoLisp',
+    tags: ['Канал Телеграмм'],
+    contacts: 't.me/GeoLisp',
+    createdAt: '2026-12-04',
+  },
+  {
+     id: 'ad-5',                 // уникальный id
+     title: 'Мини-объявления ad-grid-obyavleniya',
+     text: 'Мини-объявления',
+     image: 'https://rrlnxdnciubhqplpkuam.supabase.co/storage/v1/object/public/ad-images/9ad044c4-266e-42cb-b000-9a0551185f50/7e81d134-3bb2-440f-a250-dd52e1956aa7.jpg',        // URL картинки (необязательно)
+     url: 'https://ad-grid-obyavleniya.lovable.app/',          // ссылка «Перейти» (необязательно)
+     tags: ['Сайт', 'Скидки'],
+     price: 'Бесплатные объявления',
+     contacts: '@ProgrammYankov',
+     createdAt: '2026-12-04',
+     featured: false,             // выделить рамкой
+   },
+  // === ВАШИ БЛОКИ — ДОБАВЛЯЙТЕ НИЖЕ ===
+
+  // Пример произвольного HTML-блока:
+  // {
+  //   id: 'ad-html-1',
+  //   html: '<div style="padding:24px;text-align:center;font-size:18px">Любой HTML внутри карточки</div>',
+  //   tags: ['HTML'],
+  // },
+  
+];
+
+/* =========================================================
+   ВСПОМОГАТЕЛЬНОЕ
+   ========================================================= */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const fmtDate = ts => new Date(ts).toLocaleString('ru-RU', { day:'2-digit', month:'short', year:'numeric' });
+const escapeHtml = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function plural(n, one, few, many){
+  const m10 = n % 10, m100 = n % 100;
+  if(m10 === 1 && m100 !== 11) return one;
+  if(m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+  return many;
+}
+
+const state = {
+  query: '',
+  sort: 'new',
+  tagFilter: null,
+};
+
+/* =========================================================
+   ФИЛЬТРАЦИЯ / РЕНДЕР
+   ========================================================= */
+function filteredBlocks(){
+  let list = [...AD_BLOCKS];
+  const q = state.query.trim().toLowerCase();
+  if(q){
+    list = list.filter(b => {
+      if(b.html){
+        return (b.tags||[]).some(t => t.toLowerCase().includes(q));
+      }
+      return (b.title||'').toLowerCase().includes(q) ||
+             (b.text||'').toLowerCase().includes(q) ||
+             (b.tags||[]).some(t => t.toLowerCase().includes(q));
+    });
+  }
+  if(state.tagFilter){
+    list = list.filter(b => (b.tags||[]).includes(state.tagFilter));
+  }
+  const ts = b => b.createdAt ? new Date(b.createdAt).getTime() : 0;
+  if(state.sort === 'new')   list.sort((a,b) => ts(b) - ts(a));
+  if(state.sort === 'old')   list.sort((a,b) => ts(a) - ts(b));
+  if(state.sort === 'title') list.sort((a,b) => (a.title||'').localeCompare(b.title||'', 'ru'));
+  return list;
+}
+
+function renderFeed(){
+  const feed = $('#feed');
+  const empty = $('#feed-empty');
+  const list = filteredBlocks();
+  feed.innerHTML = '';
+  $('#feed-stat').textContent = `${list.length} / ${AD_BLOCKS.length}`;
+  $('#post-count').textContent = `${AD_BLOCKS.length} ${plural(AD_BLOCKS.length, 'блок', 'блока', 'блоков')}`;
+
+  if(!list.length){
+    empty.hidden = false;
+    return;
+  }
+  empty.hidden = true;
+
+  list.forEach(b => {
+    const card = document.createElement('article');
+    card.className = 'post' + (b.featured ? ' featured' : '');
+
+    if(b.html){
+      card.innerHTML = b.html;
+      feed.appendChild(card);
+      return;
+    }
+
+    const cover = b.image
+      ? `<div class="post-cover" data-open="${b.id}"><img src="${escapeHtml(b.image)}" alt="" loading="lazy"></div>`
+      : '';
+    const tags = (b.tags||[]).map(t => `<span class="tag" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`).join('');
+    const price = b.price ? `<span class="ad-price">${escapeHtml(b.price)}</span>` : '';
+    const date = b.createdAt ? `<span>${fmtDate(new Date(b.createdAt).getTime())}</span>` : '';
+
+    card.innerHTML = `
+      ${cover}
+      <div class="post-body">
+        <div class="post-title" data-open="${b.id}">${escapeHtml(b.title||'')}</div>
+        ${b.text ? `<div class="post-text">${escapeHtml(b.text)}</div>` : ''}
+        ${tags ? `<div class="post-tags">${tags}</div>` : ''}
+        <div class="post-meta">${price}<span class="sp"></span>${date}</div>
+      </div>
+      <div class="post-actions">
+        ${b.url ? `<a class="btn btn-primary" href="${escapeHtml(b.url)}" target="_blank" rel="noopener">Перейти</a>` : ''}
+        <button class="btn btn-ghost" data-open="${b.id}">Подробнее</button>
+      </div>
+    `;
+    feed.appendChild(card);
+  });
+
+  $$('[data-open]', feed).forEach(el => el.onclick = () => openBlock(el.dataset.open));
+  $$('[data-tag]', feed).forEach(el => el.onclick = () => {
+    state.tagFilter = state.tagFilter === el.dataset.tag ? null : el.dataset.tag;
+    renderFeed(); renderStats();
+  });
+}
+
+function openBlock(id){
+  const b = AD_BLOCKS.find(x => x.id === id);
+  if(!b) return;
+  $('#modal-title').textContent = b.title || 'Блок';
+  const body = $('#modal-body');
+  body.innerHTML = '';
+
+  if(b.html){
+    body.innerHTML = b.html;
+  } else {
+    if(b.text){
+      const t = document.createElement('div');
+      t.className = 'post-text';
+      t.style.whiteSpace = 'pre-wrap';
+      t.textContent = b.text;
+      body.appendChild(t);
+    }
+    if(b.tags && b.tags.length){
+      const tags = document.createElement('div');
+      tags.className = 'post-tags';
+      tags.innerHTML = b.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+      body.appendChild(tags);
+    }
+    if(b.image){
+      const im = document.createElement('img');
+      im.src = b.image; im.alt = b.title || '';
+      body.appendChild(im);
+    }
+    if(b.price){
+      const p = document.createElement('div');
+      p.className = 'ad-price ad-price-lg';
+      p.textContent = b.price;
+      body.appendChild(p);
+    }
+    if(b.contacts){
+      const c = document.createElement('div');
+      c.className = 'post-meta';
+      c.textContent = 'Контакты: ' + b.contacts;
+      body.appendChild(c);
+    }
+    if(b.url){
+      const a = document.createElement('a');
+      a.className = 'btn btn-primary';
+      a.href = b.url; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = 'Перейти по ссылке';
+      body.appendChild(a);
+    }
+    if(b.createdAt){
+      const m = document.createElement('div');
+      m.className = 'post-meta';
+      m.textContent = fmtDate(new Date(b.createdAt).getTime());
+      body.appendChild(m);
+    }
+  }
+
+  $('#modal-veil').classList.add('on');
+}
+function closeModal(){ $('#modal-veil').classList.remove('on'); }
+
+function renderStats(){
+  const withImg  = AD_BLOCKS.filter(b => b.image).length;
+  const withLink = AD_BLOCKS.filter(b => b.url).length;
+  $('#stat-posts').textContent  = AD_BLOCKS.length;
+  $('#stat-images').textContent = withImg;
+  $('#stat-files').textContent  = withLink;
+
+  const counts = {};
+  AD_BLOCKS.forEach(b => (b.tags||[]).forEach(t => counts[t] = (counts[t]||0)+1));
+  const cloud = $('#tag-cloud');
+  cloud.innerHTML = '';
+  if(!Object.keys(counts).length){
+    cloud.innerHTML = '<span style="color:var(--text-muted);font-size:12px">Пока нет тегов</span>';
+    return;
+  }
+  Object.entries(counts).sort((a,b) => b[1]-a[1]).forEach(([t,n]) => {
+    const el = document.createElement('span');
+    el.className = 'tag';
+    el.textContent = `${t} · ${n}`;
+    if(state.tagFilter === t) el.style.outline = '1px solid var(--accent)';
+    el.onclick = () => {
+      state.tagFilter = state.tagFilter === t ? null : t;
+      renderFeed(); renderStats();
+    };
+    cloud.appendChild(el);
+  });
+}
+
+/* =========================================================
+   ТУЛБАР
+   ========================================================= */
+function bindToolbar(){
+  const LS = { theme: 'geolisp_theme' };
+
+  $('#btn-theme').onclick = () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem(LS.theme, next);
+  };
+
+  $('#search').addEventListener('input', e => { state.query = e.target.value; renderFeed(); });
+  $('#sort').addEventListener('change', e => { state.sort = e.target.value; renderFeed(); });
+
+  $('#project-name').addEventListener('change', e => {
+    document.title = `GeoLisp — ${e.target.value}`;
+  });
+
+  $('#modal-veil').addEventListener('click', e => {
+    if(e.target.id === 'modal-veil' || e.target.hasAttribute('data-close')) closeModal();
+  });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
+}
+
+/* =========================================================
+   ИНИЦИАЛИЗАЦИЯ
+   ========================================================= */
+(function init(){
+  const savedTheme = localStorage.getItem('geolisp_theme');
+  if(savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+
+  bindToolbar();
+  renderFeed();
+  renderStats();
+})();
+</script>
+</body>
+</html>
