@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Смета: прогрев бетона зимой | ProgrammYankov</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Roboto,system-ui,sans-serif}
+body{background:#e9eef4;margin:0;padding:18px;display:flex;justify-content:center}
+.app{max-width:1300px;width:100%;background:#fff;border-radius:22px;box-shadow:0 18px 40px rgba(0,20,40,.10);padding:24px 28px 32px}
+h1{font-size:1.65rem;font-weight:600;color:#0b2a4a;margin:0 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1 small{font-size:.9rem;font-weight:400;color:#4a6b8a;background:#e3edf9;padding:4px 14px;border-radius:30px;margin-left:auto}
+.subhead{color:#3e5e7a;font-size:.92rem;margin:0 0 22px;padding:10px 16px;background:#f4f9ff;border-radius:12px;border-left:4px solid #2b7fc4}
+.section{background:#fbfdff;border:1px solid #d6e2ef;border-radius:16px;padding:16px 18px;margin-bottom:16px}
+.section-title{font-size:1.05rem;font-weight:600;color:#0b2a4a;margin:0 0 12px;padding-bottom:6px;border-bottom:2px solid #cfe0f0;display:flex;align-items:center;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 16px}
+label{display:block;font-size:.76rem;font-weight:500;color:#2c4b6a;margin:8px 0 3px}
+input[type=number],input[type=text],select,textarea{width:100%;padding:8px 11px;border:1px solid #c8d7e6;border-radius:9px;font-size:.87rem;background:#fff;transition:.15s;outline:none;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:#2b7fc4;box-shadow:0 0 0 3px rgba(43,127,196,.12)}
+.checkbox-row{display:flex;align-items:center;gap:8px;margin:10px 0 6px;background:#eef6fe;padding:8px 12px;border-radius:10px;cursor:pointer;user-select:none}
+.checkbox-row input[type=checkbox]{width:17px;height:17px;accent-color:#1f6fb2;margin:0;cursor:pointer}
+.checkbox-row span{font-weight:500;font-size:.85rem;color:#0b2a4a}
+.sub{margin:4px 0 0 24px;padding-left:14px;border-left:2px solid #b6d4f0}
+.sub label{font-size:.74rem;margin-top:8px}
+.formula{background:#f4f9ff;border:1px dashed #b6d4f0;border-radius:10px;padding:10px 14px;margin-top:12px;font-size:.78rem;color:#254a6e;line-height:1.55}
+.formula b{color:#0b2a4a}
+.formula code{background:#e2eefa;padding:1px 6px;border-radius:5px;font-size:.75rem;color:#145a94}
+.subtotal{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#eaf3fb,#f6fbff);border-radius:10px;padding:10px 16px;margin-top:10px;font-weight:600;color:#0b2a4a;font-size:.92rem}
+.subtotal .val{background:#fff;padding:3px 14px;border-radius:16px;font-variant-numeric:tabular-nums;color:#0d4b7a}
+.dyn-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.82rem}
+.dyn-table th{background:#eaf3fb;color:#1d4b74;font-weight:600;padding:7px 8px;text-align:left;border-bottom:2px solid #c7dcf0;font-size:.76rem}
+.dyn-table td{padding:6px 8px;border-bottom:1px solid #e0ebf5;vertical-align:middle}
+.dyn-table tr:hover td{background:#f6fbff}
+.dyn-table input,.dyn-table select{font-size:.8rem;padding:6px 8px}
+.dyn-table .calc-cell{font-weight:700;color:#0d4b7a;text-align:right;white-space:nowrap}
+.dyn-table .btn-del{background:#fdecec;color:#b13a3a;border:none;border-radius:7px;padding:6px 10px;cursor:pointer;font-weight:700;font-size:.8rem}
+.dyn-table .btn-del:hover{background:#fbd9d9}
+.dyn-table .comment-cell{min-width:120px}
+.btn{border:none;border-radius:12px;padding:11px 20px;font-size:.88rem;font-weight:600;cursor:pointer;transition:.2s}
+.btn-primary{background:#1f6fb2;color:#fff}
+.btn-primary:hover{background:#145a94}
+.btn-outline{background:#fff;color:#1f6fb2;border:1px solid #1f6fb2}
+.btn-outline:hover{background:#eef6fe}
+.btn-add{background:#e3f0fc;color:#1f6fb2;border:1px dashed #7db3e0;padding:7px 14px;font-size:.8rem;border-radius:9px;cursor:pointer;font-weight:600;margin-top:8px}
+.btn-add:hover{background:#d0e5fa}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.summary-panel{background:linear-gradient(150deg,#eaf3fb,#ffffff);border:1px solid #c4d9ee;border-radius:18px;padding:18px 22px;margin-top:16px}
+.summary-panel h2{font-size:1.2rem;font-weight:600;color:#0b2a4a;margin:0 0 12px}
+.result-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #c2d6e8;font-size:.9rem}
+.result-row:last-child{border-bottom:none}
+.result-row.sub{background:#f0f7ff;border-radius:8px;padding:8px 12px;margin:3px 0;border:none}
+.result-label{color:#254a6e}
+.result-value{font-weight:700;color:#0b2a4a;background:#fff;padding:1px 12px;border-radius:16px;font-variant-numeric:tabular-nums}
+.result-value.big{font-size:1.2rem;color:#0d4b7a}
+.note{font-size:.74rem;color:#6b7f94;margin-top:16px;padding-top:12px;border-top:1px solid #d8e2ed;line-height:1.5}
+.badge{display:inline-block;background:#d4e7fa;color:#0b2a4a;border-radius:30px;font-size:.65rem;padding:1px 10px;font-weight:600;margin-right:6px}
+
+/* Сводная редактируемая таблица */
+.final-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:10px}
+.final-table thead th{background:#1f6fb2;color:#fff;padding:9px 8px;text-align:left;font-size:.78rem;font-weight:600;position:sticky;top:0;z-index:2}
+.final-table tbody td{padding:6px 8px;border-bottom:1px solid #e0ebf5;vertical-align:middle}
+.final-table tbody tr:hover td{background:#f6fbff}
+.final-table tbody tr.section-header td{background:#eaf3fb;font-weight:700;color:#145a94;font-size:.82rem;padding:8px}
+.final-table input{font-size:.78rem;padding:5px 7px;min-width:55px}
+.final-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.final-table .total-cell{font-weight:700;color:#0d4b7a;text-align:right;white-space:nowrap}
+.final-table tr.grand-total td{background:#eaf3fb;font-weight:700;color:#0b2a4a;font-size:1rem;padding:12px 8px;border-top:2px solid #1f6fb2}
+@media(max-width:800px){.app{padding:16px}.grid{grid-template-columns:1fr}.dyn-table{font-size:.75rem}}
+  
+        .service-img {
+            height: 200px;
+            background-size: cover;
+            background-position: center;
+        }
+        
+      
+</style>
+</head>
+<body>
+<div class="app">
+<h1>🏗️ Смета: прогрев бетона зимой <small>ProgrammYankov</small></h1>
+<div class="subhead">
+  Все разделы показывают формулы расчёта и итоги. Динамические таблицы (ёмкости, спецтехника, расходники, услуги, доп. позиции) позволяют добавлять свои строки. Внизу — <b>редактируемая сводная таблица</b>.
+</div>
+<div class="services">
+                <div class="service">
+                    <div class="service-img" style="background: linear-gradient(rgba(0,0,0,0.2), rgba(0,0,0,0.2)), url=https://postimg.cc/yk43RLry][img]https://i.postimg.cc/yk43RLry/a39d6268b708b981a7a0c85c116cb585.jpg center/cover;"></div>
+					<a href='https://postimages.org/' target='_blank'><img src='https://i.postimg.cc/fRJ9r9hC/a39d6268b708b981a7a0c85c116cb585.jpg' border='0' alt='a39d6268b708b981a7a0c85c116cb585'></a>
+					<a href='https://postimages.org/' target='_blank'><img src='https://i.postimg.cc/NFBN6xSn/256af99613ff4f7d466c33a1ca2d9ca7.jpg' border='0' alt='256af99613ff4f7d466c33a1ca2d9ca7'></a>
+                        <h3><i class="fas fa-window-maximize"></i> прогрев бетона зимой</h3>
+                        <p> Все разделы показывают формулы расчёта и итоги. Динамические таблицы (ёмкости, спецтехника, расходники, услуги, доп. позиции) позволяют добавлять свои строки.</p>
+                    </div>
+                </div>
+<!-- ============ ОБЪЕКТ И УСЛОВИЯ ============ -->
+<div class="section">
+  <div class="section-title">📐 Объект и условия</div>
+  <div class="grid">
+    <div>
+      <label for="objType">Тип конструкции</label>
+      <select id="objType">
+        <option value="плита">Плита перекрытия</option>
+        <option value="стена">Стена</option>
+        <option value="фундамент">Фундамент</option>
+        <option value="колонна">Колонна</option>
+        <option value="другое">Другое</option>
+      </select>
+    </div>
+    <div>
+      <label for="objLength">Длина, м</label>
+      <input type="number" id="objLength" value="6" min="0.1" step="0.1">
+    </div>
+    <div>
+      <label for="objWidth">Ширина, м</label>
+      <input type="number" id="objWidth" value="3" min="0.1" step="0.1">
+    </div>
+    <div>
+      <label for="objHeight">Высота / толщина, м</label>
+      <input type="number" id="objHeight" value="0.2" min="0.05" step="0.01">
+    </div>
+    <div>
+      <label for="volume">Объём бетона, м³ (авто)</label>
+      <input type="number" id="volume" value="3.6" readonly style="background:#f0f4f8">
+    </div>
+    <div>
+      <label for="tempOut">Температура воздуха, °C</label>
+      <input type="number" id="tempOut" value="-15" step="1">
+    </div>
+    <div>
+      <label for="tempTarget">Температура прогрева, °C</label>
+      <input type="number" id="tempTarget" value="60" min="30" max="80" step="5">
+    </div>
+    <div>
+      <label for="hours">Продолжительность, ч</label>
+      <input type="number" id="hours" value="48" min="1" step="1">
+    </div>
+    <div>
+      <label for="shifts">Количество смен (8 ч)</label>
+      <input type="number" id="shifts" value="6" min="1" step="1">
+    </div>
+  </div>
+  <div class="formula">
+    <b>📐 Формулы:</b><br>
+    Объём = Длина × Ширина × Толщина = <code id="fVol">6 × 3 × 0.2 = 3.6 м³</code><br>
+    Количество смен = Продолжительность / 8 = <code id="fShifts">48 / 8 = 6</code>
+  </div>
+  <div class="subtotal"><span>📊 Показатели объекта</span><span class="val" id="stVolume">3,60 м³</span></div>
+</div>
+
+<!-- ============ СТАНЦИИ ПРОГРЕВА ============ -->
+<div class="section">
+  <div class="section-title">⚡ Станции прогрева (трансформаторы)</div>
+  <div class="grid">
+    <div><label for="stationsCount">Количество станций, шт.</label><input type="number" id="stationsCount" value="2" min="0" step="1"></div>
+    <div><label for="stationPower">Мощность одной станции, кВт</label><input type="number" id="stationPower" value="10" min="0" step="0.5"></div>
+    <div><label for="stationRentPrice">Аренда 1 станции, ₽/сутки</label><input type="number" id="stationRentPrice" value="2000" min="0" step="100"></div>
+    <div><label for="stationDays">Срок аренды, сут.</label><input type="number" id="stationDays" value="3" min="0" step="1"></div>
+  </div>
+  <div class="checkbox-row"><input type="checkbox" id="useStationRent" checked><span>Аренда станций (в смету)</span></div>
+  <div class="formula">
+    <b>📐 Формулы:</b><br>
+    Фактическая мощность = Кол-во × Мощность_одной = <code id="fStatActual">2 × 10 = 20 кВт</code><br>
+    Удельная мощность = 0.5 + 0.035 × |t_воздуха| = <code id="fStatSpec">0.5 + 0.035 × 15 = 1.025 кВт/м³</code><br>
+    Требуемая мощность = Объём × Удельная = <code id="fStatReq">3.6 × 1.025 = 3.69 кВт</code><br>
+    Аренда = Кол-во × Ставка × Срок = <code id="fStatRent">2 × 2000 × 3 = 12 000 ₽</code>
+  </div>
+  <div class="subtotal"><span>📊 Итого по станциям</span><span class="val" id="stStations">0 ₽</span></div>
+</div>
+
+<!-- ============ ПАРОГЕНЕРАТОР ============ -->
+<div class="section">
+  <div class="section-title">💨 Парогенератор (арендный)</div>
+  <div class="grid">
+    <div><label for="steamRentCost">Стоимость аренды, ₽</label><input type="number" id="steamRentCost" value="100000" min="0" step="1000"></div>
+    <div><label for="steamDelivery">Доставка, ₽</label><input type="number" id="steamDelivery" value="15000" min="0" step="1000"></div>
+    <div><label for="steamPrice">Цена пара (если покупной), ₽/кг</label><input type="number" id="steamPrice" value="2.5" min="0" step="0.1"></div>
+    <div><label for="steamShifts">Смен аренды</label><input type="number" id="steamShifts" value="6" min="1" step="1"></div>
+  </div>
+  <div class="checkbox-row"><input type="checkbox" id="useSteam" checked><span>Использовать парогенератор</span></div>
+  <div class="formula">
+    <b>📐 Формулы:</b><br>
+    Производительность пара = V × ρ × c × ΔT / (t × η), где ρ=2400 кг/м³, c=1.05 кДж/(кг·°C), η=0.8<br>
+    <code id="fSteamQ">3.6 × 2400 × 1.05 × 75 / (48 × 0.8) = 17 719 кг/ч</code><br>
+    Аренда = Стоимость + Доставка = <code id="fSteamRent">100 000 + 15 000 = 115 000 ₽</code><br>
+    Пар (если покупной) = Производительность × Время × Цена = <code id="fSteamCost">17 719 × 48 × 2.5 = 2 126 280 ₽</code>
+  </div>
+  <div class="subtotal"><span>📊 Итого по парогенератору</span><span class="val" id="stSteam">0 ₽</span></div>
+</div>
+
+<!-- ============ ЁМКОСТИ ============ -->
+<div class="section">
+  <div class="section-title">🛢️ Ёмкости (бочки, канистры, кубы)</div>
+  <div style="font-size:.8rem;color:#6a83a0;margin-bottom:6px">Добавьте свои ёмкости: бочка, канистра, еврокуб, цистерна, баки. Укажите объём, назначение (вода / топливо / прочее) и цену.</div>
+  <table class="dyn-table" id="containersTable">
+    <thead>
+      <tr>
+        <th style="width:22%">Наименование</th>
+        <th style="width:10%">Объём, л</th>
+        <th style="width:9%">Кол-во</th>
+        <th style="width:12%">Цена, ₽</th>
+        <th style="width:25%">Назначение / комментарий</th>
+        <th style="width:12%">Сумма, ₽</th>
+        <th style="width:6%"></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <button type="button" class="btn-add" data-add="containers">+ Добавить ёмкость</button>
+  <div class="formula">
+    <b>📐 Формула:</b> Сумма = Кол-во × Цена
+  </div>
+  <div class="subtotal"><span>📊 Итого по ёмкостям</span><span class="val" id="stContainers">0 ₽</span></div>
+</div>
+
+<!-- ============ ВОДА ============ -->
+<div class="section">
+  <div class="section-title">💧 Вода</div>
+  <div class="grid">
+    <div><label for="waterVolume">Объём воды, м³</label><input type="number" id="waterVolume" value="2" min="0" step="0.1"></div>
+    <div><label for="waterPrice">Цена воды, ₽/м³</label><input type="number" id="waterPrice" value="50" min="0" step="5"></div>
+  </div>
+  <div class="formula">
+    <b>📐 Формула:</b> Стоимость = Объём × Цена = <code id="fWater">2 × 50 = 100 ₽</code>
+  </div>
+  <div class="subtotal"><span>📊 Итого по воде</span><span class="val" id="stWater">0 ₽</span></div>
+</div>
+
+<!-- ============ СПЕЦТЕХНИКА ============ -->
+<div class="section">
+  <div class="section-title">🏗️ Спецтехника (кран, самосвал, экскаватор и др.)</div>
+  <div style="font-size:.8rem;color:#6a83a0;margin-bottom:6px">Добавляйте свою технику. Для машин с расходом топлива укажите расход и цену топлива — они войдут в стоимость.</div>
+  <table class="dyn-table" id="machineryTable">
+    <thead>
+      <tr>
+        <th style="width:18%">Наименование</th>
+        <th style="width:8%">Моточасы</th>
+        <th style="width:10%">Ставка, ₽/ч</th>
+        <th style="width:9%">Расход, л/ч</th>
+        <th style="width:9%">Топливо ₽/л</th>
+        <th style="width:20%">Комментарий</th>
+        <th style="width:12%">Сумма, ₽</th>
+        <th style="width:5%"></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <button type="button" class="btn-add" data-add="machinery">+ Добавить технику</button>
+  <div class="formula">
+    <b>📐 Формула:</b> Сумма = Моточасы × Ставка + Моточасы × Расход × Цена_топлива
+  </div>
+  <div class="subtotal"><span>📊 Итого по спецтехнике</span><span class="val" id="stMachinery">0 ₽</span></div>
+</div>
+
+<!-- ============ ДИЗЕЛЬНАЯ СТАНЦИЯ ============ -->
+<div class="section">
+  <div class="section-title">🔌 Дизельная станция / генератор</div>
+  <div class="grid">
+    <div><label for="dieselPower">Мощность, кВт</label><input type="number" id="dieselPower" value="15" min="0" step="1"></div>
+    <div><label for="dieselFuelRate">Расход топлива, л/ч</label><input type="number" id="dieselFuelRate" value="4" min="0" step="0.1"></div>
+    <div><label for="dieselFuelPrice">Цена топлива, ₽/л</label><input type="number" id="dieselFuelPrice" value="65" min="0" step="1"></div>
+    <div><label for="dieselRentPrice">Аренда, ₽/сутки</label><input type="number" id="dieselRentPrice" value="1600" min="0" step="100"></div>
+    <div><label for="dieselDays">Срок аренды, сут.</label><input type="number" id="dieselDays" value="3" min="0" step="1"></div>
+  </div>
+  <div class="checkbox-row"><input type="checkbox" id="useDiesel" checked><span>Использовать дизельную станцию</span></div>
+  <div class="checkbox-row"><input type="checkbox" id="useDieselRent" checked><span>Аренда дизельной станции</span></div>
+  <div class="formula">
+    <b>📐 Формулы:</b><br>
+    Топливо = Расход × Время × Цена = <code id="fDieselFuel">4 × 48 × 65 = 12 480 ₽</code><br>
+    Аренда = Ставка × Срок = <code id="fDieselRent">1600 × 3 = 4 800 ₽</code>
+  </div>
+  <div class="subtotal"><span>📊 Итого по дизельной станции</span><span class="val" id="stDiesel">0 ₽</span></div>
+</div>
+
+<!-- ============ РАСХОДНИКИ ============ -->
+<div class="section">
+  <div class="section-title">🧱 Расходники</div>
+  <div style="font-size:.8rem;color:#6a83a0;margin-bottom:6px">Провод ПНСВ, теплоизоляция, крепёж, муфты и любые другие расходные материалы. Добавляйте свои строки.</div>
+  <table class="dyn-table" id="consumablesTable">
+    <thead>
+      <tr>
+        <th style="width:32%">Наименование</th>
+        <th style="width:10%">Ед.изм.</th>
+        <th style="width:11%">Кол-во</th>
+        <th style="width:12%">Цена, ₽</th>
+        <th style="width:20%">Комментарий</th>
+        <th style="width:10%">Сумма, ₽</th>
+        <th style="width:5%"></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <button type="button" class="btn-add" data-add="consumables">+ Добавить расходник</button>
+  <div class="formula">
+    <b>📐 Формула:</b> Сумма = Кол-во × Цена
+  </div>
+  <div class="subtotal"><span>📊 Итого по расходникам</span><span class="val" id="stConsumables">0 ₽</span></div>
+</div>
+
+<!-- ============ ЛЮДИ ============ -->
+<div class="section">
+  <div class="section-title">👷 Люди</div>
+  <div class="grid">
+    <div><label for="workersCount">Количество человек</label><input type="number" id="workersCount" value="3" min="0" step="1"></div>
+    <div><label for="workerRate">Ставка, ₽/смена</label><input type="number" id="workerRate" value="4000" min="0" step="500"></div>
+    <div><label for="workerShifts">Количество смен</label><input type="number" id="workerShifts" value="4" min="0" step="1"></div>
+  </div>
+  <div class="formula">
+    <b>📐 Формула:</b> Оплата = Люди × Ставка × Смены = <code id="fLabor">3 × 4000 × 4 = 48 000 ₽</code>
+  </div>
+  <div class="subtotal"><span>📊 Итого по людям</span><span class="val" id="stLabor">0 ₽</span></div>
+</div>
+
+<!-- ============ УСЛУГИ ============ -->
+<div class="section">
+  <div class="section-title">🛠️ Услуги</div>
+  <div style="font-size:.8rem;color:#6a83a0;margin-bottom:6px">Электрик, аренда станций прогрева, дополнительные электроприборы и любые другие услуги — добавляйте и редактируйте.</div>
+  <table class="dyn-table" id="servicesTable">
+    <thead>
+      <tr>
+        <th style="width:32%">Наименование</th>
+        <th style="width:10%">Ед.изм.</th>
+        <th style="width:11%">Кол-во</th>
+        <th style="width:12%">Цена, ₽</th>
+        <th style="width:20%">Комментарий</th>
+        <th style="width:10%">Сумма, ₽</th>
+        <th style="width:5%"></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <button type="button" class="btn-add" data-add="services">+ Добавить услугу</button>
+  <div class="formula">
+    <b>📐 Формула:</b> Сумма = Кол-во × Цена
+  </div>
+  <div class="subtotal"><span>📊 Итого по услугам</span><span class="val" id="stServices">0 ₽</span></div>
+</div>
+
+<!-- ============ ДОП. ПОЗИЦИИ ============ -->
+<div class="section">
+  <div class="section-title">➕ Дополнительные позиции</div>
+  <table class="dyn-table" id="customTable">
+    <thead>
+      <tr>
+        <th style="width:32%">Наименование</th>
+        <th style="width:10%">Ед.изм.</th>
+        <th style="width:11%">Кол-во</th>
+        <th style="width:12%">Цена, ₽</th>
+        <th style="width:20%">Комментарий</th>
+        <th style="width:10%">Сумма, ₽</th>
+        <th style="width:5%"></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <button type="button" class="btn-add" data-add="custom">+ Добавить позицию</button>
+  <div class="formula"><b>📐 Формула:</b> Сумма = Кол-во × Цена</div>
+  <div class="subtotal"><span>📊 Итого по доп. позициям</span><span class="val" id="stCustom">0 ₽</span></div>
+</div>
+
+<!-- ============ РЕЗУЛЬТАТЫ ПО РАЗДЕЛАМ ============ -->
+<div class="summary-panel">
+  <h2>📊 Смета по разделам</h2>
+  <div class="result-row"><span class="result-label">1. Станции прогрева (аренда)</span><span class="result-value" id="rStations">— ₽</span></div>
+  <div class="result-row"><span class="result-label">2. Парогенератор (аренда + пар)</span><span class="result-value" id="rSteam">— ₽</span></div>
+  <div class="result-row"><span class="result-label">3. Ёмкости</span><span class="result-value" id="rContainers">— ₽</span></div>
+  <div class="result-row"><span class="result-label">4. Вода</span><span class="result-value" id="rWater">— ₽</span></div>
+  <div class="result-row"><span class="result-label">5. Спецтехника</span><span class="result-value" id="rMachinery">— ₽</span></div>
+  <div class="result-row"><span class="result-label">6. Дизельная станция (аренда + топливо)</span><span class="result-value" id="rDiesel">— ₽</span></div>
+  <div class="result-row"><span class="result-label">7. Расходники</span><span class="result-value" id="rConsumables">— ₽</span></div>
+  <div class="result-row"><span class="result-label">8. Люди</span><span class="result-value" id="rLabor">— ₽</span></div>
+  <div class="result-row"><span class="result-label">9. Услуги</span><span class="result-value" id="rServices">— ₽</span></div>
+  <div class="result-row"><span class="result-label">10. Доп. позиции</span><span class="result-value" id="rCustom">— ₽</span></div>
+  <div class="result-row" style="margin-top:8px;border-top:2px solid #b7cfe4;padding-top:14px">
+    <span class="result-label" style="font-weight:700;font-size:1.05rem">ИТОГО СМЕТА</span>
+    <span class="result-value big" id="rTotal">— ₽</span>
+  </div>
+</div>
+
+<!-- ============ СВОДНАЯ РЕДАКТИРУЕМАЯ ТАБЛИЦА ============ -->
+<div class="section" style="margin-top:20px">
+  <div class="section-title">📋 Сводная таблица (редактируемая)</div>
+  <div style="font-size:.78rem;color:#6a83a0;margin-bottom:8px">
+    Все позиции сметы в одной таблице. Значения в колонках «Кол-во / Часы» и «Цена / Ставка» можно редактировать — они сохраняются в соответствующий раздел и общий итог пересчитывается.
+  </div>
+  <div style="max-height:520px;overflow:auto;border:1px solid #d6e2ef;border-radius:10px">
+    <table class="final-table" id="finalTable">
+      <thead>
+        <tr>
+          <th style="width:28%">Наименование</th>
+          <th style="width:12%">Ед.изм.</th>
+          <th style="width:12%">Кол-во / Часы</th>
+          <th style="width:14%">Цена / Ставка ₽</th>
+          <th style="width:22%">Примечание / комментарий</th>
+          <th style="width:12%">Сумма, ₽</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="btn-row">
+  <button class="btn btn-primary" id="calcBtn">🔄 Пересчитать</button>
+  <button class="btn btn-outline" id="exportExcel">📥 Экспорт в Excel (.xlsx)</button>
+  <button class="btn btn-outline" id="exportTxt">📄 Экспорт в TXT</button>
+  <button class="btn btn-outline" id="saveJson">💾 Сохранить проект (JSON)</button>
+  <button class="btn btn-outline" id="loadJsonBtn">📂 Загрузить проект (JSON)</button>
+  <input type="file" id="loadJsonFile" accept=".json" style="display:none">
+</div>
+
+<div class="note">
+  <span class="badge">СПРАВОЧНО</span> Расчёт ориентировочный. Нормативы: СП 70.13330.2012, МДС 12-48.2009.
+  Экспорт .xlsx содержит два листа: «Смета» (все разделы с формулами и итогами) и «Сводная».
+      <!-- Footer -->
+           <!-- Футер -->
+        <div class="footer-links">
+            
+        </div>
+		  </div>
+            <section class="user-ad-block" aria-label="Рекламный блок пользователя">
+                <div class="ad-block">
+  <div class="ad-header">
+    <h2>📢 Размещение рекламы</h2>
+    <p>Расскажите о своём продукте нашей аудитории</p>
+  </div>
+  <!-- Кнопка звонка -->
+      
+		<p>
+                <a href="https://t.me/ProgrammYankov" target="_blank">🧮 ProgrammYankov</a> |
+                <a href="https://t.me/GeoLisp" target="_blank">📢  Канал GeoLisp</a> |
+                <a href="https://yankov.alex.gen@gmail.com" target="_blank">📐 Mail</a>
+				
+				<a href="mailto:yankov.alex.gen@gmail.com" target="contact-item"> <span class="icon">ПОЧТА</a>
+
+    </div>
+	
+	
+	
+	
+            </p>
+			
+<a href="https://yoomoney.ru/to/4100119651846362/100" target="_blank">Благодарность Автору по ссылке или QR CODE</a>
+
+      </a>
+	  <?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 20010904//EN"
+ "http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd">
+<svg version="1.0" xmlns="http://www.w3.org/2000/svg"
+ width="200.000000pt" height="200.000000pt" viewBox="0 0 567.000000 558.000000"
+ preserveAspectRatio="xMidYMid meet">
+
+<g transform="translate(0.000000,558.000000) scale(0.100000,-0.100000)"
+fill="#000000" stroke="none">
+<path d="M0 2790 l0 -2790 2835 0 2835 0 0 2790 0 2790 -2835 0 -2835 0 0
+-2790z m5390 20 l0 -2500 -2500 0 -2500 0 0 2500 0 2500 2500 0 2500 0 0
+-2500z"/>
+<path d="M420 4685 l0 -595 595 0 595 0 0 595 0 595 -595 0 -595 0 0 -595z
+m1020 0 l0 -425 -425 0 -425 0 0 425 0 425 425 0 425 0 0 -425z"/>
+<path d="M760 4685 l0 -255 255 0 255 0 0 255 0 255 -255 0 -255 0 0 -255z"/>
+<path d="M1950 5195 l0 -85 -85 0 -85 0 0 -85 0 -85 85 0 85 0 0 -85 0 -85
+-85 0 -85 0 0 -85 0 -85 170 0 170 0 0 -255 0 -255 85 0 85 0 0 255 0 255 85
+0 85 0 0 -85 0 -85 85 0 85 0 0 -85 0 -85 -85 0 -85 0 0 -255 0 -255 170 0
+170 0 0 -85 0 -85 -255 0 -255 0 0 -85 0 -85 -85 0 -85 0 0 170 0 170 85 0 85
+0 0 85 0 85 -425 0 -425 0 0 -85 0 -85 -85 0 -85 0 0 85 0 85 -425 0 -425 0 0
+-170 0 -170 255 0 255 0 0 -85 0 -85 -170 0 -170 0 0 -85 0 -85 85 0 85 0 0
+-85 0 -85 170 0 170 0 0 -85 0 -85 85 0 85 0 0 85 0 85 170 0 170 0 0 85 0 85
+-85 0 -85 0 0 85 0 85 85 0 85 0 0 85 0 85 85 0 85 0 0 -170 0 -170 85 0 85 0
+0 -85 0 -85 85 0 85 0 0 -170 0 -170 -85 0 -85 0 0 -170 0 -170 -170 0 -170 0
+0 85 0 85 85 0 85 0 0 170 0 170 -170 0 -170 0 0 -85 0 -85 -85 0 -85 0 0 -85
+0 -85 -85 0 -85 0 0 85 0 85 -85 0 -85 0 0 85 0 85 -255 0 -255 0 0 -595 0
+-595 85 0 85 0 0 510 0 510 85 0 85 0 0 -170 0 -170 85 0 85 0 0 85 0 85 85 0
+85 0 0 -85 0 -85 85 0 85 0 0 85 0 85 85 0 85 0 0 -85 0 -85 85 0 85 0 0 -85
+0 -85 -170 0 -170 0 0 -85 0 -85 -85 0 -85 0 0 85 0 85 -170 0 -170 0 0 -170
+0 -170 85 0 85 0 0 -85 0 -85 85 0 85 0 0 85 0 85 85 0 85 0 0 -85 0 -85 170
+0 170 0 0 85 0 85 170 0 170 0 0 -85 0 -85 -85 0 -85 0 0 -170 0 -170 85 0 85
+0 0 170 0 170 255 0 255 0 0 -85 0 -85 85 0 85 0 0 85 0 85 85 0 85 0 0 -85 0
+-85 85 0 85 0 0 -85 0 -85 85 0 85 0 0 -85 0 -85 -85 0 -85 0 0 -85 0 -85 -85
+0 -85 0 0 85 0 85 -85 0 -85 0 0 85 0 85 -85 0 -85 0 0 -170 0 -170 170 0 170
+0 0 -85 0 -85 85 0 85 0 0 -170 0 -170 85 0 85 0 0 -85 0 -85 255 0 255 0 0
+85 0 85 -255 0 -255 0 0 85 0 85 85 0 85 0 0 85 0 85 -170 0 -170 0 0 85 0 85
+340 0 340 0 0 85 0 85 85 0 85 0 0 -170 0 -170 -170 0 -170 0 0 -85 0 -85 170
+0 170 0 0 -85 0 -85 425 0 425 0 0 -85 0 -85 170 0 170 0 0 85 0 85 85 0 85 0
+0 170 0 170 85 0 85 0 0 255 0 255 -85 0 -85 0 0 -85 0 -85 -170 0 -170 0 0
+-85 0 -85 -85 0 -85 0 0 170 0 170 170 0 170 0 0 85 0 85 170 0 170 0 0 170 0
+170 -85 0 -85 0 0 85 0 85 -85 0 -85 0 0 255 0 255 85 0 85 0 0 85 0 85 -85 0
+-85 0 0 85 0 85 -170 0 -170 0 0 85 0 85 170 0 170 0 0 85 0 85 85 0 85 0 0
+85 0 85 -85 0 -85 0 0 -85 0 -85 -85 0 -85 0 0 85 0 85 -85 0 -85 0 0 170 0
+170 85 0 85 0 0 85 0 85 -85 0 -85 0 0 -85 0 -85 -85 0 -85 0 0 85 0 85 -85 0
+-85 0 0 -85 0 -85 -85 0 -85 0 0 85 0 85 -85 0 -85 0 0 170 0 170 -85 0 -85 0
+0 -255 0 -255 -85 0 -85 0 0 255 0 255 -85 0 -85 0 0 -170 0 -170 -85 0 -85 0
+0 170 0 170 -85 0 -85 0 0 85 0 85 -85 0 -85 0 0 85 0 85 340 0 340 0 0 -85 0
+-85 170 0 170 0 0 85 0 85 -85 0 -85 0 0 85 0 85 85 0 85 0 0 170 0 170 -85 0
+-85 0 0 85 0 85 -255 0 -255 0 0 -170 0 -170 -85 0 -85 0 0 85 0 85 -85 0 -85
+0 0 85 0 85 -85 0 -85 0 0 -85 0 -85 -255 0 -255 0 0 -85 0 -85 -85 0 -85 0 0
+170 0 170 -85 0 -85 0 0 -85z m1020 -170 l0 -85 85 0 85 0 0 -85 0 -85 -85 0
+-85 0 0 -85 0 -85 -85 0 -85 0 0 -85 0 -85 -85 0 -85 0 0 85 0 85 -85 0 -85 0
+0 170 0 170 170 0 170 0 0 85 0 85 85 0 85 0 0 -85z m850 0 l0 -85 -85 0 -85
+0 0 -85 0 -85 -170 0 -170 0 0 85 0 85 85 0 85 0 0 85 0 85 170 0 170 0 0 -85z
+m-1530 -340 l0 -85 -85 0 -85 0 0 85 0 85 85 0 85 0 0 -85z m510 -510 l0 -85
+85 0 85 0 0 85 0 85 85 0 85 0 0 -85 0 -85 -85 0 -85 0 0 -170 0 -170 340 0
+340 0 0 -85 0 -85 85 0 85 0 0 -85 0 -85 -85 0 -85 0 0 -85 0 -85 -255 0 -255
+0 0 -85 0 -85 255 0 255 0 0 -85 0 -85 85 0 85 0 0 170 0 170 85 0 85 0 0 170
+0 170 85 0 85 0 0 -170 0 -170 170 0 170 0 0 85 0 85 85 0 85 0 0 -170 0 -170
+-340 0 -340 0 0 -85 0 -85 85 0 85 0 0 -85 0 -85 -85 0 -85 0 0 85 0 85 -85 0
+-85 0 0 -255 0 -255 -85 0 -85 0 0 -85 0 -85 340 0 340 0 0 -170 0 -170 -255
+0 -255 0 0 -85 0 -85 -85 0 -85 0 0 -85 0 -85 -85 0 -85 0 0 -85 0 -85 85 0
+85 0 0 -85 0 -85 -170 0 -170 0 0 85 0 85 -85 0 -85 0 0 85 0 85 -85 0 -85 0
+0 85 0 85 -85 0 -85 0 0 85 0 85 -85 0 -85 0 0 -85 0 -85 -85 0 -85 0 0 170 0
+170 85 0 85 0 0 85 0 85 -170 0 -170 0 0 -85 0 -85 -340 0 -340 0 0 -85 0 -85
+-170 0 -170 0 0 85 0 85 170 0 170 0 0 85 0 85 340 0 340 0 0 85 0 85 -85 0
+-85 0 0 170 0 170 85 0 85 0 0 170 0 170 -85 0 -85 0 0 85 0 85 85 0 85 0 0
+-85 0 -85 85 0 85 0 0 170 0 170 170 0 170 0 0 85 0 85 85 0 85 0 0 85 0 85
+-85 0 -85 0 0 85 0 85 -85 0 -85 0 0 170 0 170 85 0 85 0 0 -85z m-1700 -510
+l0 -85 85 0 85 0 0 -85 0 -85 -85 0 -85 0 0 -85 0 -85 85 0 85 0 0 -85 0 -85
+-85 0 -85 0 0 85 0 85 -85 0 -85 0 0 85 0 85 85 0 85 0 0 85 0 85 -85 0 -85 0
+0 85 0 85 85 0 85 0 0 -85z m510 0 l0 -85 -85 0 -85 0 0 85 0 85 85 0 85 0 0
+-85z m3060 -850 l0 -85 170 0 170 0 0 -85 0 -85 -170 0 -170 0 0 -85 0 -85 85
+0 85 0 0 -170 0 -170 85 0 85 0 0 -85 0 -85 -85 0 -85 0 0 -85 0 -85 -85 0
+-85 0 0 85 0 85 -85 0 -85 0 0 170 0 170 85 0 85 0 0 85 0 85 -340 0 -340 0 0
+85 0 85 255 0 255 0 0 170 0 170 85 0 85 0 0 -85z m-3060 -170 l0 -85 -85 0
+-85 0 0 85 0 85 85 0 85 0 0 -85z m2890 -1190 l0 -255 -255 0 -255 0 0 255 0
+255 255 0 255 0 0 -255z m170 -510 l0 -85 -255 0 -255 0 0 -85 0 -85 -85 0
+-85 0 0 170 0 170 340 0 340 0 0 -85z m340 -340 l0 -85 -85 0 -85 0 0 85 0 85
+85 0 85 0 0 -85z"/>
+<path d="M2800 4855 l0 -85 -85 0 -85 0 0 -85 0 -85 85 0 85 0 0 85 0 85 85 0
+85 0 0 85 0 85 -85 0 -85 0 0 -85z"/>
+<path d="M2970 3410 l0 -170 85 0 85 0 0 170 0 170 -85 0 -85 0 0 -170z"/>
+<path d="M3480 3495 l0 -85 85 0 85 0 0 85 0 85 -85 0 -85 0 0 -85z"/>
+<path d="M2630 3155 l0 -85 -85 0 -85 0 0 -85 0 -85 85 0 85 0 0 -85 0 -85
+-85 0 -85 0 0 -170 0 -170 170 0 170 0 0 -85 0 -85 85 0 85 0 0 -85 0 -85 -85
+0 -85 0 0 -85 0 -85 85 0 85 0 0 -85 0 -85 340 0 340 0 0 85 0 85 85 0 85 0 0
+85 0 85 -85 0 -85 0 0 85 0 85 -85 0 -85 0 0 -170 0 -170 -85 0 -85 0 0 170 0
+170 -170 0 -170 0 0 85 0 85 340 0 340 0 0 255 0 255 -85 0 -85 0 0 -170 0
+-170 -170 0 -170 0 0 85 0 85 85 0 85 0 0 85 0 85 -255 0 -255 0 0 170 0 170
+-85 0 -85 0 0 -85z m170 -510 l0 -85 85 0 85 0 0 -85 0 -85 -85 0 -85 0 0 85
+0 85 -85 0 -85 0 0 85 0 85 85 0 85 0 0 -85z"/>
+<path d="M4160 1455 l0 -85 85 0 85 0 0 85 0 85 -85 0 -85 0 0 -85z"/>
+<path d="M4160 4685 l0 -595 595 0 595 0 0 595 0 595 -595 0 -595 0 0 -595z
+m1020 0 l0 -425 -425 0 -425 0 0 425 0 425 425 0 425 0 0 -425z"/>
+<path d="M4500 4685 l0 -255 255 0 255 0 0 255 0 255 -255 0 -255 0 0 -255z"/>
+<path d="M1780 4260 l0 -170 85 0 85 0 0 170 0 170 -85 0 -85 0 0 -170z"/>
+<path d="M5010 3835 l0 -85 85 0 85 0 0 -85 0 -85 85 0 85 0 0 85 0 85 -85 0
+-85 0 0 85 0 85 -85 0 -85 0 0 -85z"/>
+<path d="M5180 2985 l0 -85 85 0 85 0 0 85 0 85 -85 0 -85 0 0 -85z"/>
+<path d="M5180 2305 l0 -85 85 0 85 0 0 85 0 85 -85 0 -85 0 0 -85z"/>
+<path d="M420 945 l0 -595 595 0 595 0 0 595 0 595 -595 0 -595 0 0 -595z
+m1020 0 l0 -425 -425 0 -425 0 0 425 0 425 425 0 425 0 0 -425z"/>
+<path d="M760 945 l0 -255 255 0 255 0 0 255 0 255 -255 0 -255 0 0 -255z"/>
+<path d="M2120 1455 l0 -85 85 0 85 0 0 85 0 85 -85 0 -85 0 0 -85z"/>
+<path d="M1780 775 l0 -425 85 0 85 0 0 85 0 85 85 0 85 0 0 -85 0 -85 255 0
+255 0 0 85 0 85 -85 0 -85 0 0 85 0 85 85 0 85 0 0 85 0 85 -340 0 -340 0 0
+85 0 85 170 0 170 0 0 85 0 85 -255 0 -255 0 0 -425z"/>
+</g>
+</svg>
+    
+			<p>&copy; 2026 ProgrammYankov.  Все права защищены.</p>
+                <p>По вопросам разработки,использования,а так же сотрудничества.</p>
+  
+</div>
+</div>
+
+
+<script>
+/* ============================= МОДЕЛЬ ============================= */
+// Динамические разделы
+const state = {
+  containers: [
+    { name: 'Бочка', volume: 200, qty: 2, price: 1500, comment: 'для воды' },
+    { name: 'Канистра', volume: 20, qty: 4, price: 500, comment: 'для топлива' }
+  ],
+  machinery: [
+    { name: 'Кран', hours: 4, rate: 2500, fuelRate: 0, fuelPrice: 0, comment: '' },
+    { name: 'Самосвал', hours: 4, rate: 2700, fuelRate: 0, fuelPrice: 0, comment: '' },
+    { name: 'Манипулятор', hours: 2, rate: 2500, fuelRate: 0, fuelPrice: 0, comment: '' }
+  ],
+  consumables: [
+    { name: 'Провод ПНСВ', unit: 'м', qty: 120, price: 45, comment: '' },
+    { name: 'Теплоизоляция', unit: 'м²', qty: 10, price: 180, comment: '' }
+  ],
+  services: [
+    { name: 'Услуги электрика', unit: 'усл.', qty: 1, price: 15000, comment: '' },
+    { name: 'Аренда станции прогрева (комплекс)', unit: 'усл.', qty: 1, price: 25000, comment: '' },
+    { name: 'Дополнительные электроприборы', unit: 'усл.', qty: 1, price: 8000, comment: '' }
+  ],
+  custom: []
+};
+
+/* ============================= УТИЛИТЫ ============================= */
+function fmt(n, d = 0) {
+  const v = Number(n) || 0;
+  return v.toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ============================= РЕНДЕР ДИНАМИЧЕСКИХ ТАБЛИЦ ============================= */
+// Конфигурация полей для каждого типа раздела
+const rowConfig = {
+  containers: {
+    fields: [
+      { key: 'name', type: 'text', label: 'Наименование', placeholder: 'Бочка 200 л' },
+      { key: 'volume', type: 'number', label: 'Объём, л', step: 1 },
+      { key: 'qty', type: 'number', label: 'Кол-во', step: 1 },
+      { key: 'price', type: 'number', label: 'Цена, ₽', step: 1 },
+      { key: 'comment', type: 'text', label: 'Назначение', placeholder: 'вода / топливо / прочее' }
+    ],
+    calc: r => (Number(r.qty) || 0) * (Number(r.price) || 0)
+  },
+  machinery: {
+    fields: [
+      { key: 'name', type: 'text', label: 'Наименование', placeholder: 'Экскаватор' },
+      { key: 'hours', type: 'number', label: 'Моточасы', step: 0.5 },
+      { key: 'rate', type: 'number', label: 'Ставка ₽/ч', step: 100 },
+      { key: 'fuelRate', type: 'number', label: 'Расход л/ч', step: 0.1 },
+      { key: 'fuelPrice', type: 'number', label: 'Топливо ₽/л', step: 1 },
+      { key: 'comment', type: 'text', label: 'Комментарий', placeholder: 'например, ковш 0.8 м³' }
+    ],
+    calc: r => (Number(r.hours) || 0) * ((Number(r.rate) || 0) + (Number(r.fuelRate) || 0) * (Number(r.fuelPrice) || 0))
+  },
+  consumables: {
+    fields: [
+      { key: 'name', type: 'text', label: 'Наименование', placeholder: 'Провод ПНСВ' },
+      { key: 'unit', type: 'text', label: 'Ед.изм.', placeholder: 'м' },
+      { key: 'qty', type: 'number', label: 'Кол-во', step: 0.1 },
+      { key: 'price', type: 'number', label: 'Цена, ₽', step: 1 },
+      { key: 'comment', type: 'text', label: 'Комментарий', placeholder: 'марка, сечение' }
+    ],
+    calc: r => (Number(r.qty) || 0) * (Number(r.price) || 0)
+  },
+  services: {
+    fields: [
+      { key: 'name', type: 'text', label: 'Наименование', placeholder: 'Услуга' },
+      { key: 'unit', type: 'text', label: 'Ед.изм.', placeholder: 'усл.' },
+      { key: 'qty', type: 'number', label: 'Кол-во', step: 0.1 },
+      { key: 'price', type: 'number', label: 'Цена, ₽', step: 1 },
+      { key: 'comment', type: 'text', label: 'Комментарий', placeholder: 'детали' }
+    ],
+    calc: r => (Number(r.qty) || 0) * (Number(r.price) || 0)
+  },
+  custom: {
+    fields: [
+      { key: 'name', type: 'text', label: 'Наименование', placeholder: 'Своя позиция' },
+      { key: 'unit', type: 'text', label: 'Ед.изм.', placeholder: 'шт' },
+      { key: 'qty', type: 'number', label: 'Кол-во', step: 0.1 },
+      { key: 'price', type: 'number', label: 'Цена, ₽', step: 1 },
+      { key: 'comment', type: 'text', label: 'Комментарий', placeholder: 'комментарий' }
+    ],
+    calc: r => (Number(r.qty) || 0) * (Number(r.price) || 0)
+  }
+};
+
+function renderDynTable(section) {
+  const cfg = rowConfig[section];
+  const tbody = document.querySelector('#' + section + 'Table tbody');
+  const rows = state[section];
+  tbody.innerHTML = '';
+
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="${cfg.fields.length + 2}" style="text-align:center;color:#8899aa;padding:14px">Нет строк. Нажмите «+ Добавить».</td></tr>`;
+    return;
+  }
+
+  rows.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    // Поля
+    cfg.fields.forEach(f => {
+      const td = document.createElement('td');
+      if (f.key === 'comment') td.className = 'comment-cell';
+      const inp = document.createElement(f.type === 'text' ? 'input' : 'input');
+      inp.type = f.type;
+      inp.value = row[f.key] != null ? row[f.key] : (f.type === 'number' ? 0 : '');
+      inp.placeholder = f.placeholder || '';
+      if (f.step) inp.step = f.step;
+      inp.dataset.section = section;
+      inp.dataset.idx = i;
+      inp.dataset.key = f.key;
+      inp.addEventListener('input', () => {
+        state[section][i][f.key] = f.type === 'number' ? (parseFloat(inp.value) || 0) : inp.value;
+        updateRowCalc(section, i);
+        recalcAll();
+      });
+      td.appendChild(inp);
+      tr.appendChild(td);
+    });
+    // Сумма
+    const sumTd = document.createElement('td');
+    sumTd.className = 'calc-cell';
+    sumTd.textContent = fmt(cfg.calc(row));
+    tr.appendChild(sumTd);
+    // Удалить
+    const delTd = document.createElement('td');
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn-del';
+    delBtn.textContent = '✕';
+    delBtn.title = 'Удалить строку';
+    delBtn.addEventListener('click', () => {
+      state[section].splice(i, 1);
+      renderDynTable(section);
+      recalcAll();
+    });
+    delTd.appendChild(delBtn);
+    tr.appendChild(delTd);
+    tbody.appendChild(tr);
+  });
+}
+
+function updateRowCalc(section, i) {
+  const cfg = rowConfig[section];
+  const tr = document.querySelector(`#${section}Table tbody tr:nth-child(${i + 1})`);
+  if (!tr) return;
+  const cells = tr.querySelectorAll('.calc-cell');
+  if (cells.length) cells[0].textContent = fmt(cfg.calc(state[section][i]));
+}
+
+document.querySelectorAll('[data-add]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const section = btn.dataset.add;
+    const empty = {};
+    rowConfig[section].fields.forEach(f => empty[f.key] = f.type === 'number' ? 0 : '');
+    if (section === 'containers') { empty.volume = 200; empty.qty = 1; empty.price = 0; empty.unit = 'л'; }
+    if (section === 'machinery') { empty.hours = 1; empty.rate = 0; empty.fuelRate = 0; empty.fuelPrice = 0; }
+    if (section === 'consumables' || section === 'services' || section === 'custom') { empty.qty = 1; empty.price = 0; }
+    state[section].push(empty);
+    renderDynTable(section);
+    recalcAll();
+  });
+});
+
+/* ============================= РАСЧЁТ ============================= */
+const EL = id => document.getElementById(id);
+const ELECTRICITY_TARIFF = 6.0;
+
+function calcContainers() { return state.containers.reduce((s, r) => s + rowConfig.containers.calc(r), 0); }
+function calcMachinery() { return state.machinery.reduce((s, r) => s + rowConfig.machinery.calc(r), 0); }
+function calcConsumables() { return state.consumables.reduce((s, r) => s + rowConfig.consumables.calc(r), 0); }
+function calcServices() { return state.services.reduce((s, r) => s + rowConfig.services.calc(r), 0); }
+function calcCustom() { return state.custom.reduce((s, r) => s + rowConfig.custom.calc(r), 0); }
+
+function recalcAll() {
+  // Объект
+  const L = parseFloat(EL('objLength').value) || 0;
+  const W = parseFloat(EL('objWidth').value) || 0;
+  const H = parseFloat(EL('objHeight').value) || 0;
+  const V = L * W * H;
+  EL('volume').value = V.toFixed(2);
+  const hours = parseFloat(EL('hours').value) || 0;
+  const shifts = hours / 8;
+  EL('shifts').value = shifts.toFixed(0);
+  EL('fVol').textContent = `${L} × ${W} × ${H} = ${V.toFixed(2)} м³`;
+  EL('fShifts').textContent = `${hours} / 8 = ${shifts.toFixed(0)}`;
+  EL('stVolume').textContent = `${fmt(V, 2)} м³`;
+
+  // Станции
+  const stCount = parseInt(EL('stationsCount').value) || 0;
+  const stPower = parseFloat(EL('stationPower').value) || 0;
+  const stRent = parseFloat(EL('stationRentPrice').value) || 0;
+  const stDays = parseFloat(EL('stationDays').value) || 0;
+  const frost = Math.abs(Math.min(0, parseFloat(EL('tempOut').value) || 0));
+  const spec = 0.5 + 0.035 * frost;
+  const reqPower = spec * V;
+  const actualPower = stCount * stPower;
+  const stationsCost = EL('useStationRent').checked ? stCount * stRent * stDays : 0;
+
+  EL('fStatActual').textContent = `${stCount} × ${stPower} = ${actualPower.toFixed(1)} кВт`;
+  EL('fStatSpec').textContent = `0.5 + 0.035 × ${frost} = ${spec.toFixed(3)} кВт/м³`;
+  EL('fStatReq').textContent = `${V.toFixed(2)} × ${spec.toFixed(3)} = ${reqPower.toFixed(2)} кВт`;
+  EL('fStatRent').textContent = `${stCount} × ${stRent} × ${stDays} = ${fmt(stCount*stRent*stDays)} ₽`;
+  EL('stStations').textContent = `${fmt(stationsCost)} ₽`;
+
+  // Парогенератор
+  const steamRent = EL('useSteam').checked ? (parseFloat(EL('steamRentCost').value) || 0) + (parseFloat(EL('steamDelivery').value) || 0) : 0;
+  let steamQ = 0;
+  if (EL('useSteam').checked && V > 0 && hours > 0) {
+    const dT = (parseFloat(EL('tempTarget').value) || 60) - (parseFloat(EL('tempOut').value) || 0);
+    if (dT > 0) steamQ = (V * 2400 * 1.05 * dT) / (hours * 0.8);
+  }
+  const steamCost = EL('useSteam').checked ? steamQ * hours * (parseFloat(EL('steamPrice').value) || 0) : 0;
+  EL('fSteamQ').textContent = `${V.toFixed(2)} × 2400 × 1.05 × ${((parseFloat(EL('tempTarget').value)||60) - (parseFloat(EL('tempOut').value)||0)).toFixed(0)} / (${hours} × 0.8) = ${fmt(steamQ)} кг/ч`;
+  EL('fSteamRent').textContent = `${EL('steamRentCost').value} + ${EL('steamDelivery').value} = ${fmt(steamRent)} ₽`;
+  EL('fSteamCost').textContent = `${fmt(steamQ)} × ${hours} × ${EL('steamPrice').value} = ${fmt(steamCost)} ₽`;
+  const steamTotal = steamRent + steamCost;
+  EL('stSteam').textContent = `${fmt(steamTotal)} ₽`;
+
+  // Ёмкости
+  const containersCost = calcContainers();
+  EL('stContainers').textContent = `${fmt(containersCost)} ₽`;
+
+  // Вода
+  const waterVol = parseFloat(EL('waterVolume').value) || 0;
+  const waterPr = parseFloat(EL('waterPrice').value) || 0;
+  const waterCost = waterVol * waterPr;
+  EL('fWater').textContent = `${waterVol} × ${waterPr} = ${fmt(waterCost)} ₽`;
+  EL('stWater').textContent = `${fmt(waterCost)} ₽`;
+
+  // Спецтехника
+  const machCost = calcMachinery();
+  EL('stMachinery').textContent = `${fmt(machCost)} ₽`;
+
+  // Дизель
+  let dieselTotal = 0;
+  if (EL('useDiesel').checked) {
+    const dFr = parseFloat(EL('dieselFuelRate').value) || 0;
+    const dFp = parseFloat(EL('dieselFuelPrice').value) || 0;
+    const dRp = parseFloat(EL('dieselRentPrice').value) || 0;
+    const dDays = parseFloat(EL('dieselDays').value) || 0;
+    const fuelCost = dFr * hours * dFp;
+    const rentCost = EL('useDieselRent').checked ? dRp * dDays : 0;
+    dieselTotal = fuelCost + rentCost;
+    EL('fDieselFuel').textContent = `${dFr} × ${hours} × ${dFp} = ${fmt(fuelCost)} ₽`;
+    EL('fDieselRent').textContent = `${dRp} × ${dDays} = ${fmt(rentCost)} ₽`;
+  } else {
+    EL('fDieselFuel').textContent = '—';
+    EL('fDieselRent').textContent = '—';
+  }
+  EL('stDiesel').textContent = `${fmt(dieselTotal)} ₽`;
+
+  // Расходники
+  const consCost = calcConsumables();
+  EL('stConsumables').textContent = `${fmt(consCost)} ₽`;
+
+  // Люди
+  const wc = parseInt(EL('workersCount').value) || 0;
+  const wr = parseFloat(EL('workerRate').value) || 0;
+  const ws = parseFloat(EL('workerShifts').value) || 0;
+  const laborCost = wc * wr * ws;
+  EL('fLabor').textContent = `${wc} × ${wr} × ${ws} = ${fmt(laborCost)} ₽`;
+  EL('stLabor').textContent = `${fmt(laborCost)} ₽`;
+
+  // Услуги
+  const servCost = calcServices();
+  EL('stServices').textContent = `${fmt(servCost)} ₽`;
+
+  // Доп. позиции
+  const custCost = calcCustom();
+  EL('stCustom').textContent = `${fmt(custCost)} ₽`;
+
+  // Общая смета по разделам
+  const grand = stationsCost + steamTotal + containersCost + waterCost + machCost + dieselTotal + consCost + laborCost + servCost + custCost;
+  EL('rStations').textContent = `${fmt(stationsCost)} ₽`;
+  EL('rSteam').textContent = `${fmt(steamTotal)} ₽`;
+  EL('rContainers').textContent = `${fmt(containersCost)} ₽`;
+  EL('rWater').textContent = `${fmt(waterCost)} ₽`;
+  EL('rMachinery').textContent = `${fmt(machCost)} ₽`;
+  EL('rDiesel').textContent = `${fmt(dieselTotal)} ₽`;
+  EL('rConsumables').textContent = `${fmt(consCost)} ₽`;
+  EL('rLabor').textContent = `${fmt(laborCost)} ₽`;
+  EL('rServices').textContent = `${fmt(servCost)} ₽`;
+  EL('rCustom').textContent = `${fmt(custCost)} ₽`;
+  EL('rTotal').textContent = `${fmt(grand)} ₽`;
+
+  // Сводная редактируемая таблица
+  renderFinalTable(grand, {stationsCost, steamTotal, containersCost, waterCost, machCost, dieselTotal, consCost, laborCost, servCost, custCost, V, actualPower, reqPower, hours});
+}
+
+/* ============================= СВОДНАЯ ТАБЛИЦА ============================= */
+function renderFinalTable(grand, totals) {
+  const tbody = document.querySelector('#finalTable tbody');
+  tbody.innerHTML = '';
+
+  function addSection(title) {
+    const tr = document.createElement('tr');
+    tr.className = 'section-header';
+    tr.innerHTML = `<td colspan="6">${title}</td>`;
+    tbody.appendChild(tr);
+  }
+  function addEditableRow(section, idx, name, unit, qtyVal, priceVal, comment, sum, qtyLabel = 'Кол-во', priceLabel = 'Цена') {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${esc(name)}</td>
+      <td>${esc(unit)}</td>
+      <td><input type="number" data-sect="${section}" data-idx="${idx}" data-field="qty" value="${qtyVal}" step="0.1"></td>
+      <td><input type="number" data-sect="${section}" data-idx="${idx}" data-field="price" value="${priceVal}" step="1"></td>
+      <td style="font-size:.75rem;color:#6a83a0">${esc(comment || '')}</td>
+      <td class="total-cell">${fmt(sum)}</td>
+    `;
+    tbody.appendChild(tr);
+    return tr;
+  }
+  function addFixedRow(name, unit, qty, price, comment, sum) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${esc(name)}</td>
+      <td>${esc(unit)}</td>
+      <td class="num">${qty}</td>
+      <td class="num">${price}</td>
+      <td style="font-size:.75rem;color:#6a83a0">${esc(comment || '')}</td>
+      <td class="total-cell">${fmt(sum)}</td>
+    `;
+    tbody.appendChild(tr);
+    return tr;
+  }
+
+  // Станции (fixed)
+  addSection('⚡ Станции прогрева');
+  addFixedRow('Аренда станций', 'шт·сут', EL('stationsCount').value, EL('stationRentPrice').value, `Дней: ${EL('stationDays').value}`, totals.stationsCost);
+
+  // Парогенератор (fixed)
+  addSection('💨 Парогенератор');
+  addFixedRow('Аренда + доставка', 'усл.', 1, totals.steamTotal - (parseFloat(EL('steamPrice').value)||0)*0, '', totals.steamTotal);
+
+  // Ёмкости
+  addSection('🛢️ Ёмкости');
+  state.containers.forEach((r, i) => {
+    const sum = rowConfig.containers.calc(r);
+    addEditableRow('containers', i, r.name, 'л', r.qty, r.price, (r.volume ? `${r.volume} л · ` : '') + (r.comment || ''), sum);
+  });
+
+  // Вода
+  addSection('💧 Вода');
+  addFixedRow('Вода', 'м³', EL('waterVolume').value, EL('waterPrice').value, '', totals.waterCost);
+
+  // Спецтехника
+  addSection('🏗️ Спецтехника');
+  state.machinery.forEach((r, i) => {
+    const sum = rowConfig.machinery.calc(r);
+    const c = [r.comment || '', r.fuelRate ? `расход ${r.fuelRate} л/ч × ${r.fuelPrice} ₽/л` : ''].filter(Boolean).join(' · ');
+    addEditableRow('machinery', i, r.name, 'ч', r.hours, r.rate, c, sum);
+  });
+
+  // Дизель
+  addSection('🔌 Дизельная станция');
+  if (EL('useDiesel').checked) {
+    addFixedRow('Дизельная станция (топливо + аренда)', 'усл.', 1, '', `Расход ${EL('dieselFuelRate').value} л/ч · ${EL('dieselFuelPrice').value} ₽/л`, totals.dieselTotal);
+  } else {
+    addFixedRow('Дизельная станция', '—', '—', '—', 'не используется', 0);
+  }
+
+  // Расходники
+  addSection('🧱 Расходники');
+  state.consumables.forEach((r, i) => {
+    const sum = rowConfig.consumables.calc(r);
+    addEditableRow('consumables', i, r.name, r.unit || '', r.qty, r.price, r.comment || '', sum);
+  });
+
+  // Люди
+  addSection('👷 Люди');
+  addFixedRow('Оплата труда', 'чел·смена', EL('workersCount').value, EL('workerRate').value, `Смен: ${EL('workerShifts').value}`, totals.laborCost);
+
+  // Услуги
+  addSection('🛠️ Услуги');
+  state.services.forEach((r, i) => {
+    const sum = rowConfig.services.calc(r);
+    addEditableRow('services', i, r.name, r.unit || '', r.qty, r.price, r.comment || '', sum);
+  });
+
+  // Доп. позиции
+  addSection('➕ Доп. позиции');
+  if (state.custom.length === 0) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td colspan="6" style="text-align:center;color:#8899aa;padding:10px">Нет позиций</td>`;
+    tbody.appendChild(tr);
+  } else {
+    state.custom.forEach((r, i) => {
+      const sum = rowConfig.custom.calc(r);
+      addEditableRow('custom', i, r.name, r.unit || '', r.qty, r.price, r.comment || '', sum);
+    });
+  }
+
+  // ИТОГО
+  const trTotal = document.createElement('tr');
+  trTotal.className = 'grand-total';
+  trTotal.innerHTML = `<td colspan="5">ИТОГО ПО СМЕТЕ</td><td class="total-cell">${fmt(grand)} ₽</td>`;
+  tbody.appendChild(trTotal);
+
+  // Слушатели редактирования в сводной таблице
+  tbody.querySelectorAll('input[data-sect]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const sec = inp.dataset.sect;
+      const idx = parseInt(inp.dataset.idx);
+      const field = inp.dataset.field;
+      const v = parseFloat(inp.value) || 0;
+      if (sec === 'machinery') {
+        // В сводной таблице для техники "qty" = моточасы, "price" = ставка
+        if (field === 'qty') state.machinery[idx].hours = v;
+        if (field === 'price') state.machinery[idx].rate = v;
+        renderDynTable('machinery');
+      } else {
+        state[sec][idx][field] = v;
+        renderDynTable(sec);
+      }
+      recalcAll();
+    });
+  });
+}
+
+/* ============================= АВТО-ОБНОВЛЕНИЕ ============================= */
+document.querySelectorAll('input, select').forEach(el => {
+  if (el.id === 'loadJsonFile') return;
+  if (el.dataset.sect) return; // сводная таблица обрабатывается отдельно
+  if (el.dataset.section) return; // динамические таблицы обрабатываются отдельно
+  el.addEventListener('input', recalcAll);
+  el.addEventListener('change', recalcAll);
+});
+EL('calcBtn').addEventListener('click', recalcAll);
+
+/* ============================= ЭКСПОРТ XLSX ============================= */
+function exportExcel() {
+  if (typeof XLSX === 'undefined') { alert('SheetJS не загружен. Проверьте интернет.'); return; }
+  const wb = XLSX.utils.book_new();
+
+  // ---- Лист 1: Смета с формулами ----
+  const rows = [];
+  const merges = [];
+  const bold = new Set();
+  const sections = new Set();
+
+  function pushSection(t) { sections.add(rows.length); rows.push([t, '', '', '', '']); merges.push({ s: { r: rows.length-1, c: 0 }, e: { r: rows.length-1, c: 4 } }); }
+  function pushHeader() { rows.push(['Показатель', 'Значение', 'Ед.изм.', 'Формула / комментарий', 'Сумма, ₽']); }
+  function pushRow(name, val, unit, formula, sum) { rows.push([name || '', val != null ? val : '', unit || '', formula || '', sum != null ? sum : '']); }
+
+  const titleRow = rows.length;
+  rows.push(['СМЕТА: ПРОГРЕВ БЕТОНА ЗИМОЙ', '', '', '', '']);
+  merges.push({ s: { r: titleRow, c: 0 }, e: { r: titleRow, c: 4 } });
+  bold.add(titleRow);
+  rows.push(['Дата:', new Date().toLocaleString('ru-RU'), '', '', '']);
+  rows.push(['', '', '', '', '']);
+  pushHeader();
+
+  // Объект
+  pushSection('ОБЪЕКТ И УСЛОВИЯ');
+  pushRow('Тип конструкции', EL('objType').options[EL('objType').selectedIndex].text, '', '', '');
+  pushRow('Длина', EL('objLength').value, 'м', '', '');
+  pushRow('Ширина', EL('objWidth').value, 'м', '', '');
+  pushRow('Высота / толщина', EL('objHeight').value, 'м', '', '');
+  pushRow('Объём бетона', EL('volume').value, 'м³', `${EL('objLength').value} × ${EL('objWidth').value} × ${EL('objHeight').value}`, '');
+  pushRow('Температура воздуха', EL('tempOut').value, '°C', '', '');
+  pushRow('Температура прогрева', EL('tempTarget').value, '°C', '', '');
+  pushRow('Продолжительность', EL('hours').value, 'ч', '', '');
+  pushRow('Количество смен', EL('shifts').value, 'смен', `${EL('hours').value} / 8`, '');
+  rows.push(['', '', '', '', '']);
+
+  // Станции
+  pushSection('СТАНЦИИ ПРОГРЕВА');
+  pushRow('Количество станций', EL('stationsCount').value, 'шт.', '', '');
+  pushRow('Мощность одной станции', EL('stationPower').value, 'кВт', '', '');
+  pushRow('Фактическая мощность', (parseInt(EL('stationsCount').value)*parseFloat(EL('stationPower').value)).toFixed(1), 'кВт', 'Кол-во × Мощность', '');
+  pushRow('Удельная мощность', (0.5 + 0.035*Math.abs(Math.min(0, parseFloat(EL('tempOut').value)||0))).toFixed(3), 'кВт/м³', '0.5 + 0.035 × |t|', '');
+  pushRow('Требуемая мощность', ((0.5 + 0.035*Math.abs(Math.min(0, parseFloat(EL('tempOut').value)||0)))*(parseFloat(EL('volume').value)||0)).toFixed(2), 'кВт', 'Объём × Удельная', '');
+  pushRow('Аренда 1 станции', EL('stationRentPrice').value, '₽/сутки', '', '');
+  pushRow('Срок аренды', EL('stationDays').value, 'сут.', '', '');
+  pushRow('ИТОГО станции', '', '', 'Кол-во × Ставка × Срок', EL('stStations').textContent.replace(' ₽','').replace(/\s/g,''));
+  rows.push(['', '', '', '', '']);
+
+  // Парогенератор
+  pushSection('ПАРОГЕНЕРАТОР');
+  pushRow('Используется', EL('useSteam').checked ? 'Да' : 'Нет', '', '', '');
+  pushRow('Стоимость аренды', EL('steamRentCost').value, '₽', '', '');
+  pushRow('Доставка', EL('steamDelivery').value, '₽', '', '');
+  pushRow('Цена пара', EL('steamPrice').value, '₽/кг', '', '');
+  pushRow('Смен', EL('steamShifts').value, 'смен', '', '');
+  pushRow('ИТОГО парогенератор', '', '', 'Аренда+доставка+пар', EL('stSteam').textContent.replace(' ₽','').replace(/\s/g,''));
+  rows.push(['', '', '', '', '']);
+
+  // Ёмкости
+  pushSection('ЁМКОСТИ');
+  state.containers.forEach((r, i) => {
+    pushRow(r.name || `Поз. ${i+1}`, `${r.volume} л × ${r.qty} шт`, 'шт.', `${r.qty} × ${r.price}. ${r.comment || ''}`, rowConfig.containers.calc(r).toFixed(0));
+  });
+  pushRow('ИТОГО ёмкости', '', '', '', EL('stContainers').textContent.replace(' ₽','').replace(/\s/g,''));
+  rows.push(['', '', '', '', '']);
+
+  // Вода
+  pushSection('ВОДА');
+  pushRow('Объём', EL('waterVolume').value, 'м³', '', '');
+  pushRow('Цена', EL('waterPrice').value, '₽/м³', '', '');
+  pushRow('ИТОГО вода', '', '', 'Объём × Цена', EL('stWater').textContent.replace(' ₽','').replace(/\s/g,''));
+  rows.push(['', '', '', '', '']);
+
+  // Спецтехника
+  pushSection('СПЕЦТЕХНИКА');
+  state.machinery.forEach((r, i) => {
+    const sum = rowConfig.machinery.calc(r);
+    pushRow(r.name || `Поз. ${i+1}`, `${r.hours} ч`, 'ч', `Моточасы×Ставка + Моточасы×Расход×Цена. ${r.comment || ''}`, sum.toFixed(0));
+  });
+  pushRow('ИТОГО спецтехника', '', '', '', EL('stMachinery').textContent.replace(' ₽','').replace(/\s/g,''));
+  rows.push(['', '', '', '', '']);
+
+  // Дизель
+  pushSection('ДИЗЕЛЬНАЯ СТАНЦИЯ');
+  pushRow('Мощность', EL('dieselPower').value, 'кВт', '', '');
+  pushRow('Расход топлива', EL('dieselFuelRate').value, 'л/ч', '', '');
+  pushRow('Цена топлива', EL('dieselFuelPrice').value, '₽/л', '', '');
+  pushRow('Аренда', EL('dieselRentPrice').value, '₽/сутки', '', '');
+  pushRow('Срок', EL('dieselDays').value, 'сут.', '', '');
+  pushRow('ИТОГО дизель', '', '', 'Топливо + Аренда', EL('stDiesel').textContent.replace(' ₽','').replace(/\s/g,''));
+  rows.push(['', '', '', '', '']);
+
+  // Расходники
+  pushSection('РАСХОДНИКИ');
+  state.consumables.forEach((r, i) => {
+    pushRow(r.name || `Поз. ${i+1}`, `${r.qty} ${r.unit||''}`, r.unit || '', `${r.qty} × ${r.price}. ${r.comment || ''}`, rowConfig.consumables.calc(r).toFixed(0));
+  });
+  pushRow('ИТОГО расходники', '', '', '', EL('stConsumables').textContent.replace(' ₽','').replace(/\s/g,''));
+  rows.push(['', '', '', '', '']);
+
+  // Люди
+  pushSection('ЛЮДИ');
+  pushRow('Количество человек', EL('workersCount').value, 'чел.', '', '');
+  pushRow('Ставка', EL('workerRate').value, '₽/смена', '', '');
+  pushRow('Смены', EL('workerShifts').value, 'смен', '', '');
+  pushRow('ИТОГО люди', '', '', 'Люди × Ставка × Смены', EL('stLabor').textContent.replace(' ₽','').replace(/\s/g,''));
+  rows.push(['', '', '', '', '']);
+
+  // Услуги
+  pushSection('УСЛУГИ');
+  state.services.forEach((r, i) => {
+    pushRow(r.name || `Поз. ${i+1}`, `${r.qty} ${r.unit||''}`, r.unit || '', `${r.qty} × ${r.price}. ${r.comment || ''}`, rowConfig.services.calc(r).toFixed(0));
+  });
+  pushRow('ИТОГО услуги', '', '', '', EL('stServices').textContent.replace(' ₽','').replace(/\s/g,''));
+  rows.push(['', '', '', '', '']);
+
+  // Доп. позиции
+  pushSection('ДОП. ПОЗИЦИИ');
+  if (state.custom.length === 0) pushRow('(позиции не добавлены)', '', '', '', '');
+  else state.custom.forEach((r, i) => {
+    pushRow(r.name || `Поз. ${i+1}`, `${r.qty} ${r.unit||''}`, r.unit || '', `${r.qty} × ${r.price}. ${r.comment || ''}`, rowConfig.custom.calc(r).toFixed(0));
+  });
+  pushRow('ИТОГО доп. позиции', '', '', '', EL('stCustom').textContent.replace(' ₽','').replace(/\s/g,''));
+  rows.push(['', '', '', '', '']);
+
+  const totalRow = rows.length;
+  rows.push(['ИТОГО ПО СМЕТЕ', '', '', '', EL('rTotal').textContent.replace(' ₽','').replace(/\s/g,'')]);
+  merges.push({ s: { r: totalRow, c: 0 }, e: { r: totalRow, c: 3 } });
+  bold.add(totalRow);
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!merges'] = merges;
+  ws['!cols'] = [{wch:32},{wch:20},{wch:12},{wch:40},{wch:16}];
+  for (let R=0; R<rows.length; R++) if (bold.has(R) || sections.has(R)) for (let C=0;C<5;C++){ const a=XLSX.utils.encode_cell({r:R,c:C}); if(ws[a]) ws[a].s={font:{bold:true}}; }
+  XLSX.utils.book_append_sheet(wb, ws, 'Смета');
+
+  // ---- Лист 2: Сводная ----
+  const sum = [['Раздел','Наименование','Ед.изм.','Кол-во','Цена/ставка','Комментарий','Сумма']];
+  function addS(sec,name,unit,qty,price,comment,total){ sum.push([sec,name,unit,qty,price,comment,total]); }
+  addS('Станции','Аренда станций','шт·сут',EL('stationsCount').value,EL('stationRentPrice').value,`Дней: ${EL('stationDays').value}`, +EL('stStations').textContent.replace(' ₽','').replace(/\s/g,''));
+  addS('Парогенератор','Аренда + пар','усл.',1,'','',+EL('stSteam').textContent.replace(' ₽','').replace(/\s/g,''));
+  state.containers.forEach(r => addS('Ёмкости', r.name, 'л', r.qty, r.price, `${r.volume} л · ${r.comment||''}`, rowConfig.containers.calc(r)));
+  addS('Вода','Вода','м³',EL('waterVolume').value,EL('waterPrice').value,'', +EL('stWater').textContent.replace(' ₽','').replace(/\s/g,''));
+  state.machinery.forEach(r => addS('Спецтехника', r.name, 'ч', r.hours, r.rate, `${r.fuelRate} л/ч × ${r.fuelPrice}. ${r.comment||''}`, rowConfig.machinery.calc(r)));
+  addS('Дизель','Дизельная станция','усл.',1,'',`${EL('dieselFuelRate').value} л/ч × ${EL('dieselFuelPrice').value}`, +EL('stDiesel').textContent.replace(' ₽','').replace(/\s/g,''));
+  state.consumables.forEach(r => addS('Расходники', r.name, r.unit||'', r.qty, r.price, r.comment||'', rowConfig.consumables.calc(r)));
+  addS('Люди','Оплата труда','чел·смена',EL('workersCount').value,EL('workerRate').value,`Смен: ${EL('workerShifts').value}`, +EL('stLabor').textContent.replace(' ₽','').replace(/\s/g,''));
+  state.services.forEach(r => addS('Услуги', r.name, r.unit||'', r.qty, r.price, r.comment||'', rowConfig.services.calc(r)));
+  state.custom.forEach(r => addS('Доп. позиции', r.name, r.unit||'', r.qty, r.price, r.comment||'', rowConfig.custom.calc(r)));
+  sum.push(['','ИТОГО','','','','', +EL('rTotal').textContent.replace(' ₽','').replace(/\s/g,'')]);
+
+  const ws2 = XLSX.utils.aoa_to_sheet(sum);
+  ws2['!cols'] = [{wch:18},{wch:32},{wch:10},{wch:10},{wch:14},{wch:30},{wch:14}];
+  for (let C=0;C<7;C++){ const a=XLSX.utils.encode_cell({r:0,c:C}); if(ws2[a]) ws2[a].s={font:{bold:true}}; }
+  XLSX.utils.book_append_sheet(wb, ws2, 'Сводная');
+
+  XLSX.writeFile(wb, `Смета_прогрев_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+/* ============================= ЭКСПОРТ TXT ============================= */
+function exportTxt() {
+  let t = 'СМЕТА: ПРОГРЕВ БЕТОНА ЗИМОЙ\n' + '='.repeat(60) + '\n\n';
+  t += 'ОБЪЕКТ:\n';
+  t += `  Тип: ${EL('objType').options[EL('objType').selectedIndex].text}\n`;
+  t += `  Габариты: ${EL('objLength').value} × ${EL('objWidth').value} × ${EL('objHeight').value} м\n`;
+  t += `  Объём: ${EL('volume').value} м³\n`;
+  t += `  Температура воздуха: ${EL('tempOut').value} °C\n`;
+  t += `  Температура прогрева: ${EL('tempTarget').value} °C\n`;
+  t += `  Время: ${EL('hours').value} ч, смен: ${EL('shifts').value}\n\n`;
+
+  t += 'СТАНЦИИ ПРОГРЕВА:\n';
+  t += `  ${EL('stationsCount').value} × ${EL('stationPower').value} кВт = ${(EL('stationsCount').value*EL('stationPower').value).toFixed(1)} кВт\n`;
+  t += `  Аренда: ${EL('stStations').textContent}\n\n`;
+
+  t += 'ПАРОГЕНЕРАТОР:\n';
+  t += `  Аренда + пар: ${EL('stSteam').textContent}\n\n`;
+
+  t += 'ЁМКОСТИ:\n';
+  state.containers.forEach((r,i) => t += `  ${i+1}. ${r.name} ${r.volume}л × ${r.qty} = ${fmt(rowConfig.containers.calc(r))} ₽ ${r.comment?'('+r.comment+')':''}\n`);
+  t += `  Итого: ${EL('stContainers').textContent}\n\n`;
+
+  t += `ВОДА: ${EL('waterVolume').value} м³ × ${EL('waterPrice').value} = ${EL('stWater').textContent}\n\n`;
+
+  t += 'СПЕЦТЕХНИКА:\n';
+  state.machinery.forEach((r,i) => t += `  ${i+1}. ${r.name}: ${r.hours} ч × ${r.rate} ₽ = ${fmt(rowConfig.machinery.calc(r))} ₽ ${r.comment?'('+r.comment+')':''}\n`);
+  t += `  Итого: ${EL('stMachinery').textContent}\n\n`;
+
+  t += `ДИЗЕЛЬ: ${EL('stDiesel').textContent}\n\n`;
+
+  t += 'РАСХОДНИКИ:\n';
+  state.consumables.forEach((r,i) => t += `  ${i+1}. ${r.name}: ${r.qty} ${r.unit} × ${r.price} = ${fmt(rowConfig.consumables.calc(r))} ₽\n`);
+  t += `  Итого: ${EL('stConsumables').textContent}\n\n`;
+
+  t += `ЛЮДИ: ${EL('workersCount').value} × ${EL('workerRate').value} × ${EL('workerShifts').value} смен = ${EL('stLabor').textContent}\n\n`;
+
+  t += 'УСЛУГИ:\n';
+  state.services.forEach((r,i) => t += `  ${i+1}. ${r.name}: ${r.qty} × ${r.price} = ${fmt(rowConfig.services.calc(r))} ₽\n`);
+  t += `  Итого: ${EL('stServices').textContent}\n\n`;
+
+  if (state.custom.length) {
+    t += 'ДОП. ПОЗИЦИИ:\n';
+    state.custom.forEach((r,i) => t += `  ${i+1}. ${r.name}: ${r.qty} × ${r.price} = ${fmt(rowConfig.custom.calc(r))} ₽\n`);
+  }
+  t += `\nИТОГО: ${EL('rTotal').textContent}\n`;
+
+  const blob = new Blob([t], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'smeta_progrev.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ============================= JSON ============================= */
+function saveJson() {
+  const data = { fields: {}, state };
+  document.querySelectorAll('input,select,textarea').forEach(el => {
+    if (el.id === 'loadJsonFile') return;
+    if (el.dataset.sect || el.dataset.section) return;
+    if (el.id) { if (el.type === 'checkbox') data.fields[el.id] = el.checked; else if (el.type !== 'file') data.fields[el.id] = el.value; }
+  });
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'project_progrev.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function loadJson(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.fields) Object.entries(data.fields).forEach(([k,v]) => {
+        const el = document.getElementById(k);
+        if (el) { if (el.type === 'checkbox') el.checked = v; else el.value = v; }
+      });
+      if (data.state) {
+        ['containers','machinery','consumables','services','custom'].forEach(sec => {
+          if (Array.isArray(data.state[sec])) state[sec] = data.state[sec];
+          renderDynTable(sec);
+        });
+      }
+      recalcAll();
+      alert('Проект загружен.');
+    } catch(err) { alert('Ошибка: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+EL('exportExcel').addEventListener('click', exportExcel);
+EL('exportTxt').addEventListener('click', exportTxt);
+EL('saveJson').addEventListener('click', saveJson);
+EL('loadJsonBtn').addEventListener('click', () => EL('loadJsonFile').click());
+EL('loadJsonFile').addEventListener('change', e => { if (e.target.files.length) loadJson(e.target.files[0]); });
+
+/* ============================= ИНИЦИАЛИЗАЦИЯ ============================= */
+['containers','machinery','consumables','services','custom'].forEach(renderDynTable);
+recalcAll();
+</script>
+</body>
+</html>

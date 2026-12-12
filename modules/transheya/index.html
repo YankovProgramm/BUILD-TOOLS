@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ProgrammYankov — расчёт траншеи + DXF</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --font-body:"Onest",system-ui,sans-serif;--font-mono:"JetBrains Mono",monospace;
+  --text-xs:.75rem;--text-sm:.8125rem;--text-base:.875rem;--text-md:1rem;
+  --r-sm:4px;--r:6px;--r-lg:10px;
+  --bg:#eef0f2;--surface:#f8f9fa;--surface-2:#fff;--surface-3:#e6e9ec;
+  --border:#d5dade;--border-strong:#b9c0c6;
+  --text:#1b2127;--text-muted:#5b6670;--text-faint:#8a949c;
+  --accent:#1f5f99;--accent-hover:#184d7d;--accent-soft:#dde9f4;--accent-text:#fff;
+  --ok:#2f7d4f;--ok-soft:#e1f1e7;--warn:#9a6400;--warn-soft:#f8edd6;--fail:#b3362c;--fail-soft:#f7e0dd;
+  --viewer-bg:#e9ecef;
+  --shadow:0 1px 2px rgba(20,30,40,.06),0 2px 8px rgba(20,30,40,.05);
+}
+[data-theme=dark]{
+  --bg:#121518;--surface:#181c20;--surface-2:#1e2328;--surface-3:#262c32;
+  --border:#2d343b;--border-strong:#3d464e;
+  --text:#e3e7ea;--text-muted:#9aa4ad;--text-faint:#6f7a83;
+  --accent:#5b9bd5;--accent-hover:#74acdf;--accent-soft:#1d3246;--accent-text:#0b1520;
+  --ok:#5fbf85;--ok-soft:#173424;--warn:#e0a642;--warn-soft:#3a2d12;--fail:#ec7a6f;--fail-soft:#3d1c19;
+  --viewer-bg:#161a1e;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font-family:var(--font-body);font-size:var(--text-base);line-height:1.45;color:var(--text);background:var(--bg);font-variant-numeric:tabular-nums;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+a{color:var(--accent);text-decoration:none}
+
+.pz-shell{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.pz-shell-bar{flex:none;display:flex;align-items:center;height:34px;padding:0 12px;background:var(--surface-3);border-bottom:1px solid var(--border);font-size:var(--text-sm)}
+.pz-shell-left{display:flex;align-items:center;gap:2px}
+.pz-shell-tab{border:0;background:transparent;color:var(--text-muted);padding:4px 10px;border-radius:var(--r-sm);display:inline-flex;align-items:center;gap:6px;font-size:var(--text-sm);font-weight:500;white-space:nowrap}
+.pz-shell-tab.on{background:var(--surface-2);color:var(--text);font-weight:600}
+.pz-shell-tab.soon{opacity:.8}
+.pz-shell-soon{font-size:10px;font-weight:600;color:var(--warn);background:var(--warn-soft);padding:0 5px;border-radius:8px}
+.pz-shell-sep{width:1px;height:16px;background:var(--border);margin:0 6px}
+.pz-shell-calc{color:var(--accent)}
+
+.app{display:flex;flex-direction:column;height:100%;min-height:0}
+.topbar{flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;height:52px;background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.brand-name{font-weight:700;font-size:var(--text-md);white-space:nowrap}
+.brand-name span{color:var(--text-muted);font-weight:500}
+.brand-name b{color:var(--accent)}
+.brand-ver{margin-left:8px;padding:1px 7px;border-radius:999px;border:1px solid var(--border-strong);color:var(--text-muted);font:600 var(--text-xs)/1.5 var(--font-mono)}
+.topbar-spacer{flex:1}
+.topbar-actions{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+
+.trial-strip{flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;height:30px;background:color-mix(in srgb,var(--warn) 14%,var(--surface));color:var(--text);font-size:var(--text-xs);border-bottom:1px solid color-mix(in srgb,var(--warn) 35%,transparent);white-space:nowrap;overflow:hidden}
+.trial-strip svg{color:var(--warn);flex-shrink:0}
+.trial-strip-note{color:var(--text-muted);overflow:hidden;text-overflow:ellipsis}
+.trial-strip-sp{flex:1}
+
+.ribbon-bar{flex:none;display:flex;align-items:center;gap:2px;padding:4px 12px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;min-height:48px;scrollbar-width:thin}
+.ribbon-bar::-webkit-scrollbar{height:4px}
+.ribbon-bar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.ribbon-group{display:flex;align-items:center;gap:2px;padding:0 4px;flex-shrink:0}
+.ribbon-sep{width:1px;height:28px;background:var(--border);margin:0 4px;flex-shrink:0}
+.ribbon-cap{font-size:10px;color:var(--text-muted);padding:2px 6px;font-weight:500;white-space:nowrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface-2);font-size:var(--text-sm);font-weight:500;white-space:nowrap;transition:background .15s,border-color .15s;color:var(--text)}
+.btn:hover{border-color:var(--border-strong);background:var(--surface-3)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:600}
+.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn-ghost{background:transparent;border-color:transparent}
+.btn-ghost:hover{background:var(--surface-3);border-color:transparent}
+.btn-sm{height:28px;padding:0 8px;font-size:var(--text-xs)}
+.btn-icon{width:32px;padding:0}
+
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:var(--surface-2)}
+.seg button{border:0;background:transparent;height:28px;padding:0 10px;font-size:var(--text-sm);color:var(--text-muted);border-right:1px solid var(--border);white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button:hover{color:var(--text);background:var(--surface-3)}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+
+.main{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr) 340px;min-height:0}
+.panel{background:var(--surface);min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.panel-left{border-right:1px solid var(--border)}
+.panel-right{border-left:1px solid var(--border)}
+.panel-scroll{overflow-y:auto;flex:1;min-height:0;padding:12px 16px 24px;overscroll-behavior:contain}
+.tabs{flex:none;display:flex;gap:0 2px;padding:8px 8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.tab{border:0;background:transparent;padding:7px 10px 8px;font-size:var(--text-sm);color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+
+.section{margin-top:16px}
+.section:first-child{margin-top:0}
+.section-title{font-size:var(--text-sm);font-weight:650;margin:0 0 8px;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.section-note{font-size:var(--text-xs);color:var(--text-muted);margin:8px 0 0;line-height:1.4}
+
+.param-row{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding:8px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r)}
+.param-row .pr-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.param-row .pr-head label{font-size:var(--text-xs);color:var(--text-muted);font-weight:500}
+.param-row .pr-unit{font-size:10.5px;color:var(--text-faint);font-family:var(--font-mono)}
+.param-row .pr-inputs{display:grid;grid-template-columns:1fr 84px;gap:10px;align-items:center}
+.param-row .pr-inputs .inp{height:32px;text-align:center;font-weight:600;font-family:var(--font-mono);font-size:var(--text-xs)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;background:var(--surface-3);border-radius:3px;outline:none;cursor:pointer;touch-action:pan-x}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid var(--surface-2);box-shadow:0 2px 5px rgba(0,0,0,.25);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid var(--surface-2);box-shadow:0 2px 5px rgba(0,0,0,.25)}
+
+.inp,select.sel{height:32px;width:100%;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);padding:0 8px;font-size:var(--text-sm);color:var(--text)}
+.inp.num{font-family:var(--font-mono);font-size:var(--text-xs);text-align:right}
+.inp:hover,select.sel:hover{border-color:var(--border-strong)}
+.inp:focus,select.sel:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
+
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--viewer-bg);overflow:hidden}
+.stage-bar{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);min-height:44px}
+.stage-bar .lbl{font-size:var(--text-xs);color:var(--text-muted)}
+.stage-canvas{flex:1;position:relative;min-height:0}
+#trench-view{position:absolute;inset:0}
+#trench-view canvas{display:block;width:100%;height:100%;touch-action:none}
+#plan-view{position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;background:var(--viewer-bg)}
+#plan-view.on{display:block}
+.stage-hint{position:absolute;left:12px;bottom:12px;background:color-mix(in srgb,var(--surface-2) 92%,transparent);border:1px solid var(--border);border-radius:var(--r);padding:6px 10px;font-size:var(--text-xs);color:var(--text-muted);box-shadow:var(--shadow);pointer-events:none;max-width:280px;line-height:1.4}
+.stage-mode-badge{position:absolute;left:12px;top:12px;background:color-mix(in srgb,var(--surface-2) 92%,transparent);border:1px solid var(--border);border-radius:var(--r);padding:4px 10px;font-size:var(--text-xs);font-weight:600;color:var(--text);box-shadow:var(--shadow);pointer-events:none;z-index:2}
+
+/* DXF layer items */
+.dxf-layer{margin-bottom:8px;padding:8px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r)}
+.dxf-color{display:inline-block;width:14px;height:14px;border-radius:3px;flex-shrink:0;border:1px solid var(--border-strong)}
+.dxf-counts{font-size:10.5px;color:var(--text-muted);margin-left:28px;margin-top:2px}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.stat{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px;min-width:0}
+.stat-l{font-size:11px;color:var(--text-muted);margin-bottom:2px}
+.stat-v{font-family:var(--font-mono);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.stat-total{grid-column:1/-1;background:var(--accent-soft);border-color:var(--accent)}
+.stat-total .stat-v{color:var(--accent);font-size:var(--text-md)}
+
+.checks{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r);background:var(--surface-2);overflow:hidden;margin-bottom:12px}
+.check-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);align-items:start}
+.check-row:last-child{border-bottom:0}
+.check-name{font-size:11.5px;line-height:1.35}
+.check-ref{font-size:10.5px;color:var(--text-faint);margin-top:1px}
+.check-val{font-family:var(--font-mono);font-size:11px;text-align:right;white-space:nowrap}
+.check-lim{font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted);text-align:right;margin-top:1px}
+.st{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;margin-top:1px;flex:none;font-size:11px;font-weight:700}
+.st-ok{background:var(--ok-soft);color:var(--ok)}
+.st-fail{background:var(--fail-soft);color:var(--fail)}
+.st-warn{background:var(--warn-soft);color:var(--warn)}
+.st-info{background:var(--surface-3);color:var(--text-muted)}
+
+.msg{border-radius:var(--r);padding:8px 10px;font-size:var(--text-xs);line-height:1.45;margin-bottom:8px;border:1px solid}
+.msg-info{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--text)}
+.msg-warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 40%,transparent);color:var(--warn)}
+.msg-err{background:var(--fail-soft);border-color:color-mix(in srgb,var(--fail) 40%,transparent);color:var(--fail)}
+.msg-ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 40%,transparent);color:var(--ok)}
+
+.tbl-wrap{border:1px solid var(--border);border-radius:var(--r);overflow:auto;background:var(--surface-2);max-height:300px}
+.tbl{width:100%;border-collapse:collapse;font-size:var(--text-xs)}
+.tbl th{position:sticky;top:0;background:var(--surface-3);color:var(--text-muted);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);font-size:11px;z-index:1}
+.tbl td{padding:5px 8px;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:11px}
+
+.veil{position:fixed;inset:0;background:#0a0f1473;display:none;place-items:center;z-index:100;padding:16px}
+.veil.on{display:grid}
+.modal{background:var(--surface-2);border-radius:var(--r-lg);border:1px solid var(--border);width:min(720px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.modal-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);font-weight:650;font-size:var(--text-md)}
+.modal-h .close{background:none;border:0;color:var(--text-muted);font-size:20px;line-height:1;padding:4px 8px;border-radius:var(--r-sm)}
+.modal-h .close:hover{background:var(--surface-3);color:var(--text)}
+.modal-b{padding:14px 16px;overflow:auto;font-size:var(--text-sm)}
+.modal-f{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--border)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.muted{color:var(--text-muted)}
+.mono{font-family:var(--font-mono)}
+.empty{color:var(--text-faint);font-size:var(--text-xs);padding:12px;text-align:center;border:1px dashed var(--border);border-radius:var(--r)}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+@media (max-width:1100px){
+  html,body{height:auto;overflow:auto}
+  .pz-shell{height:auto;min-height:100vh;min-height:100dvh}
+  .app{height:auto}
+  .topbar{height:auto;min-height:52px;padding:8px 12px;flex-wrap:wrap}
+  .topbar-spacer{display:none}
+  .topbar-actions{width:100%;justify-content:flex-end;flex-wrap:wrap}
+  .brand-ver{display:none}
+  .trial-strip{height:auto;min-height:26px;padding:4px 12px;font-size:11px}
+  .main{grid-template-columns:1fr;overflow:visible}
+  .panel{overflow:visible}
+  .panel-left,.panel-right{border:0;border-bottom:1px solid var(--border)}
+  .panel-scroll{overflow:visible;max-height:none}
+  .stage{height:50vh;min-height:320px;order:0}
+  .panel-left{order:1}
+  .panel-right{order:2}
+  .ribbon-bar .btn span{display:none}
+  .ribbon-cap{display:none}
+  .grid2{grid-template-columns:1fr}
+  .stage-hint{font-size:10.5px;max-width:220px}
+}
+@media (max-width:640px){
+  .brand-name{font-size:var(--text-sm)}
+  .topbar-actions .btn span{display:none}
+  .trial-strip-note{display:none}
+  .param-row .pr-inputs{grid-template-columns:1fr 76px;gap:8px}
+  .stage{height:45vh;min-height:280px}
+}
+</style>
+</head>
+<body>
+<div class="pz-shell">
+  <nav class="pz-shell-bar">
+    <div class="pz-shell-left">
+      <button class="pz-shell-tab on">ProgrammYankov</button>
+      <button class="pz-shell-tab soon" disabled>ProgrammYankov<span class="pz-shell-soon">Скоро!</span></button>
+      <span class="pz-shell-sep"></span>
+      <a class="pz-shell-tab pz-shell-calc" href="#" onclick="return false;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8M16 14v4"/></svg><span>Калькуляторы</span>
+      </a>
+    </div>
+  </nav>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <rect x="2.5" y="2.5" width="23" height="21" rx="3.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M10.2 2.5v21M17.8 2.5v21M2.5 9.5h23M2.5 16.5h23" stroke="currentColor" stroke-width="1.1" opacity=".45"/>
+          <path d="M3 23.5c5.5 3.2 16.5 3.2 22 0" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-name"><b>Programm</b>Yankov <span>· траншея + DXF</span></div>
+        <span class="brand-ver">v1.2</span>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-icon" id="theme-toggle" title="Тема">
+          <svg id="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+        </button>
+        <button class="btn btn-ghost" id="btn-project" title="Проект">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Проект</span>
+        </button>
+        <button class="btn btn-primary" id="btn-calc">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>
+          <span>Рассчитать</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="trial-strip">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
+      <span>Объёмы · 3D · DXF · проверка съёмки</span>
+      <span class="trial-strip-note">· ввод вручную или ползунками</span>
+      <span class="trial-strip-sp"></span>
+    </div>
+
+    <div class="ribbon-bar" id="ribbon"></div>
+
+    <div class="main">
+      <aside class="panel panel-left">
+        <nav class="tabs">
+          <button class="tab on" data-ltab="calc">Расчёт</button>
+          <button class="tab" data-ltab="survey">Съёмка</button>
+          <button class="tab" data-ltab="dxf">DXF</button>
+        </nav>
+        <div class="panel-scroll" id="left-content"></div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-bar">
+          <span class="lbl">Вид:</span>
+          <div class="seg" id="view-mode">
+            <button class="on" data-view="iso">Изо</button>
+            <button data-view="side">Сбоку</button>
+            <button data-view="top">Сверху</button>
+            <button data-view="front">Спереди</button>
+          </div>
+          <button class="btn btn-sm" id="btn-fit">Вписать</button>
+          <span style="flex:1"></span>
+          <div class="seg" id="scene-mode">
+            <button class="on" data-scene="trench">Траншея</button>
+            <button data-scene="check" disabled title="Требуется проверка">Проверка</button>
+            <button data-scene="plan" disabled title="Требуется DXF">План</button>
+          </div>
+        </div>
+        <div class="stage-canvas">
+          <div id="trench-view"></div>
+          <canvas id="plan-view"></canvas>
+          <div class="stage-mode-badge" id="stage-badge">Траншея · 3D</div>
+          <div class="stage-hint" id="stage-hint">ЛКМ — вращение · колесо — зум · ПКМ — панорама</div>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <nav class="tabs">
+          <button class="tab on" data-rtab="volumes">Объёмы</button>
+          <button class="tab" data-rtab="check">Проверка</button>
+        </nav>
+        <div class="panel-scroll" id="right-content"></div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<div class="veil" id="veil">
+  <div class="modal">
+    <div class="modal-h"><span id="modal-title">Заголовок</span><button class="close" data-close>&times;</button></div>
+    <div class="modal-b" id="modal-body"></div>
+    <div class="modal-f" id="modal-f"><button class="btn" data-close>Закрыть</button></div>
+  </div>
+</div>
+
+<script>
+/* ==================== ICONS ==================== */
+const ICONS = {
+  cube:'<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
+  side:'<path d="M2.5 12h19M2.5 12 12 3.5 21.5 12"/><path d="M5 12v9h14v-9"/>',
+  top:'<path d="M12 4 21 8.5 12 13 3 8.5z"/><path d="m3 12.5 9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
+  fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8.5" y="8.5" width="7" height="7"/>',
+  import:'<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+  dxf:'<path d="M3 15.5 15.5 3 21 8.5 8.5 21z" fill="currentColor" fill-opacity="0.16"/><path d="m7 11.5 2 2M9.5 9l2.5 2.5M12 6.5l2 2"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  calc:'<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
+  check:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  excel:'<path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="m9 11 6 6M15 11l-6 6"/>',
+  pdf:'<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10 9H8M16 13H8M16 17H8"/>',
+  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'
+};
+function ic(n, s){ return `<svg width="${s||15}" height="${s||15}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`; }
+
+/* ==================== STATE ==================== */
+const P = { depth:3.0, bottomWidth:1.5, slope:0.5, length:10.0, pipeDiameter:0.6, baseSand:0.25, baseGravel:0.15, pipeSand:0.2 };
+const META = {
+  depth:        { label:'Глубина',            min:0.5,  max:7,   step:0.1,  unit:'м' },
+  bottomWidth:  { label:'Ширина дна',         min:0.5,  max:4,   step:0.1,  unit:'м' },
+  slope:        { label:'Уклон откосов',      min:0.1,  max:1,   step:0.05, unit:'м/м' },
+  length:       { label:'Длина',              min:1,    max:200, step:0.5,  unit:'м' },
+  pipeDiameter: { label:'Диаметр трубы',      min:0.01, max:1.8, step:0.01, unit:'м' },
+  baseSand:     { label:'Песчаная подушка',   min:0,    max:1,   step:0.05, unit:'м' },
+  baseGravel:   { label:'Щебёночная подушка', min:0,    max:1,   step:0.05, unit:'м' },
+  pipeSand:     { label:'Засыпка над трубой', min:0,    max:1,   step:0.05, unit:'м' }
+};
+const DEFAULT_PROJECT = {
+  project: "Проверка траншеи PR-1",
+  trench: { depth_design:3.0, bottom_width_design:1.5, top_width_design:4.5, slope_design:0.5, length_design:10.0, pipe_diameter_design:0.6, pipe_axis_z_design:100.0, base_sand_design:0.25, base_gravel_design:0.15, pipe_sand_design:0.2 },
+  tolerances: { depth_mm:50, width_mm:50, pipe_z_mm:30, pipe_diameter_mm:20 },
+  survey_points: { OP:["PR_1"], top_left:["PR_2","PR_3","PR_7"], top_right:["PR_6","PR_5"], bottom_left:["PR_4","PR_5"], bottom_right:["PR_8","PR_9"], pipe_top:["PR_11","PR_12"], pipe_bottom:["PR_10","PR_13"] }
+};
+let projectData = JSON.parse(JSON.stringify(DEFAULT_PROJECT));
+let surveyData = null;
+let lastCheck = null;
+let dxfLayers = []; // {name, color, visible, geometry}
+let colorIdx = 0;
+const DXFPAL = ['#5b9bd5','#e07a5f','#8e44ad','#27ae60','#e67e22','#16a085','#c0392b','#f39c12','#7f8c8d','#2980b9'];
+let viewMode = 'iso';
+let sceneMode = 'trench';
+let leftTab = 'calc';
+let rightTab = 'volumes';
+
+/* ==================== THREE.JS ==================== */
+let scene, camera, renderer, controls, threeInit = false;
+const container = document.getElementById('trench-view');
+let rebuildTimer = null;
+
+function initThree(){
+  if (threeInit || typeof THREE === 'undefined') return;
+  scene = new THREE.Scene();
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--viewer-bg').trim() || '#161a1e';
+  scene.background = new THREE.Color(bg);
+  let w = container.clientWidth || window.innerWidth || 800;
+  let h = container.clientHeight || 400;
+  camera = new THREE.PerspectiveCamera(50, w/Math.max(h,1), 0.01, 100000);
+  renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.setSize(w, h, false);
+  renderer.domElement.style.display = 'block';
+  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.height = '100%';
+  container.appendChild(renderer.domElement);
+  if (THREE.OrbitControls){
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    if (THREE.TOUCH){ controls.touches.ONE = THREE.TOUCH.ROTATE; controls.touches.TWO = THREE.TOUCH.DOLLY_PAN; }
+  }
+  threeInit = true;
+  animate();
+}
+function animate(){
+  if (!threeInit) return;
+  requestAnimationFrame(animate);
+  if (sceneMode === 'plan') return;
+  if (controls) controls.update();
+  if (renderer && scene && camera) renderer.render(scene, camera);
+}
+function resizeRenderer(){
+  if (!threeInit || !renderer || !camera) return;
+  let w = container.clientWidth, h = container.clientHeight;
+  if (w <= 0 || h <= 0) { w = window.innerWidth || 800; h = 400; }
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  renderer.render(scene, camera);
+}
+function clearScene(){
+  if (!scene) return;
+  while (scene.children.length > 0){
+    const o = scene.children[0];
+    scene.remove(o);
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) { if (Array.isArray(o.material)) o.material.forEach(m=>m.dispose()); else o.material.dispose(); }
+  }
+}
+function addLights(){
+  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+  const d1 = new THREE.DirectionalLight(0xffffff, 0.85); d1.position.set(10,20,15); scene.add(d1);
+  const d2 = new THREE.DirectionalLight(0x88aaff, 0.35); d2.position.set(-10,5,-10); scene.add(d2);
+}
+function topWidth(){ return P.bottomWidth + 2 * P.slope * P.depth; }
+function makeTrapezoidSides(bw, tw, depth, length, mat){
+  const g = new THREE.Group();
+  function side(sign){
+    const b = bw/2, t = tw/2;
+    const verts = [sign*b,0,-length/2, sign*b,0,length/2, sign*t,depth,-length/2, sign*t,depth,length/2];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setIndex([0,1,2,1,3,2]);
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, mat);
+  }
+  g.add(side(1)); g.add(side(-1));
+  return g;
+}
+function makeGroundPlane(bw, tw, depth, length, mat){
+  const g = new THREE.Group();
+  function ground(sign){
+    const t = tw/2, far = t + Math.max(4, length*0.3);
+    const verts = [sign*t,depth,-length/2, sign*t,depth,length/2, sign*far,depth,-length/2, sign*far,depth,length/2];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setIndex([0,1,2,1,3,2]);
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, mat);
+  }
+  g.add(ground(1)); g.add(ground(-1));
+  return g;
+}
+function rebuildScene(resetCamera){
+  if (!threeInit) initThree();
+  if (!threeInit) return;
+  clearScene();
+  addLights();
+  if (sceneMode === 'check' && lastCheck) buildCheckModel();
+  else buildTrenchModel();
+  if (resetCamera) setCameraView(viewMode);
+  resizeRenderer();
+}
+function buildTrenchModel(){
+  const {depth, bottomWidth:bw, length:L} = P;
+  const tw = topWidth();
+  const baseH = P.baseSand + P.baseGravel;
+  scene.add(makeTrapezoidSides(bw, tw, depth, L, new THREE.MeshStandardMaterial({ color:0x8B7355, transparent:true, opacity:0.35, side:THREE.DoubleSide, roughness:0.9 })));
+  scene.add(makeGroundPlane(bw, tw, depth, L, new THREE.MeshStandardMaterial({ color:0x4a7c59, transparent:true, opacity:0.28, side:THREE.DoubleSide, roughness:1 })));
+  if (baseH > 0){
+    const base = new THREE.Mesh(new THREE.BoxGeometry(bw, baseH, L), new THREE.MeshStandardMaterial({ color:0xC8B88A, roughness:0.85 }));
+    base.position.set(0, baseH/2, 0); scene.add(base);
+  }
+  if (P.pipeDiameter > 0){
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(P.pipeDiameter/2, P.pipeDiameter/2, L, 32), new THREE.MeshStandardMaterial({ color:0x9aa0a6, roughness:0.5, metalness:0.35 }));
+    pipe.rotation.x = Math.PI/2;
+    pipe.position.set(0, baseH + P.pipeDiameter/2, 0);
+    scene.add(pipe);
+  }
+  if (P.pipeSand > 0){
+    const ps = new THREE.Mesh(new THREE.BoxGeometry(bw, P.pipeSand, L), new THREE.MeshStandardMaterial({ color:0xD4C9A8, roughness:0.9 }));
+    ps.position.set(0, baseH + P.pipeDiameter + P.pipeSand/2, 0);
+    scene.add(ps);
+  }
+  const grid = new THREE.GridHelper(Math.max(tw, L)*2, 30, 0x555555, 0x2a2a2a);
+  grid.position.y = -depth/2;
+  scene.add(grid);
+}
+function buildCheckModel(){
+  const r = lastCheck, proj = projectData.trench;
+  const depth = Math.max(r.depthFact||0, proj.depth_design);
+  const topW = Math.max(r.topWidthFact||0, proj.top_width_design);
+  const L = proj.length_design || 10;
+  scene.add(makeTrapezoidSides(proj.bottom_width_design, proj.top_width_design, proj.depth_design, L, new THREE.MeshStandardMaterial({ color:0x3498db, transparent:true, opacity:0.22, side:THREE.DoubleSide })));
+  const factColor = r.verdict === 'БРАК' ? 0xc0392b : (r.verdict === 'ПРЕДУПРЕЖДЕНИЕ' ? 0xf39c12 : 0x27ae60);
+  if (r.bottomWidthFact > 0 && r.topWidthFact > 0){
+    scene.add(makeTrapezoidSides(r.bottomWidthFact, r.topWidthFact, r.depthFact, L, new THREE.MeshStandardMaterial({ color:factColor, transparent:true, opacity:0.4, side:THREE.DoubleSide })));
+  }
+  const pp = new THREE.Mesh(new THREE.CylinderGeometry(proj.pipe_diameter_design/2, proj.pipe_diameter_design/2, L, 32), new THREE.MeshStandardMaterial({ color:0x3498db, transparent:true, opacity:0.4 }));
+  pp.rotation.x = Math.PI/2; scene.add(pp);
+  if (r.pipeDFact && r.pipeAxisZFact != null){
+    const fp = new THREE.Mesh(new THREE.CylinderGeometry(r.pipeDFact/2, r.pipeDFact/2, L, 32), new THREE.MeshStandardMaterial({ color:0x9aa0a6, roughness:0.5, metalness:0.25 }));
+    fp.rotation.x = Math.PI/2; scene.add(fp);
+  }
+  const grid = new THREE.GridHelper(Math.max(topW, L)*2, 30, 0x555555, 0x2a2a2a);
+  grid.position.y = -depth/2; scene.add(grid);
+}
+function setCameraView(mode){
+  if (!camera) return;
+  const {depth, length:L} = P;
+  const tw = topWidth();
+  const maxDim = Math.max(tw, depth, L);
+  let pos, target;
+  if (mode === 'top'){ pos=[0, maxDim*1.6, 0.001]; target=[0,0,0]; }
+  else if (mode === 'side'){ pos=[0, depth*0.6, maxDim*1.6]; target=[0, depth/2, 0]; }
+  else if (mode === 'front'){ pos=[maxDim*1.6, depth*0.6, 0]; target=[0, depth/2, 0]; }
+  else { pos=[maxDim*0.9, maxDim*0.85, maxDim*1.1]; target=[0, depth/2, 0]; }
+  camera.position.set(...pos);
+  if (controls){ controls.target.set(...target); controls.update(); }
+  else camera.lookAt(...target);
+}
+function scheduleRebuild(){
+  if (rebuildTimer) clearTimeout(rebuildTimer);
+  rebuildTimer = setTimeout(()=>{ rebuildTimer = null; rebuildScene(false); }, 80);
+}
+
+/* ==================== VOLUMES ==================== */
+function calcVolumes(){
+  const b = P.bottomWidth, t = topWidth(), h = P.depth, L = P.length;
+  const excavation = ((b + t) / 2) * h * L;
+  const sandBase = b * P.baseSand * L;
+  const gravelBase = b * P.baseGravel * L;
+  const pipe = Math.PI * Math.pow(P.pipeDiameter/2, 2) * L;
+  const pipeSand = b * P.pipeSand * L;
+  let backfill = excavation - sandBase - gravelBase - pipe - pipeSand;
+  if (backfill < 0) backfill = 0;
+  return { excavation, sandBase, gravelBase, pipe, pipeSand, backfill };
+}
+
+/* ==================== DXF PARSER ==================== */
+function parseDXFRaw(text){
+  const lines = text.split(/\r?\n/);
+  const entities = [];
+  let cur = null, inEntities = false, i = 0;
+  while (i < lines.length - 1){
+    const codeStr = lines[i].trim();
+    const valueStr = lines[i+1];
+    i += 2;
+    if (!codeStr) continue;
+    const code = parseInt(codeStr, 10);
+    if (isNaN(code)) continue;
+    if (code === 0){
+      const v = valueStr.trim();
+      if (v === 'SECTION'){
+        if (i < lines.length && lines[i].trim() === '2'){
+          inEntities = (lines[i+1].trim() === 'ENTITIES');
+          i += 2;
+        }
+        continue;
+      }
+      if (v === 'ENDSEC'){
+        if (cur && inEntities) entities.push(cur);
+        cur = null; inEntities = false;
+        continue;
+      }
+      if (v === 'EOF') break;
+      if (inEntities){
+        if (cur) entities.push(cur);
+        cur = { type: v, codes: {}, pairs: [] };
+      } else cur = null;
+    } else if (cur){
+      if (!cur.codes[code]) cur.codes[code] = [];
+      cur.codes[code].push(valueStr);
+      cur.pairs.push([code, valueStr]);
+    }
+  }
+  if (cur && inEntities) entities.push(cur);
+  return entities;
+}
+
+function extractDXFGeometry(entities){
+  const out = { points:[], labels:[], lines:[], polylines:[], arcs:[], circles:[], blocks:[] };
+  for (const ent of entities){
+    const c = ent.codes;
+    const first = (code)=>(c[code] && c[code][0] !== undefined) ? c[code][0] : undefined;
+    const num = (code)=>{
+      const v = first(code);
+      if (v === undefined) return NaN;
+      const n = parseFloat(String(v).trim());
+      return isFinite(n) && Math.abs(n) < 1e12 ? n : NaN;
+    };
+    const layer = String(first(8) || '0').trim() || '0';
+
+    if (ent.type === 'POINT'){
+      const x = num(10), y = num(20), z = num(30);
+      if (isFinite(x) && isFinite(y)) out.points.push({ x, y, z: isFinite(z)?z:0, layer });
+    } else if (ent.type === 'TEXT' || ent.type === 'MTEXT'){
+      const tx = num(10), ty = num(20), tz = num(30), th = num(40);
+      let txt = first(1) || '';
+      txt = String(txt).replace(/\\P/gi,' ').replace(/\\[A-Za-z][^;]*;/g,'').replace(/[{}]/g,'').trim();
+      if (isFinite(tx) && isFinite(ty) && txt.length && txt.length < 2000){
+        out.labels.push({ text:txt, x:tx, y:ty, z: isFinite(tz)?tz:0, height: isFinite(th)&&th>0?th:1, layer });
+      }
+    } else if (ent.type === 'LINE'){
+      const x1=num(10), y1=num(20), z1=num(30), x2=num(11), y2=num(21), z2=num(31);
+      if ([x1,y1,x2,y2].every(isFinite)) out.lines.push({ x1, y1, z1: isFinite(z1)?z1:0, x2, y2, z2: isFinite(z2)?z2:0, layer });
+    } else if (ent.type === 'ARC'){
+      const cx=num(10), cy=num(20), cz=num(30), r=num(40), s=num(50), e=num(51);
+      if (isFinite(cx)&&isFinite(cy)&&isFinite(r)&&r>0&&isFinite(s)&&isFinite(e)) out.arcs.push({ cx, cy, cz: isFinite(cz)?cz:0, r, s, e, layer });
+    } else if (ent.type === 'CIRCLE'){
+      const cx=num(10), cy=num(20), cz=num(30), r=num(40);
+      if (isFinite(cx)&&isFinite(cy)&&isFinite(r)&&r>0) out.circles.push({ cx, cy, cz: isFinite(cz)?cz:0, r, layer });
+    } else if (ent.type === 'LWPOLYLINE'){
+      const pairs = ent.pairs || [];
+      const vlist = [], blist = [];
+      let px = null, py = null, pb = 0;
+      for (const [pcode, pval] of pairs){
+        if (pcode === 10){
+          if (px !== null && py !== null){ vlist.push([px, py]); blist.push(pb); }
+          px = parseFloat(String(pval).trim()); py = null; pb = 0;
+        } else if (pcode === 20 && px !== null && py === null){
+          py = parseFloat(String(pval).trim());
+        } else if (pcode === 42 && px !== null && py !== null){
+          pb = parseFloat(String(pval).trim()) || 0;
+        }
+      }
+      if (px !== null && py !== null){ vlist.push([px, py]); blist.push(pb); }
+      const vv = [], bb = [];
+      for (let vi = 0; vi < vlist.length; vi++){
+        if (isFinite(vlist[vi][0]) && isFinite(vlist[vi][1])){ vv.push(vlist[vi]); bb.push(blist[vi]||0); }
+      }
+      const flag = parseInt(String(first(70)||'0'), 10) || 0;
+      if (vv.length >= 2) out.polylines.push({ verts:vv, bulges:bb, closed:(flag & 1) === 1, layer });
+    } else if (ent.type === 'INSERT'){
+      const ix=num(10), iy=num(20), iz=num(30), bn=first(2);
+      if (isFinite(ix)&&isFinite(iy)&&bn) out.blocks.push({ name:String(bn), x:ix, y:iy, z: isFinite(iz)?iz:0, layer });
+    }
+  }
+  return out;
+}
+
+function dxfEntityCount(g){
+  return g.points.length + g.lines.length + g.polylines.length + g.arcs.length + g.circles.length + g.labels.length + g.blocks.length;
+}
+
+/* ==================== PLAN RENDERER ==================== */
+let planCanvas = null, planCtx = null;
+const planView = { scale: 1, tx: 0, ty: 0 };
+let planDrag = null;
+let planTouch = { mode: null, startX: 0, startY: 0, startTx: 0, startTy: 0, startDist: 0, startScale: 1, pinchMx: 0, pinchMy: 0 };
+
+function initPlanCanvas(){
+  if (planCanvas) return;
+  planCanvas = document.getElementById('plan-view');
+  planCtx = planCanvas.getContext('2d');
+  planCanvas.addEventListener('mousedown', (e)=>{ planDrag = { x:e.clientX, y:e.clientY, tx:planView.tx, ty:planView.ty }; });
+  planCanvas.addEventListener('mousemove', (e)=>{
+    if (!planDrag) return;
+    planView.tx = planDrag.tx + (e.clientX - planDrag.x);
+    planView.ty = planDrag.ty + (e.clientY - planDrag.y);
+    renderPlan(false);
+  });
+  planCanvas.addEventListener('mouseup', ()=> planDrag = null);
+  planCanvas.addEventListener('mouseleave', ()=> planDrag = null);
+  planCanvas.addEventListener('wheel', (e)=>{
+    e.preventDefault();
+    const rect = planCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const factor = e.deltaY < 0 ? 1.15 : 1/1.15;
+    planView.tx = mx - (mx - planView.tx) * factor;
+    planView.ty = my - (my - planView.ty) * factor;
+    planView.scale *= factor;
+    renderPlan(false);
+  }, { passive:false });
+
+  // touch
+  planCanvas.addEventListener('touchstart', (e)=>{
+    e.preventDefault();
+    if (e.touches.length === 1){
+      planTouch.mode = 'pan';
+      planTouch.startX = e.touches[0].clientX;
+      planTouch.startY = e.touches[0].clientY;
+      planTouch.startTx = planView.tx;
+      planTouch.startTy = planView.ty;
+    } else if (e.touches.length === 2){
+      planTouch.mode = 'pinch';
+      const d = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+      planTouch.startDist = d;
+      planTouch.startScale = planView.scale;
+      const rect = planCanvas.getBoundingClientRect();
+      planTouch.pinchMx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+      planTouch.pinchMy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+      planTouch.startTx = planView.tx;
+      planTouch.startTy = planView.ty;
+    }
+  }, { passive:false });
+  planCanvas.addEventListener('touchmove', (e)=>{
+    e.preventDefault();
+    if (planTouch.mode === 'pan' && e.touches.length === 1){
+      planView.tx = planTouch.startTx + (e.touches[0].clientX - planTouch.startX);
+      planView.ty = planTouch.startTy + (e.touches[0].clientY - planTouch.startY);
+      renderPlan(false);
+    } else if (planTouch.mode === 'pinch' && e.touches.length === 2){
+      const d = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+      const factor = d / planTouch.startDist;
+      const newScale = planTouch.startScale * factor;
+      const ratio = newScale / planTouch.startScale;
+      planView.tx = planTouch.pinchMx - (planTouch.pinchMx - planTouch.startTx) * ratio;
+      planView.ty = planTouch.pinchMy - (planTouch.pinchMy - planTouch.startTy) * ratio;
+      planView.scale = newScale;
+      renderPlan(false);
+    }
+  }, { passive:false });
+  planCanvas.addEventListener('touchend', (e)=>{
+    if (e.touches.length === 0) planTouch.mode = null;
+  });
+  planCanvas.addEventListener('touchcancel', ()=>{ planTouch.mode = null; });
+}
+
+function resizePlanCanvas(){
+  if (!planCanvas) return;
+  const w = planCanvas.clientWidth, h = planCanvas.clientHeight;
+  if (w <= 0 || h <= 0) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (planCanvas.width !== Math.round(w*dpr) || planCanvas.height !== Math.round(h*dpr)){
+    planCanvas.width = Math.round(w*dpr);
+    planCanvas.height = Math.round(h*dpr);
+  }
+  planCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function renderPlan(doFit){
+  if (!planCanvas || !planCtx) return;
+  resizePlanCanvas();
+  const w = planCanvas.clientWidth, h = planCanvas.clientHeight;
+  if (w <= 0 || h <= 0) return;
+  const cs = getComputedStyle(document.documentElement);
+  const bg = cs.getPropertyValue('--viewer-bg').trim() || '#161a1e';
+  const txtCol = cs.getPropertyValue('--text-muted').trim() || '#888';
+  planCtx.fillStyle = bg;
+  planCtx.fillRect(0, 0, w, h);
+
+  // collect items
+  const items = [];
+  dxfLayers.forEach(layer=>{
+    if (!layer.visible) return;
+    const g = layer.geometry;
+    g.lines.forEach(l=>items.push({ t:'line', x1:l.x1, y1:l.y1, x2:l.x2, y2:l.y2, c:layer.color }));
+    g.polylines.forEach(pl=>items.push({ t:'poly', verts:pl.verts, closed:pl.closed, c:layer.color }));
+    g.arcs.forEach(a=>items.push({ t:'arc', a, c:layer.color }));
+    g.circles.forEach(c=>items.push({ t:'circle', c, c:layer.color }));
+    g.points.forEach(p=>items.push({ t:'point', x:p.x, y:p.y, c:layer.color }));
+    g.labels.forEach(lb=>items.push({ t:'text', x:lb.x, y:lb.y, text:lb.text, c:layer.color }));
+  });
+  if (surveyData) surveyData.forEach(p=>items.push({ t:'survey', x:p.x, y:p.y, c:'#f39c12' }));
+
+  if (!items.length){
+    planCtx.fillStyle = txtCol;
+    planCtx.font = '13px sans-serif';
+    planCtx.textAlign = 'center';
+    planCtx.fillText('Нет данных. Загрузите DXF или TXT.', w/2, h/2);
+    return;
+  }
+
+  // bounds
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const upd = (x, y)=>{ if (isFinite(x) && isFinite(y)){ minX=Math.min(minX,x); maxX=Math.max(maxX,x); minY=Math.min(minY,y); maxY=Math.max(maxY,y); } };
+  items.forEach(it=>{
+    if (it.t === 'line'){ upd(it.x1,it.y1); upd(it.x2,it.y2); }
+    else if (it.t === 'poly') it.verts.forEach(v=>upd(v[0], v[1]));
+    else if (it.t === 'point' || it.t === 'survey' || it.t === 'text') upd(it.x, it.y);
+    else if (it.t === 'arc'){ upd(it.a.cx - it.a.r, it.a.cy - it.a.r); upd(it.a.cx + it.a.r, it.a.cy + it.a.r); }
+    else if (it.t === 'circle'){ upd(it.c.cx - it.c.r, it.c.cy - it.c.r); upd(it.c.cx + it.c.r, it.c.cy + it.c.r); }
+  });
+  if (!isFinite(minX)) return;
+  const dx = Math.max(maxX - minX, 0.001);
+  const dy = Math.max(maxY - minY, 0.001);
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+
+  if (doFit){
+    const pad = 30;
+    planView.scale = Math.min((w - 2*pad)/dx, (h - 2*pad)/dy);
+    planView.tx = w/2 - cx * planView.scale;
+    planView.ty = h/2 + cy * planView.scale;
+  }
+
+  const toS = (x, y)=>({ px: planView.tx + x * planView.scale, py: planView.ty - y * planView.scale });
+
+  // draw
+  planCtx.lineWidth = 1;
+  planCtx.lineCap = 'round';
+  items.forEach(it=>{
+    planCtx.strokeStyle = it.c;
+    planCtx.fillStyle = it.c;
+    if (it.t === 'line'){
+      const a = toS(it.x1, it.y1), b = toS(it.x2, it.y2);
+      planCtx.beginPath(); planCtx.moveTo(a.px, a.py); planCtx.lineTo(b.px, b.py); planCtx.stroke();
+    } else if (it.t === 'poly'){
+      planCtx.beginPath();
+      it.verts.forEach((v, i)=>{
+        const s = toS(v[0], v[1]);
+        if (i === 0) planCtx.moveTo(s.px, s.py); else planCtx.lineTo(s.px, s.py);
+      });
+      if (it.closed) planCtx.closePath();
+      planCtx.stroke();
+    } else if (it.t === 'arc'){
+      const c = toS(it.a.cx, it.a.cy);
+      const r = it.a.r * planView.scale;
+      if (r < 0.5) return;
+      const sRad = it.a.s * Math.PI/180, eRad = it.a.e * Math.PI/180;
+      planCtx.beginPath();
+      planCtx.arc(c.px, c.py, r, -sRad, -eRad, true);
+      planCtx.stroke();
+    } else if (it.t === 'circle'){
+      const c = toS(it.c.cx, it.c.cy);
+      const r = it.c.r * planView.scale;
+      if (r < 0.5) return;
+      planCtx.beginPath(); planCtx.arc(c.px, c.py, r, 0, Math.PI*2); planCtx.stroke();
+    } else if (it.t === 'point'){
+      const s = toS(it.x, it.y);
+      planCtx.beginPath(); planCtx.arc(s.px, s.py, 3, 0, Math.PI*2); planCtx.fill();
+    } else if (it.t === 'survey'){
+      const s = toS(it.x, it.y);
+      planCtx.beginPath(); planCtx.arc(s.px, s.py, 5, 0, Math.PI*2); planCtx.fill();
+      planCtx.strokeStyle = '#fff'; planCtx.lineWidth = 1.5; planCtx.stroke();
+      planCtx.lineWidth = 1;
+    } else if (it.t === 'text' && planView.scale > 0.2){
+      const s = toS(it.x, it.y);
+      planCtx.font = '11px sans-serif';
+      planCtx.textAlign = 'left';
+      planCtx.textBaseline = 'bottom';
+      planCtx.fillStyle = it.c;
+      planCtx.fillText(it.text, s.px + 3, s.py - 3);
+    }
+  });
+}
+
+/* ==================== SURVEY PARSER (TXT) ==================== */
+function parseSurveyTxt(text){
+  const pts = [];
+  text.split(/\r?\n/).forEach(line=>{
+    line = line.trim();
+    if (!line) return;
+    const parts = line.split(/[,;\t]/).map(s=>s.trim());
+    if (parts.length < 4) return;
+    const x = parseFloat(parts[1].replace(',', '.'));
+    const y = parseFloat(parts[2].replace(',', '.'));
+    const z = parseFloat(parts[3].replace(',', '.'));
+    if (isFinite(x) && isFinite(y) && isFinite(z)) pts.push({ name:parts[0], x, y, z, code:(parts[4]||'').trim() });
+  });
+  return pts;
+}
+
+function avg(a){ return a.length ? a.reduce((s,x)=>s+x,0)/a.length : 0; }
+function avgXY(a){ return { x:avg(a.map(p=>p.x)), y:avg(a.map(p=>p.y)) }; }
+function findPoints(pts, names){ const out=[]; (names||[]).forEach(n=>{ const f=pts.find(p=>p.name===n); if (f) out.push(f); }); return out; }
+function dist2D(a,b){ return Math.hypot(b.x-a.x, b.y-a.y); }
+
+function runCheck(){
+  if (!surveyData || !surveyData.length){
+    showModal('Проверка', '<div class="msg msg-warn">Сначала загрузите TXT или DXF-точки.</div>');
+    return;
+  }
+  const sp = projectData.survey_points, proj = projectData.trench;
+  const topL = findPoints(surveyData, sp.top_left), topR = findPoints(surveyData, sp.top_right);
+  const botL = findPoints(surveyData, sp.bottom_left), botR = findPoints(surveyData, sp.bottom_right);
+  const pipeTop = findPoints(surveyData, sp.pipe_top), pipeBot = findPoints(surveyData, sp.pipe_bottom);
+  const allTop = topL.concat(topR), allBot = botL.concat(botR);
+  if (!allTop.length || !allBot.length){
+    showModal('Проверка', '<div class="msg msg-err">Не найдены точки верха/низа. Проверьте имена в «Проект».</div>');
+    return;
+  }
+  const zTop = avg(allTop.map(p=>p.z));
+  const zBot = avg(allBot.map(p=>p.z));
+  const depthFact = zTop - zBot;
+  const topLc = topL.length ? avgXY(topL) : null, topRc = topR.length ? avgXY(topR) : null;
+  const botLc = botL.length ? avgXY(botL) : null, botRc = botR.length ? avgXY(botR) : null;
+  const bottomWidthFact = (botLc && botRc) ? dist2D(botLc, botRc) : 0;
+  const topWidthFact = (topLc && topRc) ? dist2D(topLc, topRc) : 0;
+  const slopeFact = depthFact > 1e-6 ? (topWidthFact - bottomWidthFact)/2/depthFact : 0;
+  const pipeTopZ = pipeTop.length ? avg(pipeTop.map(p=>p.z)) : null;
+  const pipeBotZ = pipeBot.length ? avg(pipeBot.map(p=>p.z)) : null;
+  const pipeDFact = (pipeTopZ != null && pipeBotZ != null) ? (pipeTopZ - pipeBotZ) : null;
+  const pipeAxisZFact = (pipeTopZ != null && pipeBotZ != null) ? (pipeTopZ + pipeBotZ)/2 : null;
+
+  const tol = projectData.tolerances;
+  const devDepth = depthFact - proj.depth_design;
+  const devBottomWidth = bottomWidthFact - proj.bottom_width_design;
+  const devTopWidth = topWidthFact - proj.top_width_design;
+  const devSlope = slopeFact - proj.slope_design;
+  const devPipeZ = pipeAxisZFact != null ? (pipeAxisZFact - proj.pipe_axis_z_design) : null;
+  const devPipeD = pipeDFact != null ? (pipeDFact - proj.pipe_diameter_design) : null;
+
+  let bad = false, warn = false;
+  if (Math.abs(devDepth*1000) > tol.depth_mm) bad = true; else if (Math.abs(devDepth*1000) > tol.depth_mm*0.7) warn = true;
+  if (Math.abs(devBottomWidth*1000) > tol.width_mm) bad = true; else if (Math.abs(devBottomWidth*1000) > tol.width_mm*0.7) warn = true;
+  if (devPipeZ != null){
+    if (Math.abs(devPipeZ*1000) > tol.pipe_z_mm) bad = true;
+    else if (Math.abs(devPipeZ*1000) > tol.pipe_z_mm*0.7) warn = true;
+  }
+  const verdict = bad ? 'БРАК' : (warn ? 'ПРЕДУПРЕЖДЕНИЕ' : 'В ДОПУСКЕ');
+
+  const rows = [];
+  allTop.forEach(p=>rows.push({ name:p.name, element:'Верх', x:p.x, y:p.y, z:p.z, dz_mm:(p.z-zTop)*1000 }));
+  allBot.forEach(p=>rows.push({ name:p.name, element:'Низ', x:p.x, y:p.y, z:p.z, dz_mm:(p.z-zBot)*1000 }));
+  pipeTop.forEach(p=>rows.push({ name:p.name, element:'Труба верх', x:p.x, y:p.y, z:p.z, dz_mm:(p.z-pipeTopZ)*1000 }));
+  pipeBot.forEach(p=>rows.push({ name:p.name, element:'Труба низ', x:p.x, y:p.y, z:p.z, dz_mm:(p.z-pipeBotZ)*1000 }));
+
+  lastCheck = { date:new Date(), verdict, depthFact, zTop, zBot, bottomWidthFact, topWidthFact, slopeFact, pipeAxisZFact, pipeDFact, pipeTopZ, pipeBotZ, devDepth, devBottomWidth, devTopWidth, devSlope, devPipeZ, devPipeD, tol, proj, rows };
+
+  document.querySelector('#scene-mode button[data-scene="check"]').disabled = false;
+  sceneMode = 'check';
+  document.querySelectorAll('#scene-mode button').forEach(b=>b.classList.toggle('on', b.dataset.scene === 'check'));
+  document.querySelectorAll('.stage-canvas #plan-view').forEach(el=>el.classList.remove('on'));
+  document.getElementById('trench-view').style.visibility = '';
+  document.getElementById('stage-badge').textContent = 'Проверка · ' + verdict;
+  document.getElementById('stage-hint').textContent = 'Проект — синий · факт — цвет по вердикту';
+
+  rightTab = 'check';
+  document.querySelectorAll('[data-rtab]').forEach(t=>t.classList.toggle('on', t.dataset.rtab === 'check'));
+  renderRight();
+  rebuildScene(false);
+}
+
+/* ==================== EXPORT ==================== */
+function exportExcel(){
+  const v = calcVolumes();
+  const lines = [];
+  lines.push('Расчёт траншеи');
+  lines.push('Параметр;Значение;Ед.');
+  lines.push('Глубина;' + P.depth.toFixed(2) + ';м');
+  lines.push('Ширина дна;' + P.bottomWidth.toFixed(2) + ';м');
+  lines.push('Ширина верха;' + topWidth().toFixed(2) + ';м');
+  lines.push('Уклон откосов;' + P.slope.toFixed(2) + ';м/м');
+  lines.push('Длина;' + P.length.toFixed(2) + ';м');
+  lines.push('Диаметр трубы;' + P.pipeDiameter.toFixed(2) + ';м');
+  lines.push('');
+  lines.push('Объём;Значение;Ед.');
+  lines.push('Выемка грунта;' + v.excavation.toFixed(3) + ';м³');
+  lines.push('Песчаная подушка;' + v.sandBase.toFixed(3) + ';м³');
+  lines.push('Щебёночная подушка;' + v.gravelBase.toFixed(3) + ';м³');
+  lines.push('Труба (пустота);' + v.pipe.toFixed(3) + ';м³');
+  lines.push('Засыпка над трубой;' + v.pipeSand.toFixed(3) + ';м³');
+  lines.push('Обратная засыпка;' + v.backfill.toFixed(3) + ';м³');
+  if (lastCheck){
+    lines.push('');
+    lines.push('Проверка съёмки;Вердикт: ' + lastCheck.verdict);
+    lines.push('Параметр;Факт;Проект;Отклонение, мм');
+    lines.push('Глубина, м;' + lastCheck.depthFact.toFixed(3) + ';' + lastCheck.proj.depth_design.toFixed(3) + ';' + (lastCheck.devDepth*1000).toFixed(0));
+    lines.push('Ширина дна, м;' + lastCheck.bottomWidthFact.toFixed(3) + ';' + lastCheck.proj.bottom_width_design.toFixed(3) + ';' + (lastCheck.devBottomWidth*1000).toFixed(0));
+  }
+  const csv = '\uFEFF' + lines.join('\r\n');
+  const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'Траншея_' + new Date().toISOString().slice(0,10) + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportPdf(){
+  const v = calcVolumes();
+  let html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Расчёт траншеи</title><style>';
+  html += 'body{font-family:Arial,sans-serif;margin:20px;color:#222;font-size:12px}h1{font-size:18px;margin:0 0 6px}h2{font-size:14px;margin:16px 0 6px;border-left:4px solid #1f5f99;padding-left:8px}';
+  html += 'table{border-collapse:collapse;width:100%;margin-top:6px}th,td{border:1px solid #bbb;padding:4px 6px}.mono{font-family:"Courier New",monospace}th{background:#333;color:#fff;font-size:11px}';
+  html += '@media print{body{margin:8mm}.no-print{display:none}}</style></head><body>';
+  html += '<h1>Расчёт траншеи</h1><div style="color:#666;font-size:11px">' + new Date().toLocaleString('ru-RU') + '</div>';
+  html += '<h2>Параметры</h2><table><tbody>';
+  html += `<tr><td>Глубина</td><td class="mono">${P.depth.toFixed(2)} м</td></tr>`;
+  html += `<tr><td>Ширина дна</td><td class="mono">${P.bottomWidth.toFixed(2)} м</td></tr>`;
+  html += `<tr><td>Ширина верха</td><td class="mono">${topWidth().toFixed(2)} м</td></tr>`;
+  html += `<tr><td>Длина</td><td class="mono">${P.length.toFixed(2)} м</td></tr>`;
+  html += '<tr><td>Диаметр трубы</td><td class="mono">' + P.pipeDiameter.toFixed(2) + ' м</td></tr></tbody></table>';
+  html += '<h2>Объёмы</h2><table><tbody>';
+  html += `<tr><td>Выемка</td><td class="mono">${v.excavation.toFixed(3)} м³</td></tr>`;
+  html += `<tr><td>Песок</td><td class="mono">${v.sandBase.toFixed(3)} м³</td></tr>`;
+  html += `<tr><td>Щебень</td><td class="mono">${v.gravelBase.toFixed(3)} м³</td></tr>`;
+  html += `<tr><td>Труба</td><td class="mono">${v.pipe.toFixed(3)} м³</td></tr>`;
+  html += `<tr><td>Засыпка</td><td class="mono">${v.pipeSand.toFixed(3)} м³</td></tr>`;
+  html += `<tr><td><b>Обратная засыпка</b></td><td class="mono"><b>${v.backfill.toFixed(3)} м³</b></td></tr>`;
+  html += '</tbody></table>';
+  html += '<div class="no-print" style="margin-top:16px;text-align:center"><button onclick="window.print()" style="padding:10px 20px;background:#1f5f99;color:#fff;border:none;border-radius:8px;cursor:pointer">Печать / PDF</button></div></body></html>';
+  const win = window.open('', '_blank');
+  if (!win) return;
+  win.document.write(html); win.document.close();
+}
+
+/* ==================== MODAL ==================== */
+const veil = document.getElementById('veil');
+const modalTitle = document.getElementById('modal-title');
+const modalBody = document.getElementById('modal-body');
+const modalF = document.getElementById('modal-f');
+function showModal(title, body, footer){
+  modalTitle.textContent = title;
+  modalBody.innerHTML = body;
+  modalF.innerHTML = (footer||'') + '<button class="btn" data-close>Закрыть</button>';
+  veil.classList.add('on');
+}
+function closeModal(){ veil.classList.remove('on'); }
+veil.addEventListener('click', e=>{ if (e.target === veil || e.target.closest('[data-close]')) closeModal(); });
+document.addEventListener('keydown', e=>{ if (e.key === 'Escape') closeModal(); });
+
+function openProjectModal(){
+  const t = projectData.trench, tol = projectData.tolerances, sp = projectData.survey_points;
+  const tF = [['depth_design','Глубина (м)',0.1],['bottom_width_design','Ширина дна (м)',0.1],['top_width_design','Ширина верха (м)',0.1],['slope_design','Уклон (м/м)',0.01],['length_design','Длина (м)',0.1],['pipe_diameter_design','Диаметр трубы (м)',0.01],['pipe_axis_z_design','Z оси трубы (м)',0.01]];
+  const tolF = [['depth_mm','Допуск глубина (мм)'],['width_mm','Допуск ширина (мм)'],['pipe_z_mm','Допуск Z трубы (мм)']];
+  const spF = [['top_left','Верх слева'],['top_right','Верх справа'],['bottom_left','Низ слева'],['bottom_right','Низ справа'],['pipe_top','Труба верх'],['pipe_bottom','Труба низ']];
+  let html = '<div class="grid2"><div><h3 class="section-title">Траншея (проект)</h3>';
+  tF.forEach(f=>{ html += `<div style="margin-bottom:8px"><label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:3px">${f[1]}</label><input class="inp num" type="number" step="${f[2]}" data-trench="${f[0]}" value="${t[f[0]]||0}"></div>`; });
+  html += '</div><div><h3 class="section-title">Допуски</h3>';
+  tolF.forEach(f=>{ html += `<div style="margin-bottom:8px"><label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:3px">${f[1]}</label><input class="inp num" type="number" step="1" data-tol="${f[0]}" value="${tol[f[0]]||0}"></div>`; });
+  html += '<h3 class="section-title" style="margin-top:14px">Точки съёмки</h3>';
+  spF.forEach(f=>{
+    const val = (sp[f[0]] || []).join(', ');
+    html += `<div style="margin-bottom:8px"><label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:3px">${f[1]}</label><input class="inp" type="text" data-sp="${f[0]}" value="${val.replace(/"/g,'&quot;')}" placeholder="PR_1, PR_2"></div>`;
+  });
+  html += '</div></div>';
+  html += '<div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-action="reset-proj">Сбросить</button><button class="btn btn-primary" data-action="apply-proj">Применить</button></div>';
+  showModal('Настройка проекта', html);
+  modalBody.querySelectorAll('[data-action]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      if (btn.dataset.action === 'reset-proj'){ projectData = JSON.parse(JSON.stringify(DEFAULT_PROJECT)); openProjectModal(); return; }
+      if (btn.dataset.action === 'apply-proj'){
+        const n = JSON.parse(JSON.stringify(projectData));
+        modalBody.querySelectorAll('[data-trench]').forEach(i=>{ const v = parseFloat(i.value); if (isFinite(v)) n.trench[i.getAttribute('data-trench')] = v; });
+        modalBody.querySelectorAll('[data-tol]').forEach(i=>{ const v = parseFloat(i.value); if (isFinite(v)) n.tolerances[i.getAttribute('data-tol')] = v; });
+        modalBody.querySelectorAll('[data-sp]').forEach(i=>{ n.survey_points[i.getAttribute('data-sp')] = i.value.split(/[,;]/).map(s=>s.trim()).filter(Boolean); });
+        projectData = n;
+        P.depth = n.trench.depth_design;
+        P.bottomWidth = n.trench.bottom_width_design;
+        P.slope = n.trench.slope_design;
+        P.length = n.trench.length_design;
+        P.pipeDiameter = n.trench.pipe_diameter_design;
+        P.baseSand = n.trench.base_sand_design;
+        P.baseGravel = n.trench.base_gravel_design;
+        P.pipeSand = n.trench.pipe_sand_design;
+        closeModal(); renderLeft(); updateVolumesInPlace(); scheduleRebuild();
+      }
+    });
+  });
+}
+
+/* ==================== DXF ACTIONS ==================== */
+function importDXF(){
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.dxf,.DXF';
+  input.onchange = e=>{
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev=>{
+      try {
+        const entities = parseDXFRaw(ev.target.result);
+        const geom = extractDXFGeometry(entities);
+        const count = dxfEntityCount(geom);
+        if (count === 0){
+          showModal('Импорт DXF', '<div class="msg msg-err">В файле не найдено поддерживаемых объектов (POINT, LINE, LWPOLYLINE, ARC, CIRCLE, TEXT).</div>');
+          return;
+        }
+        const color = DXFPAL[colorIdx++ % DXFPAL.length];
+        dxfLayers.push({ name:f.name, color, visible:true, geometry:geom });
+        // enable plan mode
+        document.querySelector('#scene-mode button[data-scene="plan"]').disabled = false;
+        // if on DXF tab, refresh
+        if (leftTab === 'dxf') renderLeft();
+        // switch to plan
+        setSceneMode('plan');
+        // show summary
+        const s = `точек: ${geom.points.length}, линий: ${geom.lines.length}, полилиний: ${geom.polylines.length}, дуг: ${geom.arcs.length}, окружностей: ${geom.circles.length}, текстов: ${geom.labels.length}`;
+        showModal('Импорт DXF', `<div class="msg msg-ok"><b>${f.name}</b><br>${s}</div><p class="section-note">Переключитесь на вкладку «DXF» слева для извлечения точек съёмки или габаритов.</p>`);
+      } catch (err){
+        showModal('Импорт DXF', '<div class="msg msg-err">Ошибка: ' + err.message + '</div>');
+      }
+    };
+    reader.readAsText(f);
+  };
+  input.click();
+}
+
+function extractSurveyFromDXF(){
+  const visiblePoints = [];
+  dxfLayers.forEach(layer=>{
+    if (!layer.visible) return;
+    const g = layer.geometry;
+    g.points.forEach(p=>{
+      let name = 'PT' + (visiblePoints.length + 1);
+      let bestD = Infinity, bestLabel = null;
+      g.labels.forEach(lb=>{
+        const d = Math.hypot(lb.x - p.x, lb.y - p.y);
+        if (d < bestD){ bestD = d; bestLabel = lb; }
+      });
+      if (bestLabel && bestD < 5) name = bestLabel.text;
+      visiblePoints.push({ name, x:p.x, y:p.y, z:p.z || 0, code:'' });
+    });
+  });
+  if (!visiblePoints.length){
+    showModal('Точки из DXF', '<div class="msg msg-warn">На видимых слоях нет POINT-объектов.</div>');
+    return;
+  }
+  const zNZ = visiblePoints.filter(p => Math.abs(p.z) > 0.001).length;
+  const zWarning = zNZ === 0
+    ? '<div class="msg msg-warn" style="margin-top:10px">Все точки имеют Z=0. Для проверки по глубине нужны 3D-точки (POINT с code 30).</div>'
+    : `<div class="msg msg-info" style="margin-top:10px">Точек с ненулевым Z: ${zNZ} из ${visiblePoints.length}.</div>`;
+  surveyData = visiblePoints;
+  document.querySelector('#scene-mode button[data-scene="check"]').disabled = false;
+  document.querySelector('#scene-mode button[data-scene="plan"]').disabled = false;
+  leftTab = 'survey';
+  document.querySelectorAll('[data-ltab]').forEach(t=>t.classList.toggle('on', t.dataset.ltab === 'survey'));
+  renderLeft();
+  showModal('Точки из DXF', `<div class="msg msg-ok">Извлечено <b>${visiblePoints.length}</b> точек.</div><p class="section-note">Имена — из ближайших TEXT (радиус 5 м). Z — из POINT (code 30).</p>${zWarning}<p class="section-note">Проверьте имена в «Проект» → «Точки съёмки».</p>`);
+}
+
+function extractTrenchFromDXF(){
+  const proposals = [];
+  dxfLayers.forEach(layer=>{
+    if (!layer.visible) return;
+    const g = layer.geometry;
+    // Closed polylines
+    g.polylines.forEach((pl, i)=>{
+      if (!pl.closed || pl.verts.length < 3) return;
+      const xs = pl.verts.map(v=>v[0]), ys = pl.verts.map(v=>v[1]);
+      const w = Math.max(...xs) - Math.min(...xs);
+      const h = Math.max(...ys) - Math.min(...ys);
+      if (w < 0.1 || h < 0.1) return;
+      proposals.push({ source:`${layer.name} · полилиния ${i+1}`, length:Math.max(w,h), bottomWidth:Math.min(w,h) });
+    });
+    // Parallel line pairs
+    const lines = g.lines.filter(l=>Math.hypot(l.x2-l.x1, l.y2-l.y1) > 1);
+    for (let i = 0; i < lines.length; i++){
+      for (let j = i+1; j < lines.length; j++){
+        const l1 = lines[i], l2 = lines[j];
+        const len1 = Math.hypot(l1.x2-l1.x1, l1.y2-l1.y1);
+        const len2 = Math.hypot(l2.x2-l2.x1, l2.y2-l2.y1);
+        if (len1 < 1 || len2 < 1) continue;
+        const dx1 = (l1.x2-l1.x1)/len1, dy1 = (l1.y2-l1.y1)/len1;
+        const dx2 = (l2.x2-l2.x1)/len2, dy2 = (l2.y2-l2.y1)/len2;
+        const dot = Math.abs(dx1*dx2 + dy1*dy2);
+        if (dot < 0.95) continue;
+        // distance from l2 point to l1 line
+        const dist = Math.abs((l2.x1-l1.x1)*dy1 - (l2.y1-l1.y1)*dx1);
+        if (dist < 0.2 || dist > 50) continue;
+        proposals.push({ source:`${layer.name} · линии ${i+1}+${j+1}`, length:Math.min(len1, len2), bottomWidth:dist });
+      }
+    }
+  });
+  if (!proposals.length){
+    showModal('Габариты из DXF', '<div class="msg msg-warn">Не найдено замкнутых полилиний или пар параллельных линий.<br>Нарисуйте контур траншеи в плане (2 линии или замкнутая полилиния) и включите слой.</div>');
+    return;
+  }
+  proposals.sort((a, b)=> b.length - a.length);
+  const top = proposals.slice(0, 5);
+  const listHtml = top.map((p, i)=>`
+    <label style="display:flex;align-items:start;gap:8px;padding:8px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;cursor:pointer">
+      <input type="radio" name="dxf-tr" value="${i}" ${i === 0 ? 'checked' : ''}>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:12px">${p.source}</div>
+        <div style="font-size:11px;color:var(--text-muted)">Длина: ${p.length.toFixed(2)} м · Ширина: ${p.bottomWidth.toFixed(2)} м</div>
+      </div>
+    </label>
+  `).join('');
+  showModal('Габариты из DXF', `
+    <p class="section-note" style="margin-top:0">Выберите контур траншеи:</p>${listHtml}
+    <div class="msg msg-info" style="margin-top:10px;font-size:11px">Текущие: длина = ${P.length.toFixed(2)} м, ширина = ${P.bottomWidth.toFixed(2)} м.</div>
+  `, '<button class="btn" data-close>Отмена</button><button class="btn btn-primary" data-action="apply-dxf-tr">Применить</button>');
+  modalBody.querySelectorAll('[data-action="apply-dxf-tr"]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const sel = modalBody.querySelector('input[name="dxf-tr"]:checked');
+      const idx = sel ? parseInt(sel.value, 10) : 0;
+      const p = top[idx];
+      if (p){
+        P.length = Math.min(Math.max(p.length, META.length.min), META.length.max);
+        P.bottomWidth = Math.min(Math.max(p.bottomWidth, META.bottomWidth.min), META.bottomWidth.max);
+        renderLeft(); updateVolumesInPlace(); scheduleRebuild(); closeModal();
+      }
+    });
+  });
+}
+
+/* ==================== RIBBON ==================== */
+function buildRibbon(){
+  const groups = [
+    { cap:'Правка', items:[{ icon:'reset', label:'Сброс', action:'reset' }] },
+    { cap:'Вид', items:[
+      { icon:'cube', label:'Изо', action:'view-iso' },
+      { icon:'side', label:'Сбоку', action:'view-side' },
+      { icon:'top', label:'Сверху', action:'view-top' },
+      { icon:'fit', label:'Вписать', action:'fit' }
+    ]},
+    { cap:'Импорт', items:[
+      { icon:'import', label:'TXT', action:'import-txt' },
+      { icon:'dxf', label:'DXF', action:'import-dxf' },
+      { icon:'settings', label:'Проект', action:'project' }
+    ]},
+    { cap:'Расчёт', items:[{ icon:'calc', label:'Рассчитать', action:'calc' }] },
+    { cap:'Проверка', items:[{ icon:'check', label:'Проверить', action:'check' }] },
+    { cap:'Экспорт', items:[
+      { icon:'excel', label:'Excel', action:'excel' },
+      { icon:'pdf', label:'PDF', action:'pdf' }
+    ]}
+  ];
+  let html = '';
+  groups.forEach((g, gi)=>{
+    html += '<div class="ribbon-group">';
+    g.items.forEach(it=>{ html += `<button class="btn btn-sm btn-ghost" data-action="${it.action}">${ic(it.icon, 14)}<span>${it.label}</span></button>`; });
+    html += `<span class="ribbon-cap">${g.cap}</span></div>`;
+    if (gi < groups.length-1) html += '<span class="ribbon-sep"></span>';
+  });
+  const rib = document.getElementById('ribbon');
+  rib.innerHTML = html;
+  rib.addEventListener('click', e=>{
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const a = btn.dataset.action;
+    if (a === 'reset') resetParams();
+    else if (a === 'view-iso'){ viewMode='iso'; syncViewMode(); setCameraView(viewMode); }
+    else if (a === 'view-side'){ viewMode='side'; syncViewMode(); setCameraView(viewMode); }
+    else if (a === 'view-top'){ viewMode='top'; syncViewMode(); setCameraView(viewMode); }
+    else if (a === 'fit'){ setCameraView(viewMode); if (sceneMode === 'plan') renderPlan(true); else if (renderer && scene && camera) renderer.render(scene, camera); }
+    else if (a === 'import-txt') importTxt();
+    else if (a === 'import-dxf') importDXF();
+    else if (a === 'project') openProjectModal();
+    else if (a === 'calc') runCalc();
+    else if (a === 'check') runCheck();
+    else if (a === 'excel') exportExcel();
+    else if (a === 'pdf') exportPdf();
+  });
+}
+function syncViewMode(){ document.querySelectorAll('#view-mode button').forEach(b=>b.classList.toggle('on', b.dataset.view === viewMode)); }
+function resetParams(){
+  P.depth = 3.0; P.bottomWidth = 1.5; P.slope = 0.5; P.length = 10.0;
+  P.pipeDiameter = 0.6; P.baseSand = 0.25; P.baseGravel = 0.15; P.pipeSand = 0.2;
+  renderLeft(); updateVolumesInPlace(); scheduleRebuild();
+}
+function runCalc(){
+  updateVolumesInPlace(); scheduleRebuild();
+  document.getElementById('stage-badge').textContent = 'Траншея · 3D · ' + new Date().toLocaleTimeString('ru-RU');
+}
+
+/* ==================== IMPORT TXT ==================== */
+function importTxt(){
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.txt,.csv,.dat';
+  input.onchange = e=>{
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev=>{
+      try {
+        surveyData = parseSurveyTxt(ev.target.result);
+        if (!surveyData.length){
+          showModal('Импорт TXT', '<div class="msg msg-err">Точек не найдено. Формат: имя,x,y,z,код</div>');
+          return;
+        }
+        document.querySelector('#scene-mode button[data-scene="check"]').disabled = false;
+        document.querySelector('#scene-mode button[data-scene="plan"]').disabled = false;
+        leftTab = 'survey';
+        document.querySelectorAll('[data-ltab]').forEach(t=>t.classList.toggle('on', t.dataset.ltab === 'survey'));
+        renderLeft();
+        showModal('Импорт TXT', `<div class="msg msg-ok">Загружено <b>${surveyData.length}</b> точек из <b>${f.name}</b>.</div>`);
+      } catch (err){
+        showModal('Импорт TXT', '<div class="msg msg-err">Ошибка: ' + err.message + '</div>');
+      }
+    };
+    reader.readAsText(f);
+  };
+  input.click();
+}
+
+/* ==================== LEFT PANEL ==================== */
+function renderLeft(){
+  const el = document.getElementById('left-content');
+  if (leftTab === 'calc') el.innerHTML = renderCalcTab();
+  else if (leftTab === 'survey') el.innerHTML = renderSurveyTab();
+  else if (leftTab === 'dxf') el.innerHTML = renderDXFTab();
+  bindCalcInputs();
+  bindActs();
+}
+
+function renderCalcTab(){
+  const groups = { 'Траншея':['depth','bottomWidth','slope','length'], 'Труба и подушки':['pipeDiameter','baseSand','baseGravel','pipeSand'] };
+  let html = '';
+  Object.keys(groups).forEach(g=>{
+    html += `<section class="section"><h3 class="section-title">${g}</h3>`;
+    groups[g].forEach(k=>{
+      const m = META[k], v = P[k];
+      const dec = m.step < 0.1 ? 2 : (m.step < 0.5 ? 2 : 1);
+      html += `<div class="param-row" data-pkey="${k}">
+        <div class="pr-head"><label>${m.label}</label><span class="pr-unit">${m.unit}</span></div>
+        <div class="pr-inputs">
+          <input type="range" id="r-${k}" min="${m.min}" max="${m.max}" step="${m.step}" value="${v}">
+          <input type="number" class="inp num" id="n-${k}" min="${m.min}" max="${m.max}" step="${m.step}" value="${v.toFixed(dec)}">
+        </div></div>`;
+    });
+    html += '</section>';
+  });
+  html += `<section class="section"><p class="section-note">Ширина верха: <b id="topw">${topWidth().toFixed(2)} м</b></p></section>`;
+  return html;
+}
+
+function renderSurveyTab(){
+  if (!surveyData){
+    return `<section class="section"><h3 class="section-title">Съёмка</h3>
+      <div class="empty">Данные не загружены</div>
+      <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-primary" data-act="import-txt">${ic('import',13)}<span>TXT</span></button>
+        <button class="btn btn-sm" data-act="import-dxf">${ic('dxf',13)}<span>DXF</span></button>
+        <button class="btn btn-sm" data-act="project">${ic('settings',13)}<span>Проект</span></button>
+      </div>
+      <p class="section-note">Загрузите TXT (имя,x,y,z,код) или DXF с POINT-точками.</p>
+    </section>`;
+  }
+  const rows = surveyData.slice(0, 100).map(p=>`<tr><td>${p.name}</td><td>${p.x.toFixed(2)}</td><td>${p.y.toFixed(2)}</td><td>${p.z.toFixed(3)}</td></tr>`).join('');
+  return `<section class="section">
+    <h3 class="section-title">Загружено: <span class="muted">${surveyData.length} точек</span></h3>
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-primary" data-act="check">${ic('check',13)}<span>Проверить</span></button>
+      <button class="btn btn-sm" data-act="import-txt">${ic('import',13)}<span>TXT</span></button>
+      <button class="btn btn-sm" data-act="import-dxf">${ic('dxf',13)}<span>DXF</span></button>
+    </div>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Имя</th><th>X</th><th>Y</th><th>Z</th></tr></thead>
+      <tbody>${rows}${surveyData.length > 100 ? '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">… ещё ' + (surveyData.length-100) + '</td></tr>' : ''}</tbody>
+    </table></div>
+  </section>`;
+}
+
+function renderDXFTab(){
+  if (!dxfLayers.length){
+    return `<section class="section"><h3 class="section-title">DXF</h3>
+      <div class="empty">DXF не загружен</div>
+      <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-primary" data-act="import-dxf">${ic('dxf',13)}<span>Импорт DXF</span></button>
+      </div>
+      <p class="section-note">Поддерживаются: POINT, LINE, LWPOLYLINE, ARC, CIRCLE, TEXT.<br>Из POINT — точки съёмки (Z из code 30, имя из ближайшего TEXT).<br>Из замкнутых полилиний / пар параллельных линий — габариты траншеи.</p>
+    </section>`;
+  }
+  let html = `<section class="section">
+    <h3 class="section-title">DXF · файлы: ${dxfLayers.length}</h3>
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+      <button class="btn btn-sm" data-act="import-dxf">${ic('dxf',13)}<span>+ DXF</span></button>
+      <button class="btn btn-sm" data-act="show-plan">Показать план</button>
+    </div>`;
+  dxfLayers.forEach((layer, i)=>{
+    const g = layer.geometry;
+    const counts = `точек: ${g.points.length} · линий: ${g.lines.length} · полилиний: ${g.polylines.length} · текстов: ${g.labels.length}`;
+    html += `<div class="dxf-layer">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" data-dvis="${i}" ${layer.visible ? 'checked' : ''}>
+        <span class="dxf-color" style="background:${layer.color}"></span>
+        <span style="flex:1;font-weight:600;font-size:12px">${layer.name}</span>
+      </label>
+      <div class="dxf-counts">${counts}</div>
+    </div>`;
+  });
+  const hasPoints = dxfLayers.some(l=>l.visible && l.geometry.points.length > 0);
+  const hasGeom = dxfLayers.some(l=>l.visible && (l.geometry.lines.length > 0 || l.geometry.polylines.length > 0));
+  html += '</section><section class="section"><h3 class="section-title">Действия</h3><div style="display:flex;flex-direction:column;gap:6px">';
+  if (hasPoints) html += '<button class="btn btn-sm btn-primary" data-act="to-survey">Точки как съёмку</button>';
+  if (hasGeom) html += '<button class="btn btn-sm" data-act="to-trench">Габариты как параметры</button>';
+  html += '</div><p class="section-note" style="margin-top:8px">Имена точек берутся из ближайших TEXT (радиус 5 м). Проверьте в «Проект» → «Точки съёмки».</p></section>';
+  return html;
+}
+
+function updateVolumesInPlace(){
+  const v = calcVolumes();
+  document.querySelectorAll('[data-vol]').forEach(el=>{
+    const k = el.dataset.vol;
+    if (v[k] != null) el.textContent = v[k].toFixed(2) + ' м³';
+  });
+  const tw = document.getElementById('topw');
+  if (tw) tw.textContent = topWidth().toFixed(2) + ' м';
+}
+
+function bindCalcInputs(){
+  Object.keys(META).forEach(k=>{
+    const r = document.getElementById('r-'+k);
+    const n = document.getElementById('n-'+k);
+    if (!r || !n) return;
+    const m = META[k];
+    const dec = m.step < 0.1 ? 2 : (m.step < 0.5 ? 2 : 1);
+    const apply = (val, fromRange)=>{
+      if (!isFinite(val)) return;
+      val = Math.max(m.min, Math.min(m.max, val));
+      P[k] = val;
+      if (fromRange) n.value = val.toFixed(dec);
+      else r.value = val;
+      updateVolumesInPlace();
+      scheduleRebuild();
+    };
+    r.addEventListener('input', ()=> apply(parseFloat(r.value), true));
+    n.addEventListener('input', ()=>{ const v = parseFloat(n.value); if (isFinite(v) && v >= m.min && v <= m.max) apply(v, false); });
+    n.addEventListener('change', ()=> apply(parseFloat(n.value), false));
+  });
+}
+
+function bindActs(){
+  document.querySelectorAll('#left-content [data-act]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const a = b.dataset.act;
+      if (a === 'import-txt') importTxt();
+      else if (a === 'import-dxf') importDXF();
+      else if (a === 'project') openProjectModal();
+      else if (a === 'check') runCheck();
+      else if (a === 'to-survey') extractSurveyFromDXF();
+      else if (a === 'to-trench') extractTrenchFromDXF();
+      else if (a === 'show-plan') setSceneMode('plan');
+    });
+  });
+  document.querySelectorAll('[data-dvis]').forEach(ch=>{
+    ch.addEventListener('change', ()=>{
+      const i = parseInt(ch.getAttribute('data-dvis'), 10);
+      if (dxfLayers[i]) dxfLayers[i].visible = ch.checked;
+      if (sceneMode === 'plan') renderPlan(false);
+    });
+  });
+}
+
+/* ==================== RIGHT PANEL ==================== */
+function renderRight(){
+  const el = document.getElementById('right-content');
+  if (rightTab === 'volumes') el.innerHTML = renderVolumesTab();
+  else el.innerHTML = renderCheckTab();
+}
+function renderVolumesTab(){
+  const v = calcVolumes();
+  return `<section class="section">
+    <h3 class="section-title">Объёмы · ${P.length.toFixed(1)} м</h3>
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-l">Выемка</div><div class="stat-v" data-vol="excavation">${v.excavation.toFixed(2)} м³</div></div>
+      <div class="stat"><div class="stat-l">Песок</div><div class="stat-v" data-vol="sandBase">${v.sandBase.toFixed(2)} м³</div></div>
+      <div class="stat"><div class="stat-l">Щебень</div><div class="stat-v" data-vol="gravelBase">${v.gravelBase.toFixed(2)} м³</div></div>
+      <div class="stat"><div class="stat-l">Труба</div><div class="stat-v" data-vol="pipe">${v.pipe.toFixed(2)} м³</div></div>
+      <div class="stat"><div class="stat-l">Засыпка</div><div class="stat-v" data-vol="pipeSand">${v.pipeSand.toFixed(2)} м³</div></div>
+      <div class="stat stat-total"><div class="stat-l">Обратная засыпка</div><div class="stat-v" data-vol="backfill">${v.backfill.toFixed(2)} м³</div></div>
+    </div>
+  </section>
+  <section class="section"><h3 class="section-title">Формулы</h3>
+    <div class="msg msg-info" style="font-size:11px;line-height:1.5">
+      Выемка = ((B<sub>низ</sub> + B<sub>верх</sub>)/2) · h · L<br>
+      B<sub>верх</sub> = B<sub>низ</sub> + 2 · slope · h<br>
+      Труба = π · (D/2)² · L
+    </div>
+  </section>`;
+}
+function renderCheckTab(){
+  if (!lastCheck){
+    return `<section class="section"><h3 class="section-title">Проверка</h3><div class="empty">Загрузите точки и нажмите «Проверить»</div></section>`;
+  }
+  const r = lastCheck;
+  const vc = r.verdict === 'БРАК' ? 'st-fail' : (r.verdict === 'ПРЕДУПРЕЖДЕНИЕ' ? 'st-warn' : 'st-ok');
+  const vIcon = r.verdict === 'БРАК' ? '✕' : (r.verdict === 'ПРЕДУПРЕЖДЕНИЕ' ? '!' : '✓');
+  const status = (dev, tol)=>{
+    if (dev == null) return { st:'info', icon:'·' };
+    const a = Math.abs(dev*1000);
+    if (a > tol) return { st:'fail', icon:'✕' };
+    if (a > tol*0.7) return { st:'warn', icon:'!' };
+    return { st:'ok', icon:'✓' };
+  };
+  const row = (name, ref, val, lim, dev, tol)=>{
+    const s = status(dev, tol);
+    return `<div class="check-row"><span class="st st-${s.st}">${s.icon}</span><div><div class="check-name">${name}</div>${ref ? `<div class="check-ref">${ref}</div>` : ''}</div><div><div class="check-val">${val}</div>${lim ? `<div class="check-lim">${lim}</div>` : ''}</div></div>`;
+  };
+  return `<section class="section">
+    <h3 class="section-title">Вердикт</h3>
+    <div class="msg ${r.verdict === 'БРАК' ? 'msg-err' : (r.verdict === 'ПРЕДУПРЕЖДЕНИЕ' ? 'msg-warn' : 'msg-ok')}" style="display:flex;align-items:center;gap:8px">
+      <span class="st ${vc}">${vIcon}</span><b>${r.verdict}</b>
+    </div>
+    <p class="section-note">${new Date(r.date).toLocaleString('ru-RU')} · ${r.rows.length} точек</p>
+  </section>
+  <section class="section"><h3 class="section-title">Параметры</h3>
+    <div class="checks">
+      ${row('Глубина', 'факт / проект', r.depthFact.toFixed(3)+' / '+r.proj.depth_design.toFixed(3)+' м', '±'+r.tol.depth_mm+' мм', r.devDepth, r.tol.depth_mm/1000)}
+      ${row('Ширина дна', 'факт / проект', r.bottomWidthFact.toFixed(3)+' / '+r.proj.bottom_width_design.toFixed(3)+' м', '±'+r.tol.width_mm+' мм', r.devBottomWidth, r.tol.width_mm/1000)}
+      ${row('Ширина верха', 'факт / проект', r.topWidthFact.toFixed(3)+' / '+r.proj.top_width_design.toFixed(3)+' м', '—', null, 0)}
+      ${r.pipeAxisZFact != null ? row('Z оси трубы', 'факт / проект', r.pipeAxisZFact.toFixed(3)+' / '+r.proj.pipe_axis_z_design.toFixed(3)+' м', '±'+r.tol.pipe_z_mm+' мм', r.devPipeZ, r.tol.pipe_z_mm/1000) : ''}
+    </div>
+  </section>
+  <section class="section"><h3 class="section-title">Отклонения</h3>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Точка</th><th>Элемент</th><th>X</th><th>Y</th><th>Z</th><th>ΔZ, мм</th></tr></thead>
+      <tbody>${r.rows.map(row=>`<tr><td>${row.name}</td><td>${row.element}</td><td>${row.x.toFixed(2)}</td><td>${row.y.toFixed(2)}</td><td>${row.z.toFixed(3)}</td><td>${row.dz_mm.toFixed(0)}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </section>`;
+}
+
+/* ==================== TABS + SCENE MODE ==================== */
+function setSceneMode(mode){
+  if (mode === 'check' && !lastCheck) { runCheck(); return; }
+  if (mode === 'plan' && !dxfLayers.length) { showModal('План', '<div class="msg msg-warn">Сначала загрузите DXF.</div>'); return; }
+  sceneMode = mode;
+  document.querySelectorAll('#scene-mode button').forEach(b=>b.classList.toggle('on', b.dataset.scene === mode));
+  const planEl = document.getElementById('plan-view');
+  const threeEl = document.getElementById('trench-view');
+  if (mode === 'plan'){
+    planEl.classList.add('on');
+    threeEl.style.visibility = 'hidden';
+    document.getElementById('stage-badge').textContent = 'План · DXF';
+    document.getElementById('stage-hint').textContent = 'Колесо / 2 пальца — зум · ЛКМ / палец — панорама';
+    requestAnimationFrame(()=>{ renderPlan(true); });
+  } else {
+    planEl.classList.remove('on');
+    threeEl.style.visibility = '';
+    if (mode === 'check' && lastCheck){
+      document.getElementById('stage-badge').textContent = 'Проверка · ' + lastCheck.verdict;
+      document.getElementById('stage-hint').textContent = 'Проект — синий · факт — цвет по вердикту';
+    } else {
+      document.getElementById('stage-badge').textContent = 'Траншея · 3D';
+      document.getElementById('stage-hint').textContent = 'ЛКМ — вращение · колесо — зум · ПКМ — панорама';
+    }
+    rebuildScene(false);
+  }
+}
+
+document.querySelectorAll('[data-ltab]').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    leftTab = t.dataset.ltab;
+    document.querySelectorAll('[data-ltab]').forEach(x=>x.classList.toggle('on', x === t));
+    renderLeft();
+  });
+});
+document.querySelectorAll('[data-rtab]').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    rightTab = t.dataset.rtab;
+    document.querySelectorAll('[data-rtab]').forEach(x=>x.classList.toggle('on', x === t));
+    renderRight();
+  });
+});
+document.querySelectorAll('#view-mode button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    viewMode = b.dataset.view;
+    syncViewMode();
+    if (sceneMode === 'plan'){ renderPlan(true); return; }
+    setCameraView(viewMode);
+    if (renderer && scene && camera) renderer.render(scene, camera);
+  });
+});
+document.querySelectorAll('#scene-mode button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    if (b.disabled) return;
+    setSceneMode(b.dataset.scene);
+  });
+});
+document.getElementById('btn-fit').addEventListener('click', ()=>{
+  if (sceneMode === 'plan'){ renderPlan(true); return; }
+  setCameraView(viewMode);
+  if (renderer && scene && camera) renderer.render(scene, camera);
+});
+document.getElementById('btn-project').addEventListener('click', openProjectModal);
+document.getElementById('btn-calc').addEventListener('click', runCalc);
+
+/* ==================== THEME ==================== */
+document.getElementById('theme-toggle').addEventListener('click', ()=>{
+  const html = document.documentElement;
+  const next = (html.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  updateThemeIcon(next);
+  if (scene){ const bg = getComputedStyle(html).getPropertyValue('--viewer-bg').trim(); if (bg) scene.background = new THREE.Color(bg); if (renderer && camera) renderer.render(scene, camera); }
+  if (sceneMode === 'plan') renderPlan(false);
+});
+function updateThemeIcon(theme){
+  const icon = document.getElementById('theme-icon');
+  if (theme === 'dark'){
+    icon.innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+  } else {
+    icon.innerHTML = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+  }
+}
+updateThemeIcon('dark');
+
+/* ==================== KEYBOARD ==================== */
+document.addEventListener('keydown', e=>{
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); runCalc(); }
+});
+
+/* ==================== RESIZE ==================== */
+window.addEventListener('resize', ()=>{ setTimeout(resizeRenderer, 60); if (sceneMode === 'plan') renderPlan(false); });
+window.addEventListener('orientationchange', ()=>{ setTimeout(()=>{ resizeRenderer(); if (sceneMode === 'plan') renderPlan(false); }, 200); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', ()=>{ resizeRenderer(); if (sceneMode === 'plan') renderPlan(false); });
+if (window.ResizeObserver){
+  const ro = new ResizeObserver(()=>{ if (sceneMode !== 'plan') resizeRenderer(); });
+  ro.observe(container);
+}
+
+/* ==================== INIT ==================== */
+buildRibbon();
+renderLeft();
+renderRight();
+syncViewMode();
+initPlanCanvas();
+
+setTimeout(()=>{
+  if (typeof THREE === 'undefined'){
+    container.innerHTML = '<div style="padding:20px;color:var(--text-muted);text-align:center;font-size:12px">Three.js не загрузился.</div>';
+    return;
+  }
+  initThree();
+  rebuildScene(true);
+  setTimeout(resizeRenderer, 100);
+}, 120);
+
+console.log('HiDrafter · Траншея + DXF v1.2 — готово');
+</script>
+</body>
+</html>

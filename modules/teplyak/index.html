@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор плёнки и каркаса — теплица с крышей</title>
+
+<style>
+  :root{
+    --bg:#0e1620; --card:#16212d; --card2:#1c2a38; --line:#26374a;
+    --txt:#e9f0f7; --muted:#8ba1b8;
+    --accent:#38bdf8; --accent2:#22c55e; --warn:#fbbf24;
+    --frame:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; padding:28px 16px 60px;
+    background:radial-gradient(1100px 600px at 15% -15%, #1c344b 0%, #0e1620 55%);
+    color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  .app{max-width:1180px; margin:0 auto}
+  header{margin-bottom:22px}
+  h1{font-size:26px; margin:0 0 6px; letter-spacing:-.4px}
+  .sub{margin:0; color:var(--muted); font-size:14px}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr} }
+
+  .card{
+    background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--line); border-radius:16px; padding:20px;
+    box-shadow:0 18px 40px -22px #000;
+  }
+  .card + .card{margin-top:18px}
+  .card h2{
+    margin:0 0 16px; font-size:13px; font-weight:600;
+    text-transform:uppercase; letter-spacing:.9px; color:var(--muted);
+  }
+
+  .field{margin-bottom:14px}
+  .field label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px}
+  .inp{
+    display:flex; align-items:center; gap:8px;
+    background:#0f1a24; border:1px solid var(--line);
+    border-radius:10px; padding:0 12px;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .inp:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+  .inp input{
+    flex:1; min-width:0; background:transparent; border:0; outline:0;
+    color:var(--txt); font-size:16px; padding:11px 0; font-variant-numeric:tabular-nums;
+  }
+  .inp input::-webkit-outer-spin-button,
+  .inp input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  .inp input[type=number]{-moz-appearance:textfield}
+  .unit{color:var(--muted); font-size:13px; white-space:nowrap}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+
+  .sel{
+    width:100%; background:#0f1a24; border:1px solid var(--line);
+    border-radius:10px; padding:11px 12px; color:var(--txt);
+    font-size:15px; outline:none; cursor:pointer;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .sel:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+
+  .hero{
+    background:linear-gradient(135deg, rgba(56,189,248,.16), rgba(34,197,94,.12));
+    border:1px solid rgba(56,189,248,.35); border-radius:14px;
+    padding:16px 18px; margin-bottom:16px;
+  }
+  .hero .lab{font-size:12px; text-transform:uppercase; letter-spacing:.9px; color:#9fc7e0}
+  .hero .val{font-size:34px; font-weight:700; line-height:1.1; margin-top:4px; font-variant-numeric:tabular-nums}
+  .hero .val small{font-size:16px; font-weight:500; color:var(--muted); margin-left:4px}
+
+  .breaks{display:flex; flex-direction:column; gap:0}
+  .brow{
+    display:flex; justify-content:space-between; gap:12px;
+    padding:10px 2px; border-bottom:1px dashed rgba(255,255,255,.07); font-size:14px;
+  }
+  .brow:last-child{border-bottom:0}
+  .brow span:first-child{color:var(--muted)}
+  .brow span:last-child{font-variant-numeric:tabular-nums; font-weight:600}
+  .brow .tag{font-size:11px; color:var(--muted); font-weight:400}
+
+  .pill{
+    display:inline-block; margin-top:14px; width:100%;
+    background:#0f1a24; border:1px solid var(--line);
+    border-radius:12px; padding:12px 14px; font-size:14px;
+  }
+  .pill b{color:var(--accent2)}
+
+  .note{margin-top:14px; font-size:12px; color:var(--muted); line-height:1.6}
+  .note code{background:#0f1a24; border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:11.5px}
+
+  .frame-card{
+    border-color: rgba(251,191,36,.35);
+    background:linear-gradient(180deg, rgba(251,191,36,.06), var(--card));
+  }
+  .frame-card h2{color:var(--warn)}
+  .frame-hero{
+    background:linear-gradient(135deg, rgba(251,191,36,.16), rgba(56,189,248,.10));
+    border:1px solid rgba(251,191,36,.35);
+    border-radius:14px; padding:16px 18px; margin-bottom:16px;
+  }
+  .frame-hero .lab{font-size:12px; text-transform:uppercase; letter-spacing:.9px; color:#fcd88a}
+  .frame-hero .val{font-size:34px; font-weight:700; line-height:1.1; margin-top:4px; font-variant-numeric:tabular-nums}
+  .frame-hero .val small{font-size:16px; font-weight:500; color:var(--muted); margin-left:4px}
+
+  .cnt-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px}
+  @media (min-width:760px){ .cnt-grid{grid-template-columns:repeat(6,1fr)} }
+  .cnt{
+    background:#0f1a24; border:1px solid var(--line); border-radius:12px;
+    padding:12px 14px;
+  }
+  .cnt .num{font-size:22px; font-weight:700; color:var(--frame); font-variant-numeric:tabular-nums; line-height:1}
+  .cnt .name{font-size:11px; color:var(--muted); margin-top:4px}
+
+  .frame-table{width:100%; border-collapse:collapse; font-size:13.5px; margin-top:4px}
+  .frame-table th{
+    text-align:left; font-weight:600; font-size:11px; text-transform:uppercase;
+    letter-spacing:.6px; color:var(--muted); padding:8px 6px;
+    border-bottom:1px solid var(--line); white-space:nowrap;
+  }
+  .frame-table th:not(:first-child),
+  .frame-table td:not(:first-child){text-align:right; font-variant-numeric:tabular-nums}
+  .frame-table td{padding:9px 6px; border-bottom:1px dashed rgba(255,255,255,.06)}
+  .frame-table tr:last-child td{border-bottom:0; font-weight:700; color:var(--txt)}
+  .frame-table tr:last-child td:first-child{color:var(--txt)}
+  .frame-table td:first-child{color:var(--muted)}
+  .frame-table td:first-child b{color:var(--txt); font-weight:600}
+  .frame-table .group td{background:rgba(251,191,36,.05); color:var(--warn); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.6px}
+
+  #three-container{
+    width:100%; height:min(80vh, 860px); min-height:520px;
+    border-radius:12px; overflow:hidden;
+    background:#0a1219; border:1px solid var(--line); position:relative;
+  }
+  #three-container canvas{display:block}
+  #three-fallback{
+    display:flex; align-items:center; justify-content:center;
+    height:100%; color:var(--muted); font-size:14px; padding:20px; text-align:center;
+  }
+
+  /* ==== Панель замеров ==== */
+  .measure-panel{
+    position:absolute; top:12px; right:12px; width:230px;
+    background:rgba(15,26,36,.94);
+    border:1px solid rgba(251,191,36,.35);
+    border-radius:12px; padding:10px;
+    backdrop-filter:blur(8px);
+    z-index:10;
+    max-height:calc(100% - 24px);
+    display:flex; flex-direction:column;
+    font-size:12px;
+    box-shadow:0 8px 24px -8px #000;
+  }
+  .measure-head{display:flex; gap:6px; margin-bottom:8px}
+  .measure-btn{
+    flex:1; padding:8px 6px;
+    background:#0f1a24; border:1px solid var(--line);
+    color:var(--txt); border-radius:8px;
+    cursor:pointer; font-size:12px; font-family:inherit;
+    transition:all .15s; white-space:nowrap;
+  }
+  .measure-btn:hover{border-color:var(--warn)}
+  .measure-btn.active{
+    background:rgba(251,191,36,.18);
+    border-color:var(--warn); color:var(--warn); font-weight:600;
+  }
+  .measure-btn.secondary{flex:0 0 auto; padding:8px 10px; font-size:14px}
+  .measure-hint{
+    color:var(--muted); font-size:11px; line-height:1.4;
+    margin-bottom:8px; padding:6px 8px;
+    background:#0f1a24; border-radius:6px; border:1px solid var(--line);
+  }
+  .measure-hint.active{color:var(--warn); border-color:rgba(251,191,36,.4)}
+  #measureList{display:flex; flex-direction:column; gap:4px; overflow-y:auto; flex:1; min-height:60px}
+  .measure-empty{color:var(--muted); font-size:11px; text-align:center; padding:14px; opacity:.6}
+  .measure-item{
+    display:flex; align-items:center; gap:6px;
+    padding:6px 8px; background:#0f1a24;
+    border:1px solid var(--line); border-radius:6px;
+    font-size:12px;
+  }
+  .m-num{color:var(--muted); font-size:11px; min-width:24px}
+  .m-val{flex:1; color:var(--warn); font-weight:600; font-variant-numeric:tabular-nums}
+  .m-del{
+    background:transparent; border:0; color:var(--muted); cursor:pointer;
+    padding:2px 4px; border-radius:4px; font-size:14px; line-height:1;
+  }
+  .m-del:hover{background:rgba(248,113,113,.15); color:#f87171}
+
+  #diag-top, #diag-sec{
+    width:100%; background:#0a1219; border:1px solid var(--line);
+    border-radius:10px; padding:8px; min-height:180px;
+  }
+  .hint{font-size:11.5px; color:var(--muted); margin-top:8px; line-height:1.5}
+  .legend{display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; font-size:12px; color:var(--muted)}
+  .legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>Калькулятор плёнки и каркаса — теплица на плите</h1>
+    <p class="sub">Плёнка по геометрии крыши + стены + подгиб. Каркас: стены + верх. Замеры в 3D.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Исходные данные</h2>
+
+      <div class="row2">
+        <div class="field">
+          <label for="len">Длина плиты</label>
+          <div class="inp"><input id="len" type="number" value="26" min="0.1" step="0.1"><span class="unit">м</span></div>
+        </div>
+        <div class="field">
+          <label for="wid">Ширина плиты</label>
+          <div class="inp"><input id="wid" type="number" value="4" min="0.1" step="0.1"><span class="unit">м</span></div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="hei">Высота стен (до карниза)</label>
+          <div class="inp"><input id="hei" type="number" value="2" min="0" step="0.1"><span class="unit">м</span></div>
+        </div>
+        <div class="field">
+          <label for="hem">Подгиб у основания</label>
+          <div class="inp"><input id="hem" type="number" value="0.15" min="0" step="0.05"><span class="unit">м</span></div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="lap">Запас плёнки на нахлёст</label>
+          <div class="inp"><input id="lap" type="number" value="10" min="0" step="1"><span class="unit">%</span></div>
+        </div>
+        <div class="field">
+          <label for="cnt">Количество теплиц</label>
+          <div class="inp"><input id="cnt" type="number" value="1" min="1" step="1"><span class="unit">шт</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="roll">Ширина рулона плёнки</label>
+        <div class="inp"><input id="roll" type="number" value="2" min="0.1" step="0.1"><span class="unit">м</span></div>
+      </div>
+
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+
+      <h2 style="color:var(--warn)">Каркас стен</h2>
+
+      <div class="row2">
+        <div class="field">
+          <label for="posts">Количество стоек по длинной стороне</label>
+          <div class="inp"><input id="posts" type="number" value="2" min="2" step="1"><span class="unit">шт</span></div>
+        </div>
+        <div class="field">
+          <label for="hstep">Шаг горизонтальных связей по высоте</label>
+          <div class="inp"><input id="hstep" type="number" value="1" min="0.1" step="0.1"><span class="unit">м</span></div>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <label for="cross">Перемычки в торцах (по высоте)</label>
+        <div class="inp"><input id="cross" type="number" value="2" min="0" step="1"><span class="unit">шт/торец</span></div>
+      </div>
+
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+
+      <h2 style="color:var(--warn)">Крыша</h2>
+
+      <div class="field">
+        <label for="roofType">Тип крыши</label>
+        <select id="roofType" class="sel">
+          <option value="mono">Односкатная (наклонная)</option>
+          <option value="gable">Двускатная (ферма)</option>
+          <option value="tri">Треугольная</option>
+          <option value="arch">Арочная (сегментная)</option>
+          <option value="parallel">С параллельными поясами</option>
+        </select>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="rise">Стрела подъёма / высота фермы</label>
+          <div class="inp"><input id="rise" type="number" value="1" min="0.05" step="0.05"><span class="unit">м</span></div>
+        </div>
+        <div class="field">
+          <label for="rowsMode">Продольные прогоны</label>
+          <select id="rowsMode" class="sel">
+            <option value="auto">Авто (по шагу)</option>
+            <option value="manual">Вручную</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field" id="rowsAutoField">
+          <label for="rowsStep">Шаг прогонов вдоль</label>
+          <div class="inp"><input id="rowsStep" type="number" value="4" min="0.5" step="0.5"><span class="unit">м</span></div>
+        </div>
+        <div class="field" id="rowsManualField" style="display:none">
+          <label for="rows">Количество прогонов</label>
+          <div class="inp"><input id="rows" type="number" value="3" min="1" step="1"><span class="unit">шт</span></div>
+        </div>
+      </div>
+
+      <div class="field" id="panelsField" style="display:none">
+        <label for="panels">Панелей фермы (для параллельных поясов)</label>
+        <div class="inp"><input id="panels" type="number" value="4" min="2" step="1"><span class="unit">шт</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Плёнка</h2>
+
+      <div class="hero">
+        <div class="lab">Нужно плёнки (с запасом)</div>
+        <div class="val"><span id="rTotal">—</span><small>м²</small></div>
+      </div>
+
+      <div class="breaks">
+        <div class="brow"><span>Крыша (поверхность)</span><span id="rRoof">—</span></div>
+        <div class="brow"><span>Фронтоны / торцы крыши</span><span id="rFronton">—</span></div>
+        <div class="brow"><span>Стены теплицы <span class="tag" id="tagN2"></span></span><span id="rWalls">—</span></div>
+        <div class="brow"><span>Подгиб у основания <span class="tag" id="tagN3"></span></span><span id="rHem">—</span></div>
+        <div class="brow"><span>Периметр основания</span><span id="rPer">—</span></div>
+        <div class="brow"><span>Итого без запаса</span><span id="rRaw">—</span></div>
+        <div class="brow"><span>Запас на нахлёст</span><span id="rLap">—</span></div>
+      </div>
+
+      <div class="pill">
+        Длина плёнки при рулоне <b id="rRollW">2</b> м: <b><span id="rMeters">—</span> м</b>
+        <span id="rMetersUp" style="color:var(--muted)"></span>
+      </div>
+
+      <div class="note" id="formulaNote"></div>
+    </section>
+  </div>
+
+  <section class="card frame-card">
+    <h2>Расчёт каркаса</h2>
+
+    <div class="frame-hero">
+      <div class="lab">Общий метраж каркаса (стены + верх)</div>
+      <div class="val"><span id="fTotal">—</span><small>пог. м</small></div>
+    </div>
+
+    <div class="cnt-grid">
+      <div class="cnt"><div class="num" id="fPostsCnt">—</div><div class="name">стоек стен</div></div>
+      <div class="cnt"><div class="num" id="fLongCnt">—</div><div class="name">связей стен</div></div>
+      <div class="cnt"><div class="num" id="fCrossCnt">—</div><div class="name">торцевых перемычек</div></div>
+      <div class="cnt"><div class="num" id="fRoofCnt">—</div><div class="name">элементов верха</div></div>
+      <div class="cnt"><div class="num" id="fStepCnt">—</div><div class="name">шаг стоек, м</div></div>
+      <div class="cnt"><div class="num" id="fRowsCnt">—</div><div class="name">прогонов всего</div></div>
+    </div>
+
+    <table class="frame-table">
+      <thead>
+        <tr>
+          <th>Элемент</th>
+          <th>Где используется</th>
+          <th>Кол-во, шт</th>
+          <th>Длина 1 шт, м</th>
+          <th>Всего, м</th>
+        </tr>
+      </thead>
+      <tbody id="fBody"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>3D‑модель теплицы с каркасом и крышей</h2>
+    <div id="three-container">
+      <div id="three-fallback">Загрузка 3D‑визуализации…</div>
+      <div class="measure-panel" id="measurePanel">
+        <div class="measure-head">
+          <button id="measureToggle" class="measure-btn" type="button">📏 Замер</button>
+          <button id="measureClear" class="measure-btn secondary" type="button" title="Очистить все замеры">✕</button>
+        </div>
+        <div class="measure-hint" id="measureHint">Включите режим и укажите 2 точки</div>
+        <div id="measureList">
+          <div class="measure-empty">Нет замеров</div>
+        </div>
+      </div>
+    </div>
+    <div class="hint">ЛКМ — вращение · колесо — масштаб · ПКМ — сдвиг. Замер: включите режим и кликните две точки на любом элементе модели (плита, стены, стойки, связи, крыша).</div>
+    <div class="legend">
+      <span><i style="background:#64748b"></i>плита</span>
+      <span><i style="background:#38bdf8;opacity:.5"></i>плёнка</span>
+      <span><i style="background:#fbbf24"></i>стойки стен и карниз</span>
+      <span><i style="background:#f472b6"></i>связи стен / раскосы</span>
+      <span><i style="background:#a3e635"></i>верх (стропила/арки/пояса)</span>
+      <span><i style="background:#c084fc"></i>стойки/торцы/затяжки</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Вид сверху</h2>
+      <div id="diag-top"></div>
+    </section>
+    <section class="card">
+      <h2>Разрез теплицы (профиль крыши)</h2>
+      <div id="diag-sec"></div>
+    </section>
+  </div>
+
+</div>
+
+<!-- ===== Калькулятор + 2D‑схемы ===== -->
+<script>
+  const $ = id => document.getElementById(id);
+  const fmt = (v, d = 2) => v.toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmtNum = (v, d = 1) => { let s = v.toFixed(d); if (s.includes('.')) s = s.replace(/\.?0+$/, ''); return s.replace('.', ','); };
+
+  function postPositions(L, n) {
+    const hx = L / 2;
+    if (n <= 1) return [0];
+    if (n === 2) return [-hx, hx];
+    const step = L / (n - 1);
+    const arr = [];
+    for (let i = 0; i < n; i++) arr.push(-hx + step * i);
+    return arr;
+  }
+
+  function archGeom(W, rise, N = 32) {
+    if (rise < 0.01) rise = 0.01;
+    const R = ((W*W/4) + rise*rise) / (2*rise);
+    const yc = rise - R;
+    const halfAngle = Math.asin(Math.min(1, (W/2) / R));
+    const theta = 2 * halfAngle;
+    const arcLen = R * theta;
+    const segArea = R*R * (theta - Math.sin(theta));
+    return { R, yc, halfAngle, theta, arcLen, segArea, N };
+  }
+
+  function roofProfile(roofType, W, rise, N = 32) {
+    const hz = W / 2;
+    if (roofType === 'mono') return [{x:-hz, y:0}, {x:hz, y:rise}];
+    if (roofType === 'gable' || roofType === 'tri') return [{x:-hz, y:0}, {x:0, y:rise}, {x:hz, y:0}];
+    if (roofType === 'arch') {
+      const { R, yc, halfAngle } = archGeom(W, rise);
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const th = -halfAngle + 2*halfAngle * i / N;
+        pts.push({ x: R * Math.sin(th), y: yc + R * Math.cos(th) });
+      }
+      return pts;
+    }
+    return [{x:-hz, y:rise}, {x:hz, y:rise}];
+  }
+
+  function roofLabel(type) {
+    return { mono:'Односкатная', gable:'Двускатная', tri:'Треугольная', arch:'Арочная', parallel:'Параллельные пояса' }[type] || type;
+  }
+
+  function drawTopView(L, W, postXs, roofType, rise, panels) {
+    const el = $('diag-top');
+    const vbW = 620, vbH = 280, pad = 62;
+    const aw = vbW - 2 * pad, ah = vbH - 2 * pad;
+    const s = Math.min(aw / L, ah / W);
+    const rw = L * s, rh = W * s;
+    const x = (vbW - rw) / 2, y = (vbH - rh) / 2;
+    const cx = x + rw / 2, cy = y + rh / 2;
+    const dimBelowY = y + rh + 28;
+    const dimRightX = x + rw + 28;
+    const px = pxm => x + ((pxm + L/2) / L) * rw;
+
+    let roofLines = '';
+    for (const X of postXs) {
+      const X2 = px(X);
+      roofLines += `<line x1="${X2}" y1="${y}" x2="${X2}" y2="${y+rh}" stroke="#a3e635" stroke-width="1.2" stroke-dasharray="5 3" opacity=".8"/>`;
+    }
+    if (roofType === 'parallel' && panels > 1) {
+      for (let i = 1; i < panels; i++) {
+        const xx = x + (rw * i) / panels;
+        roofLines += `<line x1="${xx}" y1="${y}" x2="${xx}" y2="${y+rh}" stroke="#a3e635" stroke-width=".8" stroke-dasharray="2 3" opacity=".55"/>`;
+      }
+    }
+
+    let posts = '';
+    for (const X of postXs) {
+      const X2 = px(X);
+      posts += `<circle cx="${X2}" cy="${y}" r="3.2" fill="#fbbf24"/>`;
+      posts += `<circle cx="${X2}" cy="${y+rh}" r="3.2" fill="#fbbf24"/>`;
+    }
+
+    el.innerHTML = `
+    <svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:auto;display:block">
+      <defs>
+        <marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 Z" fill="#8ba1b8"/>
+        </marker>
+      </defs>
+      <rect x="${x}" y="${y}" width="${rw}" height="${rh}" fill="rgba(56,189,248,.14)" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="6 3"/>
+      ${roofLines}
+      ${posts}
+      <text x="${cx}" y="${y-10}" text-anchor="middle" font-size="11" fill="#7dd3fc" font-weight="600">КРЫША · стойки (жёлт.) · верх (зелён.)</text>
+      <line x1="${x}" y1="${dimBelowY}" x2="${x+rw}" y2="${dimBelowY}" stroke="#8ba1b8" stroke-width="1" marker-start="url(#ar)" marker-end="url(#ar)"/>
+      <line x1="${x}" y1="${y+rh}" x2="${x}" y2="${dimBelowY+6}" stroke="#8ba1b8" stroke-width=".5" stroke-dasharray="2 2"/>
+      <line x1="${x+rw}" y1="${y+rh}" x2="${x+rw}" y2="${dimBelowY+6}" stroke="#8ba1b8" stroke-width=".5" stroke-dasharray="2 2"/>
+      <rect x="${cx-46}" y="${dimBelowY-11}" width="92" height="22" fill="#0a1219"/>
+      <text x="${cx}" y="${dimBelowY+5}" text-anchor="middle" font-size="13" fill="#e9f0f7" font-weight="600">L = ${fmtNum(L,1)} м</text>
+      <line x1="${dimRightX}" y1="${y}" x2="${dimRightX}" y2="${y+rh}" stroke="#8ba1b8" stroke-width="1" marker-start="url(#ar)" marker-end="url(#ar)"/>
+      <line x1="${x+rw}" y1="${y}" x2="${dimRightX+6}" y2="${y}" stroke="#8ba1b8" stroke-width=".5" stroke-dasharray="2 2"/>
+      <line x1="${x+rw}" y1="${y+rh}" x2="${dimRightX+6}" y2="${y+rh}" stroke="#8ba1b8" stroke-width=".5" stroke-dasharray="2 2"/>
+      <text x="${dimRightX+16}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="#e9f0f7" font-weight="600" transform="rotate(-90 ${dimRightX+16} ${cy})">W = ${fmtNum(W,1)} м</text>
+    </svg>`;
+  }
+
+  function drawSection(L, W, H, hem, postXs, hstep, roofType, rise, panels) {
+    const el = $('diag-sec');
+    const vbW = 620, vbH = 400;
+    const padX = 80, padTop = 60, marginB = 70;
+    const aw = vbW - 2 * padX;
+    const ah = vbH - padTop - marginB;
+    const slabThick = 0.14;
+    const totalH = H + rise + slabThick;
+    const s = Math.min(aw / W, ah / totalH);
+
+    const cx = vbW / 2;
+    const baseY = vbH - marginB;
+    const slabTopY = baseY - slabThick * s;
+    const eaveY = slabTopY - H * s;
+    const roofTopY = eaveY - rise * s;
+
+    const px = xw => cx + xw * s;
+    const hx = W / 2;
+    const leftX = px(-hx), rightX = px(hx);
+
+    const prof = roofProfile(roofType, W, rise, 32);
+    const pts = prof.map(p => `${px(p.x)},${eaveY - p.y * s}`).join(' ');
+    let roofSvg = `<polyline points="${pts}" fill="none" stroke="#a3e635" stroke-width="2.6" stroke-linejoin="round"/>`;
+    let filmRoof = `<polyline points="${pts}" fill="none" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3 2" opacity=".85"/>`;
+
+    let wallsFilm = '';
+    if (H > 0.001) {
+      wallsFilm += `<line x1="${leftX}" y1="${slabTopY}" x2="${leftX}" y2="${eaveY}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2" opacity=".55"/>`;
+      wallsFilm += `<line x1="${rightX}" y1="${slabTopY}" x2="${rightX}" y2="${eaveY}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2" opacity=".55"/>`;
+    }
+
+    let postsSvg = '';
+    postsSvg += `<line x1="${leftX}" y1="${slabTopY}" x2="${leftX}" y2="${eaveY}" stroke="#fbbf24" stroke-width="2.6"/>`;
+    postsSvg += `<line x1="${rightX}" y1="${slabTopY}" x2="${rightX}" y2="${eaveY}" stroke="#fbbf24" stroke-width="2.6"/>`;
+
+    let monoExtra = '';
+    if (roofType === 'mono' && rise > 0.01) {
+      postsSvg += `<line x1="${rightX}" y1="${eaveY}" x2="${rightX}" y2="${eaveY - rise * s}" stroke="#fbbf24" stroke-width="2.6"/>`;
+      monoExtra += `<line x1="${rightX}" y1="${eaveY}" x2="${rightX}" y2="${eaveY - rise * s}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2" opacity=".55"/>`;
+      monoExtra += `<polygon points="${leftX},${eaveY} ${rightX},${eaveY} ${rightX},${eaveY - rise * s}" fill="rgba(56,189,248,.10)" stroke="none"/>`;
+    }
+
+    let gableExtra = '';
+    if (roofType === 'gable' || roofType === 'tri') {
+      const centerX = px(0);
+      gableExtra += `<line x1="${centerX}" y1="${eaveY}" x2="${centerX}" y2="${eaveY - rise * s}" stroke="#c084fc" stroke-width="2"/>`;
+      gableExtra += `<line x1="${leftX}" y1="${eaveY}" x2="${rightX}" y2="${eaveY}" stroke="#c084fc" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+      gableExtra += `<polygon points="${leftX},${eaveY} ${centerX},${eaveY - rise * s} ${rightX},${eaveY}" fill="rgba(56,189,248,.08)" stroke="none"/>`;
+    }
+
+    let archExtra = '';
+    if (roofType === 'arch') {
+      const g = archGeom(W, rise);
+      const N = 24;
+      const arcPts = [];
+      for (let i = 0; i <= N; i++) {
+        const th = -g.halfAngle + 2*g.halfAngle * i / N;
+        arcPts.push([px(g.R * Math.sin(th)), eaveY - (g.yc + g.R * Math.cos(th)) * s]);
+      }
+      const poly = [`${leftX},${eaveY}`, `${rightX},${eaveY}`, ...arcPts.slice().reverse().map(([x,y]) => `${x},${y}`)];
+      archExtra += `<polygon points="${poly.join(' ')}" fill="rgba(56,189,248,.08)" stroke="none"/>`;
+    }
+
+    let parallelExtra = '';
+    if (roofType === 'parallel') {
+      const yTop = eaveY - rise * s;
+      const yBot = eaveY;
+      parallelExtra += `<line x1="${leftX}" y1="${yTop}" x2="${rightX}" y2="${yTop}" stroke="#a3e635" stroke-width="2"/>`;
+      parallelExtra += `<line x1="${leftX}" y1="${yBot}" x2="${rightX}" y2="${yBot}" stroke="#a3e635" stroke-width="2"/>`;
+      for (let i = 0; i <= panels; i++) {
+        const xx = px(-hx + (W * i) / panels);
+        parallelExtra += `<line x1="${xx}" y1="${yBot}" x2="${xx}" y2="${yTop}" stroke="#c084fc" stroke-width="1.4"/>`;
+      }
+      for (let i = 0; i < panels; i++) {
+        const x1 = px(-hx + (W * i) / panels);
+        const x2 = px(-hx + (W * (i+1)) / panels);
+        parallelExtra += `<line x1="${x1}" y1="${yBot}" x2="${x2}" y2="${yTop}" stroke="#f472b6" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+      }
+      parallelExtra += `<polygon points="${leftX},${yTop} ${rightX},${yTop} ${rightX},${yBot} ${leftX},${yBot}" fill="rgba(56,189,248,.08)" stroke="none"/>`;
+    }
+
+    const hemSvg = hem > 0.005 ? `
+      <line x1="${px(-hx-hem)}" y1="${slabTopY}" x2="${leftX}" y2="${slabTopY}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 2" opacity=".8"/>
+      <line x1="${rightX}" y1="${slabTopY}" x2="${px(hx+hem)}" y2="${slabTopY}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 2" opacity=".8"/>
+    ` : '';
+
+    const dimWY = baseY + 22;
+    const dimW = `
+      <line x1="${leftX}" y1="${dimWY}" x2="${rightX}" y2="${dimWY}" stroke="#8ba1b8" stroke-width="1" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+      <line x1="${leftX}" y1="${baseY}" x2="${leftX}" y2="${dimWY+5}" stroke="#8ba1b8" stroke-width=".5" stroke-dasharray="2 2"/>
+      <line x1="${rightX}" y1="${baseY}" x2="${rightX}" y2="${dimWY+5}" stroke="#8ba1b8" stroke-width=".5" stroke-dasharray="2 2"/>
+      <rect x="${cx-42}" y="${dimWY-11}" width="84" height="20" fill="#0a1219"/>
+      <text x="${cx}" y="${dimWY+4}" text-anchor="middle" font-size="12" fill="#e9f0f7" font-weight="600">W = ${fmtNum(W,1)} м</text>
+    `;
+
+    const dimHX = rightX + 22;
+    const dimH = H > 0.01 ? `
+      <line x1="${dimHX}" y1="${eaveY}" x2="${dimHX}" y2="${slabTopY}" stroke="#8ba1b8" stroke-width="1" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+      <line x1="${rightX}" y1="${eaveY}" x2="${dimHX+5}" y2="${eaveY}" stroke="#8ba1b8" stroke-width=".5" stroke-dasharray="2 2"/>
+      <line x1="${rightX}" y1="${slabTopY}" x2="${dimHX+5}" y2="${slabTopY}" stroke="#8ba1b8" stroke-width=".5" stroke-dasharray="2 2"/>
+      <rect x="${dimHX+8}" y="${(eaveY+slabTopY)/2-10}" width="48" height="20" fill="#0a1219"/>
+      <text x="${dimHX+14}" y="${(eaveY+slabTopY)/2+4}" text-anchor="start" font-size="11" fill="#e9f0f7" font-weight="600">H = ${fmtNum(H,2)}</text>
+    ` : '';
+
+    const dimRX = rightX + 78;
+    const dimR = rise > 0.01 ? `
+      <line x1="${dimRX}" y1="${roofTopY}" x2="${dimRX}" y2="${eaveY}" stroke="#8ba1b8" stroke-width="1" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+      <line x1="${rightX}" y1="${roofTopY}" x2="${dimRX+5}" y2="${roofTopY}" stroke="#8ba1b8" stroke-width=".5" stroke-dasharray="2 2"/>
+      <line x1="${rightX}" y1="${eaveY}" x2="${dimRX+5}" y2="${eaveY}" stroke="#8ba1b8" stroke-width=".5" stroke-dasharray="2 2"/>
+      <rect x="${dimRX+8}" y="${(roofTopY+eaveY)/2-10}" width="58" height="20" fill="#0a1219"/>
+      <text x="${dimRX+14}" y="${(roofTopY+eaveY)/2+4}" text-anchor="start" font-size="11" fill="#a3e635" font-weight="600">${roofType === 'parallel' ? 'h' : 'r'} = ${fmtNum(rise,2)}</text>
+    ` : '';
+
+    el.innerHTML = `
+    <svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:auto;display:block">
+      <defs>
+        <marker id="ar2" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 Z" fill="#8ba1b8"/>
+        </marker>
+      </defs>
+      <line x1="${leftX-28}" y1="${slabTopY}" x2="${rightX+28}" y2="${slabTopY}" stroke="#3b5068" stroke-width="1" stroke-dasharray="5 4"/>
+      <rect x="${leftX}" y="${slabTopY}" width="${rightX-leftX}" height="${slabThick*s}" fill="#3d4a5c" stroke="#64748b" stroke-width="1.5"/>
+      <text x="${cx}" y="${slabTopY + slabThick*s/2 + 3}" text-anchor="middle" dominant-baseline="middle" font-size="9.5" fill="#94a3b8">плита</text>
+      ${monoExtra}
+      ${gableExtra}
+      ${archExtra}
+      ${parallelExtra}
+      ${wallsFilm}
+      ${roofSvg}
+      ${filmRoof}
+      ${postsSvg}
+      ${hemSvg}
+      ${dimW}
+      ${dimH}
+      ${dimR}
+      <text x="${cx}" y="${vbH-10}" text-anchor="middle" font-size="10" fill="#8ba1b8">${roofLabel(roofType)} · схема в условном масштабе</text>
+    </svg>`;
+  }
+
+  function roofAreaCalc(roofType, L, W, rise) {
+    if (roofType === 'mono') {
+      const slope = Math.sqrt(W*W + rise*rise);
+      return { roof: L * slope, fronton: W * rise };
+    }
+    if (roofType === 'gable' || roofType === 'tri') {
+      const slope = Math.sqrt((W/2)**2 + rise*rise);
+      return { roof: 2 * L * slope, fronton: W * rise };
+    }
+    if (roofType === 'arch') {
+      const g = archGeom(W, rise);
+      return { roof: L * g.arcLen, fronton: g.segArea };
+    }
+    return { roof: L * W, fronton: 0 };
+  }
+
+  function roofFrameCalc(roofType, L, W, rise, rowsEff, panels, nPosts, n) {
+    const items = [];
+    if (roofType === 'mono') {
+      const slope = Math.sqrt(W*W + rise*rise);
+      items.push({ name:'Стропила', where:'поперёк, в узлах стоек', count: nPosts*n, len: slope });
+      items.push({ name:'Стойка высокого края', where:'в узлах, высота = rise', count: nPosts*n, len: rise });
+      items.push({ name:'Продольные прогоны', where:'вдоль ската', count: rowsEff*n, len: L });
+    } else if (roofType === 'gable' || roofType === 'tri') {
+      const slope = Math.sqrt((W/2)**2 + rise*rise);
+      items.push({ name:'Стропила (2 ската)', where:'край→конёк', count: 2*nPosts*n, len: slope });
+      items.push({ name:'Затяжка (нижний пояс)', where:'поперёк на карнизе', count: nPosts*n, len: W });
+      items.push({ name:'Центральная стойка', where:'конёк→затяжка', count: nPosts*n, len: rise });
+      items.push({ name:'Продольные прогоны', where:'вдоль, на 2 скатах', count: rowsEff*2*n, len: L });
+    } else if (roofType === 'arch') {
+      const g = archGeom(W, rise);
+      items.push({ name:'Арки (дуги)', where:'поперёк, в узлах стоек', count: nPosts*n, len: g.arcLen });
+      items.push({ name:'Продольные прогоны', where:'вдоль, по дуге', count: rowsEff*n, len: L });
+    } else if (roofType === 'parallel') {
+      items.push({ name:'Верхний пояс', where:'2 шт вдоль', count: 2*n, len: L });
+      items.push({ name:'Нижний пояс', where:'2 шт вдоль', count: 2*n, len: L });
+      items.push({ name:'Стойки фермы', where:'между поясами', count: (panels+1)*2*n, len: rise });
+      const diagLen = Math.sqrt((L/panels)**2 + rise*rise);
+      items.push({ name:'Раскосы', where:'зигзаг в панелях', count: panels*2*n, len: diagLen });
+      items.push({ name:'Поперечные связи', where:'в узлах верхнего пояса', count: nPosts*n, len: W });
+      if (rowsEff > 0) items.push({ name:'Продольные прогоны', where:'вдоль, по верхнему поясу', count: rowsEff*n, len: L });
+    }
+    return items;
+  }
+
+  function updateAll() {
+    const L    = Math.max(0.1, parseFloat($('len').value)  || 0.1);
+    const W    = Math.max(0.1, parseFloat($('wid').value)  || 0.1);
+    const H    = Math.max(0,   parseFloat($('hei').value)  || 0);
+    const hem  = Math.max(0,   parseFloat($('hem').value)  || 0);
+    const lap  = Math.max(0,   parseFloat($('lap').value)  || 0);
+    const n    = Math.max(1, Math.round(parseFloat($('cnt').value) || 1));
+    const roll = Math.max(0.1, parseFloat($('roll').value) || 1);
+    const nPosts = Math.max(2, Math.round(parseFloat($('posts').value) || 2));
+    const hstep  = Math.max(0.1, parseFloat($('hstep').value) || 1);
+    const cross  = Math.max(0, Math.round(parseFloat($('cross').value) || 0));
+    const roofType = $('roofType').value;
+    const rise  = Math.max(0.01, parseFloat($('rise').value) || 0.01);
+    const panels = Math.max(2, Math.round(parseFloat($('panels').value) || 2));
+    const rowsMode = $('rowsMode').value;
+    const rowsStep = Math.max(0.5, parseFloat($('rowsStep').value) || 4);
+    const rowsManual = Math.max(1, Math.round(parseFloat($('rows').value) || 1));
+
+    $('panelsField').style.display = (roofType === 'parallel') ? 'block' : 'none';
+    $('rowsAutoField').style.display = (rowsMode === 'auto') ? 'block' : 'none';
+    $('rowsManualField').style.display = (rowsMode === 'manual') ? 'block' : 'none';
+
+    let rowsEff = (rowsMode === 'manual') ? rowsManual : Math.max(2, Math.round(L / rowsStep) + 1);
+
+    const per = 2 * (L + W);
+    const walls = per * H;
+    const hemA = per * hem;
+    const ra = roofAreaCalc(roofType, L, W, rise);
+    const roofA = ra.roof;
+    const frontonA = ra.fronton;
+    const monoHighWall = (roofType === 'mono') ? L * rise : 0;
+
+    const one = walls + roofA + frontonA + hemA + monoHighWall;
+    const raw = one * n;
+    const withLap = raw * (1 + lap / 100);
+    const meters = withLap / roll;
+
+    const tag = n > 1 ? `× ${n} шт` : '';
+    $('tagN2').textContent = tag;
+    $('tagN3').textContent = tag;
+    $('rRoof').textContent = fmt(roofA * n) + ' м²';
+    $('rFronton').textContent = fmt((frontonA + monoHighWall) * n) + ' м²';
+    $('rWalls').textContent = fmt(walls * n) + ' м²';
+    $('rHem').textContent = fmt(hemA * n) + ' м²';
+    $('rPer').textContent = fmt(per, 1) + ' м';
+    $('rRaw').textContent = fmt(raw) + ' м²';
+    $('rLap').textContent = fmt(withLap - raw) + ' м²';
+    $('rTotal').textContent = fmt(withLap);
+    $('rRollW').textContent = fmtNum(roll, 2);
+    $('rMeters').textContent = fmt(meters, 1);
+    $('rMetersUp').textContent = '≈ ' + fmt(Math.ceil(meters * 10) / 10, 1) + ' м с округлением вверх';
+
+    const notes = {
+      mono: `<b>Односкатная:</b> крыша <code>L·√(W²+r²)</code>, фронтоны <code>W·r</code>, надстройка высокого края <code>L·r</code>.`,
+      gable: `<b>Двускатная:</b> крыша <code>2L·√((W/2)²+r²)</code>, фронтоны <code>W·r</code>.`,
+      tri: `<b>Треугольная:</b> крыша <code>2L·√((W/2)²+r²)</code>, фронтоны <code>W·r</code>.`,
+      arch: `<b>Арочная:</b> дуга <code>R·θ</code>, фронтон — сегмент круга.`,
+      parallel: `<b>Параллельные пояса:</b> плоская крыша <code>L·W</code>, ферма внутри каркаса.`,
+    };
+    $('formulaNote').innerHTML = notes[roofType] || '';
+
+    const postXs = postPositions(L, nPosts);
+    const sec = nPosts - 1;
+    const secLen = sec > 0 ? L / sec : L;
+    const postsTotal = postXs.length * 2 * n;
+    const levels = Math.max(1, Math.round(H / hstep));
+    const longTotal = (sec > 0 ? sec : 0) * 2 * levels * n;
+    const longLen = sec > 0 ? secLen : L;
+    const crossTotal = cross * 2 * n;
+    const crossLen = W;
+    const postsMeters = postsTotal * H;
+    const longMeters = longTotal * longLen;
+    const crossMeters = crossTotal * crossLen;
+
+    const roofItems = roofFrameCalc(roofType, L, W, rise, rowsEff, panels, nPosts, n);
+    let roofMeters = 0, roofCount = 0;
+    for (const it of roofItems) { it.total = it.count * it.len; roofMeters += it.total; roofCount += it.count; }
+    const frameMeters = postsMeters + longMeters + crossMeters + roofMeters;
+
+    $('fPostsCnt').textContent = postsTotal;
+    $('fLongCnt').textContent = longTotal;
+    $('fCrossCnt').textContent = crossTotal;
+    $('fRoofCnt').textContent = roofCount;
+    $('fStepCnt').textContent = fmtNum(secLen, 2);
+    $('fRowsCnt').textContent = rowsEff * n;
+
+    let body = '';
+    body += `<tr class="group"><td colspan="5">Стены</td></tr>`;
+    body += row('Вертикальные стойки', '2 ряда вдоль длинных сторон', postsTotal, H, postsMeters);
+    body += row('Продольные связи', 'между стойками на каждом уровне', longTotal, longLen, longMeters);
+    body += row('Торцевые перемычки', 'в двух торцах, по высоте', crossTotal, crossLen, crossMeters);
+    body += `<tr class="group"><td colspan="5">Верх · ${roofLabel(roofType)}</td></tr>`;
+    for (const it of roofItems) body += row(it.name, it.where, it.count, it.len, it.total);
+    body += `<tr><td>ИТОГО каркас</td><td style="text-align:left;font-size:12px">стены + верх</td><td>${postsTotal + longTotal + crossTotal + roofCount}</td><td>—</td><td>${fmt(frameMeters, 2)}</td></tr>`;
+
+    $('fBody').innerHTML = body;
+    $('fTotal').textContent = fmt(frameMeters, 2);
+
+    function row(name, where, cnt, len, total) {
+      return `<tr><td><b>${name}</b></td><td style="text-align:left;font-size:12px;color:var(--muted)">${where}</td><td>${cnt}</td><td>${fmt(len, 2)}</td><td>${fmt(total, 2)}</td></tr>`;
+    }
+
+    drawTopView(L, W, postXs, roofType, rise, panels);
+    drawSection(L, W, H, hem, postXs, hstep, roofType, rise, panels);
+
+    if (typeof window.update3D === 'function') {
+      window.update3D(L, W, H, hem, postXs, hstep, cross, roofType, rise, rowsEff, panels);
+    }
+  }
+
+  window.update3D = function(){};
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', updateAll);
+    el.addEventListener('change', updateAll);
+  });
+  updateAll();
+  window.updateAll = updateAll;
+</script>
+
+<!-- ===== 3D через Three.js + замеры ===== -->
+<script type="module">
+let THREE, OrbitControls;
+try {
+  THREE = await import('three');
+  const m = await import('three/addons/controls/OrbitControls.js');
+  OrbitControls = m.OrbitControls;
+} catch (err) {
+  console.error('Three.js не загрузился:', err);
+  const fb = document.getElementById('three-fallback');
+  if (fb) fb.textContent = 'Не удалось загрузить 3D‑модуль (проверьте соединение).';
+}
+
+if (THREE && OrbitControls) {
+  const container = document.getElementById('three-container');
+  const fallback = document.getElementById('three-fallback');
+  if (fallback) fallback.remove();
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.insertBefore(renderer.domElement, container.firstChild);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a1219);
+
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 5000);
+  camera.position.set(28, 22, 28);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.target.set(0, 1, 0);
+
+  scene.add(new THREE.HemisphereLight(0xbfdbfe, 0x1a2633, 1.35));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.22));
+  const dir1 = new THREE.DirectionalLight(0xffffff, 2.0);
+  dir1.position.set(25, 45, 20);
+  scene.add(dir1);
+  const dir2 = new THREE.DirectionalLight(0x38bdf8, 0.9);
+  dir2.position.set(-25, 18, -25);
+  scene.add(dir2);
+
+  const modelGroup = new THREE.Group();
+  scene.add(modelGroup);
+
+  let grid = null;
+
+  function resize() {
+    const w = container.clientWidth || 1;
+    const h = container.clientHeight || 1;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(container);
+  resize();
+
+  function clearGroup(g) {
+    while (g.children.length) {
+      const c = g.children.pop();
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) {
+        Array.isArray(c.material) ? c.material.forEach(m => m.dispose()) : c.material.dispose();
+      }
+    }
+  }
+
+  function fitCamera(L, W, totalH) {
+    const radius = Math.sqrt(L*L + W*W + totalH*totalH) / 2;
+    const fov = THREE.MathUtils.degToRad(camera.fov);
+    const dist = (radius / Math.sin(fov / 2)) * 1.15;
+    let dir = new THREE.Vector3().subVectors(camera.position, controls.target);
+    if (dir.lengthSq() < 1e-6) dir.set(1, 0.7, 1);
+    dir.normalize();
+    controls.target.set(0, totalH * 0.4, 0);
+    camera.position.copy(controls.target).addScaledVector(dir, dist);
+    controls.update();
+  }
+
+  function makeBeam(a, b, mat, radius = 0.03) {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    if (len < 1e-6) return null;
+    const geo = new THREE.CylinderGeometry(radius, radius, len, 8);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(a).addScaledVector(dir, 0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.clone().normalize());
+    return mesh;
+  }
+
+  function makeQuad(v1, v2, v3, v4, mat) {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array([...v1, ...v2, ...v3, ...v1, ...v3, ...v4]);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, mat);
+  }
+
+  function makeTri(v1, v2, v3, mat) {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array([...v1, ...v2, ...v3]);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, mat);
+  }
+
+  function archGeom(W, rise) {
+    if (rise < 0.01) rise = 0.01;
+    const R = ((W*W/4) + rise*rise) / (2*rise);
+    const yc = rise - R;
+    const halfAngle = Math.asin(Math.min(1, (W/2)/R));
+    return { R, yc, halfAngle };
+  }
+
+  /* ============================================================
+     МОДУЛЬ ЗАМЕРОВ
+     ============================================================ */
+  const measureToggle = document.getElementById('measureToggle');
+  const measureClear = document.getElementById('measureClear');
+  const measureHint = document.getElementById('measureHint');
+  const measureList = document.getElementById('measureList');
+
+  const raycaster = new THREE.Raycaster();
+  const mouseNDC = new THREE.Vector2();
+
+  let measureMode = false;
+  let firstPoint = null;
+  let previewSphere = null;
+  let previewLine = null;
+  let measId = 0;
+  let measurements = [];
+  const MAX_MEAS = 10;
+
+  function formatDist(d) {
+    if (d < 1) return d.toFixed(3) + ' м';
+    if (d < 10) return d.toFixed(2) + ' м';
+    return d.toFixed(2) + ' м';
+  }
+
+  function makeSpriteLabel(text) {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 320;
+    canvas.height = 80;
+    ctx.fillStyle = 'rgba(14, 22, 32, 0.95)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 36px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+
+    const material = new THREE.SpriteMaterial({
+      map: texture,
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      sizeAttenuation: false,
+    });
+    const sprite = new THREE.Sprite(material);
+    sprite.scale.set(0.22, 0.055, 1);
+    sprite.renderOrder = 1001;
+    return sprite;
+  }
+
+  function makeMarker(pos, color = 0xfbbf24) {
+    const r = Math.max(0.05, Math.min(0.12, pos.length() * 0.01 + 0.05));
+    const geo = new THREE.SphereGeometry(r, 16, 16);
+    const mat = new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(pos);
+    mesh.renderOrder = 1000;
+    return mesh;
+  }
+
+  function makeDistanceLine(p1, p2) {
+    const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+    const mat = new THREE.LineBasicMaterial({ color: 0xfbbf24, depthTest: false, transparent: true, opacity: 0.95 });
+    const line = new THREE.Line(geo, mat);
+    line.renderOrder = 999;
+    return line;
+  }
+
+  function raycastPoint(clientX, clientY) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouseNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    mouseNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouseNDC, camera);
+
+    const targets = [];
+    modelGroup.traverse(o => {
+      if (o.isMesh && o.visible) targets.push(o);
+    });
+    const hits = raycaster.intersectObjects(targets, false);
+    if (hits.length > 0) return hits[0].point.clone();
+    return null;
+  }
+
+  function addMeasurement(p1, p2) {
+    const dist = p1.distanceTo(p2);
+    if (dist < 0.002) return;
+
+    const id = ++measId;
+    const m1 = makeMarker(p1);
+    const m2 = makeMarker(p2);
+    modelGroup.add(m1);
+    modelGroup.add(m2);
+
+    const line = makeDistanceLine(p1, p2);
+    modelGroup.add(line);
+
+    const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+    const sprite = makeSpriteLabel(formatDist(dist));
+    sprite.position.copy(mid);
+    sprite.position.y += Math.max(0.15, dist * 0.03);
+    modelGroup.add(sprite);
+
+    const entry = { id, p1: p1.clone(), p2: p2.clone(), dist, m1, m2, line, sprite };
+    measurements.push(entry);
+
+    while (measurements.length > MAX_MEAS) {
+      removeEntry(measurements.shift());
+    }
+    updatePanel();
+  }
+
+  function removeEntry(entry) {
+    if (!entry) return;
+    modelGroup.remove(entry.m1);
+    modelGroup.remove(entry.m2);
+    modelGroup.remove(entry.line);
+    modelGroup.remove(entry.sprite);
+    entry.m1.geometry.dispose();
+    entry.m1.material.dispose();
+    entry.m2.geometry.dispose();
+    entry.m2.material.dispose();
+    entry.line.geometry.dispose();
+    entry.line.material.dispose();
+    if (entry.sprite.material.map) entry.sprite.material.map.dispose();
+    entry.sprite.material.dispose();
+  }
+
+  function clearAllMeasurements() {
+    for (const e of measurements) removeEntry(e);
+    measurements = [];
+    measId = 0;
+    clearPreview();
+    updatePanel();
+  }
+
+  function clearPreview() {
+    if (previewSphere) {
+      modelGroup.remove(previewSphere);
+      previewSphere.geometry.dispose();
+      previewSphere.material.dispose();
+      previewSphere = null;
+    }
+    if (previewLine) {
+      modelGroup.remove(previewLine);
+      previewLine.geometry.dispose();
+      previewLine.material.dispose();
+      previewLine = null;
+    }
+    firstPoint = null;
+  }
+
+  function resetMeasurementsState() {
+    measurements = [];
+    measId = 0;
+    firstPoint = null;
+    previewSphere = null;
+    previewLine = null;
+    updateHintIdle();
+    updatePanel();
+  }
+
+  function updatePanel() {
+    if (!measureList) return;
+    if (measurements.length === 0) {
+      measureList.innerHTML = '<div class="measure-empty">Нет замеров</div>';
+      return;
+    }
+    measureList.innerHTML = measurements.slice().reverse().map(m => `
+      <div class="measure-item">
+        <span class="m-num">#${m.id}</span>
+        <span class="m-val">${formatDist(m.dist)}</span>
+        <button class="m-del" data-id="${m.id}" title="Удалить">×</button>
+      </div>
+    `).join('');
+
+    measureList.querySelectorAll('.m-del').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = +btn.dataset.id;
+        const idx = measurements.findIndex(m => m.id === id);
+        if (idx >= 0) {
+          removeEntry(measurements[idx]);
+          measurements.splice(idx, 1);
+          updatePanel();
+        }
+      });
+    });
+  }
+
+  function updateHintIdle() {
+    if (!measureHint) return;
+    if (!measureMode) {
+      measureHint.textContent = 'Включите режим и укажите 2 точки';
+      measureHint.classList.remove('active');
+    } else if (!firstPoint) {
+      measureHint.textContent = 'Кликните 1-ю точку';
+      measureHint.classList.add('active');
+    } else {
+      measureHint.textContent = 'Кликните 2-ю точку';
+      measureHint.classList.add('active');
+    }
+  }
+
+  if (measureToggle) {
+    measureToggle.addEventListener('click', () => {
+      measureMode = !measureMode;
+      measureToggle.classList.toggle('active', measureMode);
+      measureToggle.textContent = measureMode ? '✓ Замер ВКЛ' : '📏 Замер';
+      if (!measureMode) clearPreview();
+      updateHintIdle();
+    });
+  }
+
+  if (measureClear) {
+    measureClear.addEventListener('click', () => {
+      clearAllMeasurements();
+    });
+  }
+
+  /* Pointer events */
+  let pointerDownPos = null;
+
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    pointerDownPos = { x: e.clientX, y: e.clientY };
+  });
+
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (!measureMode || !pointerDownPos) { pointerDownPos = null; return; }
+    const dx = e.clientX - pointerDownPos.x;
+    const dy = e.clientY - pointerDownPos.y;
+    pointerDownPos = null;
+    if (dx*dx + dy*dy > 16) return;
+
+    const pt = raycastPoint(e.clientX, e.clientY);
+    if (!pt) return;
+
+    if (!firstPoint) {
+      firstPoint = pt;
+      previewSphere = makeMarker(pt, 0x38bdf8);
+      modelGroup.add(previewSphere);
+      updateHintIdle();
+    } else {
+      addMeasurement(firstPoint, pt);
+      clearPreview();
+      updateHintIdle();
+    }
+  });
+
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    if (!measureMode || !firstPoint) return;
+    const pt = raycastPoint(e.clientX, e.clientY);
+    if (!pt) return;
+    if (previewLine) {
+      modelGroup.remove(previewLine);
+      previewLine.geometry.dispose();
+      previewLine.material.dispose();
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints([firstPoint, pt]);
+    const mat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8, depthTest: false, transparent: true, opacity: 0.75
+    });
+    previewLine = new THREE.Line(geo, mat);
+    previewLine.renderOrder = 998;
+    modelGroup.add(previewLine);
+  });
+
+  /* ============================================================
+     Построение модели
+     ============================================================ */
+  function build(L, W, H, hem, postXs, hstep, cross, roofType, rise, rows, panels) {
+    clearGroup(modelGroup);
+    resetMeasurementsState();
+
+    if (grid) {
+      scene.remove(grid);
+      grid.geometry.dispose();
+      grid.material.dispose();
+      grid = null;
+    }
+
+    const slabThick = 0.14;
+    const hx = L / 2, hz = W / 2;
+
+    const gsize = Math.ceil(Math.max(L, W) * 1.6);
+    const gdiv = Math.max(10, Math.round(Math.max(L, W) / 2));
+    grid = new THREE.GridHelper(gsize, gdiv, 0x2a3d52, 0x16222f);
+    grid.material.transparent = true;
+    grid.material.opacity = 0.55;
+    grid.position.y = 0;
+    scene.add(grid);
+
+    const slabMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9, metalness: 0.05 });
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(L, slabThick, W), slabMat);
+    slab.position.y = -slabThick / 2;
+    modelGroup.add(slab);
+
+    const filmMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8, transparent: true, opacity: 0.16,
+      side: THREE.DoubleSide, roughness: 0.3, metalness: 0.1,
+      depthWrite: false
+    });
+    const postMat  = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.5, metalness: 0.3 });
+    const longMat  = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5, metalness: 0.3 });
+    const roofMat  = new THREE.MeshStandardMaterial({ color: 0xa3e635, roughness: 0.5, metalness: 0.3 });
+    const crossMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, roughness: 0.5, metalness: 0.3 });
+
+    const R = Math.max(0.025, Math.min(0.06, L * 0.0016));
+
+    if (H > 0.001) {
+      const wallPZ = new THREE.Mesh(new THREE.PlaneGeometry(L, H), filmMat);
+      wallPZ.position.set(0, H / 2, hz);
+      modelGroup.add(wallPZ);
+      const wallNZ = new THREE.Mesh(new THREE.PlaneGeometry(L, H), filmMat);
+      wallNZ.position.set(0, H / 2, -hz);
+      modelGroup.add(wallNZ);
+      const wallPX = new THREE.Mesh(new THREE.PlaneGeometry(W, H), filmMat);
+      wallPX.rotation.y = Math.PI / 2;
+      wallPX.position.set(hx, H / 2, 0);
+      modelGroup.add(wallPX);
+      const wallNX = new THREE.Mesh(new THREE.PlaneGeometry(W, H), filmMat);
+      wallNX.rotation.y = -Math.PI / 2;
+      wallNX.position.set(-hx, H / 2, 0);
+      modelGroup.add(wallNX);
+    }
+
+    if (hem > 0.005) {
+      const hy = 0.006;
+      const w2 = L + 2 * hem;
+      const strip = (gw, gd, px, pz) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), filmMat);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(px, hy, pz);
+        modelGroup.add(m);
+      };
+      strip(w2, hem, 0, hz + hem / 2);
+      strip(w2, hem, 0, -hz - hem / 2);
+      strip(hem, W, hx + hem / 2, 0);
+      strip(hem, W, -hx - hem / 2, 0);
+    }
+
+    if (roofType === 'mono') {
+      modelGroup.add(makeQuad([-hx, H, -hz], [hx, H, -hz], [hx, H+rise, hz], [-hx, H+rise, hz], filmMat));
+      modelGroup.add(makeTri([-hx, H, -hz], [-hx, H, hz], [-hx, H+rise, hz], filmMat));
+      modelGroup.add(makeTri([ hx, H, -hz], [ hx, H+rise, hz], [ hx, H, hz], filmMat));
+      modelGroup.add(makeQuad([-hx, H, hz], [hx, H, hz], [hx, H+rise, hz], [-hx, H+rise, hz], filmMat));
+    } else if (roofType === 'gable' || roofType === 'tri') {
+      modelGroup.add(makeQuad([-hx, H, -hz], [hx, H, -hz], [hx, H+rise, 0], [-hx, H+rise, 0], filmMat));
+      modelGroup.add(makeQuad([-hx, H+rise, 0], [hx, H+rise, 0], [hx, H, hz], [-hx, H, hz], filmMat));
+      modelGroup.add(makeTri([-hx, H, -hz], [-hx, H, hz], [-hx, H+rise, 0], filmMat));
+      modelGroup.add(makeTri([ hx, H, -hz], [ hx, H, hz], [ hx, H+rise, 0], filmMat));
+    } else if (roofType === 'arch') {
+      const g = archGeom(W, rise);
+      const N = 24;
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const th = -g.halfAngle + 2*g.halfAngle * i / N;
+        pts.push({ z: g.R * Math.sin(th), y: H + g.yc + g.R * Math.cos(th) });
+      }
+      for (let i = 0; i < N; i++) {
+        const p1 = pts[i], p2 = pts[i+1];
+        modelGroup.add(makeQuad(
+          [-hx, p1.y, p1.z], [hx, p1.y, p1.z], [hx, p2.y, p2.z], [-hx, p2.y, p2.z], filmMat
+        ));
+      }
+      for (const sx of [-hx, hx]) {
+        const geo = new THREE.BufferGeometry();
+        const verts = [];
+        verts.push(sx, H, -hz);
+        verts.push(sx, H, hz);
+        for (let i = N; i >= 0; i--) verts.push(sx, pts[i].y, pts[i].z);
+        const idx = [];
+        const nV = verts.length / 3;
+        for (let i = 1; i < nV - 1; i++) idx.push(0, i, i+1);
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        modelGroup.add(new THREE.Mesh(geo, filmMat));
+      }
+    } else if (roofType === 'parallel') {
+      modelGroup.add(makeQuad([-hx, H, -hz], [hx, H, -hz], [hx, H, hz], [-hx, H, hz], filmMat));
+    }
+
+    /* Каркас стен */
+    for (const X of postXs) {
+      for (const pz of [hz, -hz]) {
+        const m = makeBeam(new THREE.Vector3(X, 0, pz), new THREE.Vector3(X, H, pz), postMat, R);
+        if (m) modelGroup.add(m);
+      }
+    }
+    if (postXs.length >= 2) {
+      const levels = Math.max(1, Math.round(H / hstep));
+      const lvStep = H / levels;
+      for (let l = 1; l <= levels; l++) {
+        const y = lvStep * l;
+        for (const pz of [hz, -hz]) {
+          for (let i = 0; i < postXs.length - 1; i++) {
+            const m = makeBeam(
+              new THREE.Vector3(postXs[i], y, pz),
+              new THREE.Vector3(postXs[i+1], y, pz),
+              longMat, R * 0.8
+            );
+            if (m) modelGroup.add(m);
+          }
+        }
+      }
+    }
+    if (cross > 0) {
+      for (const ex of [-hx, hx]) {
+        for (let k = 1; k <= cross; k++) {
+          const y = (H / (cross + 1)) * k;
+          const m = makeBeam(new THREE.Vector3(ex, y, -hz), new THREE.Vector3(ex, y, hz), crossMat, R * 0.7);
+          if (m) modelGroup.add(m);
+        }
+      }
+    }
+
+    /* Каркас крыши */
+    if (roofType === 'mono') {
+      for (const X of postXs) {
+        const m = makeBeam(new THREE.Vector3(X, H, -hz), new THREE.Vector3(X, H+rise, hz), roofMat, R * 0.75);
+        if (m) modelGroup.add(m);
+        const st = makeBeam(new THREE.Vector3(X, H, hz), new THREE.Vector3(X, H+rise, hz), postMat, R * 0.7);
+        if (st) modelGroup.add(st);
+      }
+      for (let r = 0; r < rows; r++) {
+        const t = rows === 1 ? 0.5 : r / (rows - 1);
+        const y = H + rise * t;
+        const z = -hz + W * t;
+        const m = makeBeam(new THREE.Vector3(-hx, y, z), new THREE.Vector3(hx, y, z), longMat, R * 0.55);
+        if (m) modelGroup.add(m);
+      }
+    } else if (roofType === 'gable' || roofType === 'tri') {
+      for (const X of postXs) {
+        const a = new THREE.Vector3(X, H, -hz);
+        const b = new THREE.Vector3(X, H+rise, 0);
+        const c = new THREE.Vector3(X, H, hz);
+        const m1 = makeBeam(a, b, roofMat, R * 0.75);
+        const m2 = makeBeam(b, c, roofMat, R * 0.75);
+        if (m1) modelGroup.add(m1);
+        if (m2) modelGroup.add(m2);
+        const st = makeBeam(new THREE.Vector3(X, H, 0), new THREE.Vector3(X, H+rise, 0), crossMat, R * 0.6);
+        if (st) modelGroup.add(st);
+        const zat = makeBeam(new THREE.Vector3(X, H, -hz), new THREE.Vector3(X, H, hz), crossMat, R * 0.6);
+        if (zat) modelGroup.add(zat);
+      }
+      for (let r = 0; r < rows; r++) {
+        const t = rows === 1 ? 0.5 : r / (rows - 1);
+        const z1 = -hz + hz * t;
+        const y1 = H + rise * t;
+        const m = makeBeam(new THREE.Vector3(-hx, y1, z1), new THREE.Vector3(hx, y1, z1), longMat, R * 0.55);
+        if (m) modelGroup.add(m);
+        const z2 = hz - hz * t;
+        const m2 = makeBeam(new THREE.Vector3(-hx, y1, z2), new THREE.Vector3(hx, y1, z2), longMat, R * 0.55);
+        if (m2) modelGroup.add(m2);
+      }
+    } else if (roofType === 'arch') {
+      const g = archGeom(W, rise);
+      const N = 8;
+      for (const X of postXs) {
+        for (let i = 0; i < N; i++) {
+          const th1 = -g.halfAngle + 2*g.halfAngle * i / N;
+          const th2 = -g.halfAngle + 2*g.halfAngle * (i+1) / N;
+          const p1 = new THREE.Vector3(X, H + g.yc + g.R*Math.cos(th1), g.R*Math.sin(th1));
+          const p2 = new THREE.Vector3(X, H + g.yc + g.R*Math.cos(th2), g.R*Math.sin(th2));
+          const m = makeBeam(p1, p2, roofMat, R * 0.65);
+          if (m) modelGroup.add(m);
+        }
+      }
+      for (let r = 0; r < rows; r++) {
+        const t = rows === 1 ? 0.5 : r / (rows - 1);
+        const th = -g.halfAngle + 2*g.halfAngle * t;
+        const yy = H + g.yc + g.R*Math.cos(th);
+        const zz = g.R*Math.sin(th);
+        const m = makeBeam(new THREE.Vector3(-hx, yy, zz), new THREE.Vector3(hx, yy, zz), longMat, R * 0.5);
+        if (m) modelGroup.add(m);
+      }
+    } else if (roofType === 'parallel') {
+      const yTop = H;
+      const yBot = H - rise;
+      for (const pz of [hz, -hz]) {
+        const m = makeBeam(new THREE.Vector3(-hx, yTop, pz), new THREE.Vector3(hx, yTop, pz), roofMat, R * 0.7);
+        if (m) modelGroup.add(m);
+        const m2 = makeBeam(new THREE.Vector3(-hx, yBot, pz), new THREE.Vector3(hx, yBot, pz), roofMat, R * 0.7);
+        if (m2) modelGroup.add(m2);
+      }
+      for (let i = 0; i <= panels; i++) {
+        const X = -hx + (L * i) / panels;
+        for (const pz of [hz, -hz]) {
+          const m = makeBeam(new THREE.Vector3(X, yBot, pz), new THREE.Vector3(X, yTop, pz), crossMat, R * 0.55);
+          if (m) modelGroup.add(m);
+        }
+      }
+      for (let i = 0; i < panels; i++) {
+        const X1 = -hx + (L * i) / panels;
+        const X2 = -hx + (L * (i+1)) / panels;
+        for (const pz of [hz, -hz]) {
+          const m = makeBeam(new THREE.Vector3(X1, yBot, pz), new THREE.Vector3(X2, yTop, pz), longMat, R * 0.5);
+          if (m) modelGroup.add(m);
+        }
+      }
+      for (const X of postXs) {
+        const m = makeBeam(new THREE.Vector3(X, yTop, -hz), new THREE.Vector3(X, yTop, hz), crossMat, R * 0.6);
+        if (m) modelGroup.add(m);
+      }
+      for (let r = 0; r < rows; r++) {
+        const t = rows === 1 ? 0.5 : r / (rows - 1);
+        const z = -hz + W * t;
+        const m = makeBeam(new THREE.Vector3(-hx, yTop, z), new THREE.Vector3(hx, yTop, z), longMat, R * 0.5);
+        if (m) modelGroup.add(m);
+      }
+    }
+
+    for (const pz of [hz, -hz]) {
+      const m = makeBeam(new THREE.Vector3(-hx, H, pz), new THREE.Vector3(hx, H, pz), postMat, R * 0.6);
+      if (m) modelGroup.add(m);
+    }
+
+    fitCamera(L, W, H + rise + slabThick);
+  }
+
+  window.update3D = function(L, W, H, hem, postXs, hstep, cross, roofType, rise, rows, panels) {
+    build(L, W, H, hem, postXs, hstep, cross, roofType, rise, rows, panels);
+  };
+
+  (function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+
+  if (typeof window.updateAll === 'function') {
+    window.updateAll();
+  } else {
+    build(26, 4, 2, 0.15, [-13, 13], 1, 2, 'gable', 1, 3, 4);
+  }
+}
+</script>
+</body>
+</html>

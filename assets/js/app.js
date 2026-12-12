@@ -3,10 +3,14 @@ const MODULES=[
 {id:"schedule",title:"График работ",description:"Месячное планирование, сроки и загрузка работ.",icon:"▦",category:"Планирование",src:"./modules/schedule/index.html",featured:true},
 {id:"readiness",title:"Отчёт готовности",description:"Учёт готовности, расчёты и отчётность.",icon:"✓",category:"Контроль",src:"./modules/readiness/index.html",featured:true},
 {id:"geodesy",title:"Геодезия и нивелирование",description:"Геодезические инструменты и полевые измерения.",icon:"⌖",category:"Геодезия",src:"./modules/geodesy/index.html",featured:true},
+{id:"GeoLispCAD_Studio",title:"GeoLispCAD_Studio",description:"Это инженерный прототип, не сертифицированный геодезический продукт.",icon:"⌖",category:"Геодезия",src:"./modules/GeoLispCAD_Studio/index.html",featured:true},
 {id:"calculations",title:"Строительные расчёты",description:"Объёмы, материалы и расчёты конструкций.",icon:"∑",category:"Расчёты",src:"./modules/calculations/index.html",planned:true},
 {id:"documents",title:"Документы проекта",description:"Документы проекта.",icon:"⊟",category:"Документы",src:"./modules/documents/index.html",planned:true},
+{id:"stena",title:"Инженерно-графический редактор",description:"инструменты и полевые измерения.",icon:"∑",category:"Расчёты",src:"./modules/stena/index.html",featured:true},
 {id:"armatura",title:"Калькулятор арматуры",description:"Калькулятор арматуры фундаментной плиты.",icon:"⍈",category:"Калькулятор",src:"./modules/armatura/index.html",featured:true},
 {id:"vkzurnal",title:"Журнал входного контроля",description:"Журнал входного контроля.",icon:"⍈",category:"Журналы",src:"./modules/vkzurnal/index.html",featured:true},
+{id:"progrev",title:"Калькулятор Прогрева",description:"Калькулятор прогрева фундаментной плиты.",icon:"⍈",category:"Калькулятор",src:"./modules/progrev/index.html",featured:true},
+{id:"teplyak",title:"Калькулятор Тепляка",description:"Калькулятор тепляка под прогрев фундаментной плиты.",icon:"⍈",category:"Калькулятор",src:"./modules/teplyak/index.html",featured:true},
 {id:"raznoe",title:"ProgrammYankov — дополнительные ресурсы",description:"ProgrammYankov — дополнительные ресурсы.",icon:"📢",category:"Ресурсы",src:"./modules/raznoe/index.html",featured:true}
 ];
 const $=s=>document.querySelector(s), featured=$("#featured"), all=$("#allModules"), frame=$("#frame");

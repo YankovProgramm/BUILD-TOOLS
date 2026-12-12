@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GeoLispCAD Studio — ProgrammYankov v0.4</title>
+<style>
+:root{--bg:#111820;--panel:#1b2632;--panel2:#222f3d;--line:#344454;--text:#e6edf3;--muted:#9aabba;--accent:#36a3e8;--green:#49c58b;--orange:#f0b45d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px "Segoe UI",Arial,sans-serif;overflow:hidden}
+header{height:48px;background:#17212b;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 14px;gap:18px}
+.brand{font-size:16px;font-weight:700;letter-spacing:.3px}.brand span{color:var(--accent)}.menu{color:#c6d1dc;display:flex;gap:16px}.right{margin-left:auto;color:var(--muted)}
+.ribbon{height:84px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:stretch;padding:7px 10px;gap:7px;overflow:auto}
+.group{display:flex;align-items:center;gap:5px;border-right:1px solid var(--line);padding:0 10px 12px 2px;position:relative}.group small{position:absolute;bottom:0;left:2px;color:var(--muted);font-size:10px}
+button,.filebtn{background:var(--panel2);border:1px solid #405263;color:var(--text);padding:7px 9px;border-radius:5px;cursor:pointer;font:inherit;white-space:nowrap}
+button:hover,.filebtn:hover{border-color:var(--accent);background:#2a3d50}button.primary{background:#126b9e;border-color:#238cc4}button.active{background:#174d70;border-color:var(--accent)}
+input,select{background:#101820;border:1px solid #435465;color:var(--text);padding:6px;border-radius:4px;min-width:0}
+main{height:calc(100vh - 176px);display:grid;grid-template-columns:235px 1fr 255px;min-height:300px}
+aside{background:var(--panel);overflow:auto;padding:12px;border-right:1px solid var(--line)}aside.rightpanel{border-right:0;border-left:1px solid var(--line)}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:#aab9c7;margin:4px 0 12px}
+.section{border-bottom:1px solid var(--line);padding:0 0 13px;margin-bottom:13px}.row{display:flex;align-items:center;gap:6px;margin:7px 0}.row label{color:var(--muted);flex:1}.row input{width:90px}
+.workspace{position:relative;min-width:0;background:#0d141b;display:flex;flex-direction:column}
+.viewtabs{height:34px;background:#17212b;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 10px;gap:6px}
+.viewtabs button{padding:5px 12px}.canvaswrap{flex:1;position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%;cursor:crosshair}
+.hint{position:absolute;left:12px;bottom:10px;background:#17212bdc;border:1px solid #405263;padding:7px 10px;border-radius:5px;color:var(--muted);pointer-events:none}
+.status{height:26px;background:#17212b;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 10px;color:var(--muted);gap:18px;font-size:11px}
+.statright{margin-left:auto}
+table{width:100%;border-collapse:collapse;font-size:11px}td,th{padding:5px 3px;border-bottom:1px solid #334351;text-align:right}th{color:var(--muted);font-weight:500}td:first-child,th:first-child{text-align:left}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:7px}.kpi div{background:#14202a;border:1px solid var(--line);border-radius:5px;padding:8px}.kpi b{display:block;font-size:16px;color:#eaf4fb}.kpi small{color:var(--muted)}
+.note{color:var(--muted);font-size:11px;line-height:1.45}.fileinput{display:none}.toolgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media(max-width:900px){main{grid-template-columns:190px 1fr}.rightpanel{display:none}.menu{display:none}}
+@media(max-width:620px){main{grid-template-columns:1fr}.leftpanel{display:none}.ribbon{height:76px}.group{padding-right:5px}header{height:42px}}
+</style></head>
+<body>
+<header><div class="brand">GeoLispCAD <span>STUDIO BETA Test</span></div><div class="menu"><span>Файл</span><span>Поверхность</span><span>Геодезия</span><span>Анализ</span><span>Вид</span></div><div class="right">ProgrammYankov Civil Edition · v0.4.0</div></header>
+<div class="ribbon">
+ <div class="group"><button onclick="newProject()">Новый</button><button onclick="saveProject()">Сохранить</button><label class="filebtn">Открыть<input class="fileinput" type="file" accept=".json,.GeoLispCAD" onchange="openProject(event)"></label><small>Проект</small></div>
+ <div class="group"><label class="filebtn">Импорт XYZ / CSV<input class="fileinput" type="file" accept=".csv,.txt,.xyz" onchange="importPoints(event)"></label><button onclick="exportCSV()">Экспорт CSV</button><small>Точки</small></div>
+ <div class="group"><button class="active" id="addMode" onclick="setMode('add')">＋ Точка</button><button onclick="setMode('select')" id="selectMode">Выбор</button><button onclick="clearPoints()">Очистить</button><small>Редактирование</small></div>
+ <div class="group"><button class="primary" onclick="buildTIN()">Построить TIN</button><button onclick="exportDXF()">Экспорт DXF</button><small>Поверхность</small></div>
+ <div class="group"><button onclick="toggleContours()">Горизонтали</button><button onclick="toggleTriangles()">Треугольники</button><small>Отображение</small></div>
+ <div class="group"><button onclick="fitView()">Вписать</button><button onclick="loadDemo()">Демо-данные</button><small>Вид</small></div>
+ <div class="group"><button onclick="setMode('breakline')">Линия перелома</button><button onclick="setMode('boundary')">Граница</button><button onclick="setMode('editTin')">Правка TIN</button><small>Поверхность</small></div>
+ <div class="group"><label class="filebtn">Импорт LandXML<input class="fileinput" type="file" accept=".xml,.landxml" onchange="importLandXML(event)"></label><label class="filebtn">Импорт DXF<input class="fileinput" type="file" accept=".dxf" onchange="importDXF(event)"></label><small>Форматы</small></div>
+ <div class="group"><button onclick="compareSurface()">Сравнить поверхности</button><button onclick="makeProfile()">Профиль</button><button onclick="exportProfileCSV()">CSV профиля</button><small>Анализ</small></div>
+</div>
+<main>
+<aside class="leftpanel">
+ <div class="section"><h3>Дерево проекта</h3>
+  <div class="row"><input type="checkbox" checked id="showPoints" onchange="draw()"><label for="showPoints">Геодезические точки</label></div>
+  <div class="row"><input type="checkbox" checked id="showTIN" onchange="draw()"><label for="showTIN">TIN поверхность</label></div>
+  <div class="row"><input type="checkbox" checked id="showContours" onchange="draw()"><label for="showContours">Горизонтали</label></div>
+  <div class="row"><input type="checkbox" id="showLabels" onchange="draw()"><label for="showLabels">Подписи отметок</label></div>
+  <div class="row"><input type="checkbox" id="showBreaks" checked onchange="draw()"><label for="showBreaks">Линии перелома</label></div>
+  <div class="row"><input type="checkbox" id="showBoundary" checked onchange="draw()"><label for="showBoundary">Граница поверхности</label></div>
+ </div>
+ <div class="section"><h3>Инструменты</h3><div class="toolgrid">
+ <button onclick="setMode('add')">Добавить точку</button><button onclick="setMode('select')">Выбрать</button>
+ <button onclick="buildTIN()">Построить TIN</button><button onclick="fitView()">Вписать план</button></div>
+ </div>
+ <div class="section"><h3>Параметры поверхности</h3>
+ <div class="row"><label>Шаг горизонталей, м</label><input id="interval" type="number" value="0.5" min="0.01" step="0.1" onchange="draw()"></div>
+ <div class="row"><label>Основная через</label><input id="majorEvery" type="number" value="5" min="1" step="1" onchange="draw()"></div>
+ <div class="row"><label>Размер точки</label><input id="ptSize" type="number" value="4" min="1" max="12" onchange="draw()"></div>
+ <div class="row"><label>Порог подписи, м</label><input id="labelStep" type="number" value="2" min="0.1" step="0.1"></div>
+ <div class="row"><label>Шаг расчётной сетки, м</label><input id="volStep" type="number" value="2" min="0.2" step="0.5"></div>
+ </div>
+ <div class="section"><h3>Данные</h3><div class="kpi"><div><b id="pointCount">0</b><small>Точек</small></div><div><b id="triCount">0</b><small>Треугольников</small></div></div></div>
+ <p class="note">Импорт: CSV/TXT/XYZ. Поддерживаются разделители запятая, точка с запятой, табуляция и пробел. Колонки X, Y, Z или ID, X, Y, Z.</p>
+</aside>
+<section class="workspace">
+ <div class="viewtabs"><button class="active" id="planTab" onclick="setView('plan')">План 2D</button><button id="view3dTab" onclick="setView('3d')">Модель 3D</button><span class="right" id="viewInfo">Вид сверху · XY</span></div>
+ <div class="canvaswrap"><canvas id="cv"></canvas><div class="hint" id="hint">Режим: добавление точек · щёлкните по полю, чтобы добавить точку</div></div>
+ <div class="status"><span id="coords">X: — Y: — Z: —</span><span id="scaleInfo">Масштаб: 1:1</span><span class="statright" id="message">Готово</span></div>
+</section>
+<aside class="rightpanel">
+ <div class="section"><h3>Свойства точки</h3><div class="row"><label>Номер</label><input id="propId" readonly></div>
+ <div class="row"><label>X</label><input id="propX" type="number" step="0.001"></div>
+ <div class="row"><label>Y</label><input id="propY" type="number" step="0.001"></div>
+ <div class="row"><label>Z</label><input id="propZ" type="number" step="0.001"></div>
+ <div class="row"><label>Код</label><input id="propCode" placeholder="Например, рельеф"></div>
+ <button class="primary" style="width:100%" onclick="updateSelected()">Применить изменения</button>
+ <button style="width:100%;margin-top:5px" onclick="deleteSelected()">Удалить точку</button>
+ </div>
+ <div class="section"><h3>Статистика рельефа</h3><div class="kpi">
+ <div><b id="minZ">—</b><small>Мин. отметка</small></div><div><b id="maxZ">—</b><small>Макс. отметка</small></div>
+ <div><b id="avgZ">—</b><small>Средняя</small></div><div><b id="rangeZ">—</b><small>Перепад</small></div></div>
+ </div>
+ <div class="section"><h3>Линии и границы</h3>
+ <p class="note">В режиме «Линия перелома» или «Граница» выбирайте существующие точки по очереди. Двойной щелчок завершает линию. Для замыкания границы повторно выберите первую точку.</p>
+ <div class="row"><label>Линий перелома</label><b id="breakCount">0</b></div>
+ <div class="row"><label>Вершин границы</label><b id="boundCount">0</b></div>
+ <button style="width:100%" onclick="finishFeature()">Завершить линию</button>
+ <button style="width:100%;margin-top:5px" onclick="clearFeatures()">Очистить линии/границу</button>
+ </div>
+ <div class="section"><h3>Система координат</h3>
+ <div class="row"><label>Единицы</label><select id="units"><option>м</option><option>мм</option><option>фут</option></select></div>
+ <div class="row"><label>EPSG</label><input id="epsg" value="—"></div>
+ <p class="note">Система координат пока информационная. Преобразование координат и геодезические датумы будут добавлены в следующем этапе.</p>
+ </div>
+ <div class="section"><h3>Измерения</h3><div class="row"><label>Площадь TIN</label><b id="area">—</b></div>
+ <div class="row"><label>Выемка</label><b id="cutVol">—</b></div><div class="row"><label>Насыпь</label><b id="fillVol">—</b></div>
+ <div class="row"><label>Баланс</label><b id="netVol">—</b></div></div>
+</aside>
+</main>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let pts=[],tris=[],mode='add',view='plan',selected=-1,contoursOn=true,trianglesOn=true,scale=1,ox=0,oy=0,drag=null,projectName='Новый проект';
+let breaklines=[],boundary=[],featureDraft=[],referencePts=[],profileLine=[],profileData=null,removedTriangles=new Set(),yaw=.72,pitch=.36;
+const $=id=>document.getElementById(id);
+function msg(s){$('message').textContent=s}
+function resize(){let r=cv.getBoundingClientRect();cv.width=Math.max(1,r.width*devicePixelRatio);cv.height=Math.max(1,r.height*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);draw()}
+window.addEventListener('resize',resize);
+function bounds(){if(!pts.length)return {minX:-10,maxX:10,minY:-10,maxY:10,minZ:0,maxZ:1};return {minX:Math.min(...pts.map(p=>p.x)),maxX:Math.max(...pts.map(p=>p.x)),minY:Math.min(...pts.map(p=>p.y)),maxY:Math.max(...pts.map(p=>p.y)),minZ:Math.min(...pts.map(p=>p.z)),maxZ:Math.max(...pts.map(p=>p.z))}}
+function fitView(){if(!pts.length){scale=1;ox=cv.clientWidth/2;oy=cv.clientHeight/2;draw();return}let b=bounds(),w=cv.clientWidth,h=cv.clientHeight,dx=Math.max(b.maxX-b.minX,1),dy=Math.max(b.maxY-b.minY,1);scale=Math.min((w-80)/dx,(h-80)/dy);ox=w/2-(b.minX+b.maxX)/2*scale;oy=h/2+(b.minY+b.maxY)/2*scale;draw()}
+function screen(p){if(view==='plan')return {x:ox+p.x*scale,y:oy-p.y*scale};let b=bounds(),zscale=scale*.65,xx=p.x-(b.minX+b.maxX)/2,yy=p.y-(b.minY+b.maxY)/2,zz=p.z-(b.minZ+b.maxZ)/2;let xr=xx*Math.cos(yaw)-yy*Math.sin(yaw),yr=xx*Math.sin(yaw)+yy*Math.cos(yaw);return {x:ox+xr*scale*.9,y:oy+yr*scale*Math.sin(pitch)-zz*zscale}}
+function world(s){return {x:(s.x-ox)/scale,y:(oy-s.y)/scale}}
+function draw(){
+ let w=cv.clientWidth,h=cv.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0d141b';ctx.fillRect(0,0,w,h);
+ // subtle grid in plan
+ if(view==='plan'){let step=niceStep(80/Math.max(scale,.00001));let a=world({x:0,y:h}),b=world({x:w,y:0});ctx.strokeStyle='#1b2a36';ctx.lineWidth=1;for(let x=Math.floor(a.x/step)*step;x<b.x;x+=step){let sx=ox+x*scale;ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,h);ctx.stroke()}for(let y=Math.floor(a.y/step)*step;y<b.y;y+=step){let sy=oy-y*scale;ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(w,sy);ctx.stroke()}}
+ if(pts.length&&$('showTIN').checked&&tris.length){for(let t of tris){let a=screen(pts[t[0]]),b=screen(pts[t[1]]),c=screen(pts[t[2]]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();let z=(pts[t[0]].z+pts[t[1]].z+pts[t[2]].z)/3,bb=bounds(),q=(z-bb.minZ)/(bb.maxZ-bb.minZ||1);ctx.fillStyle=view==='plan'?`rgba(46,125,155,${.08+.18*q})`:`rgba(${40+q*40},${105+q*95},${135+q*70},.68)`;ctx.fill();if(trianglesOn){ctx.strokeStyle=view==='plan'?'#47758a':'#9ab9c5';ctx.lineWidth=.7;ctx.stroke()}}}
+ if(view==='plan'&&contoursOn&&tris.length)drawContours();
+ if($('showPoints').checked){pts.forEach((p,i)=>{let s=screen(p);ctx.beginPath();ctx.arc(s.x,s.y,Number($('ptSize').value)+(i===selected?2:0),0,Math.PI*2);ctx.fillStyle=i===selected?'#ffbf69':'#48b5ed';ctx.fill();ctx.strokeStyle='#08131c';ctx.lineWidth=1.5;ctx.stroke();if($('showLabels').checked){ctx.fillStyle='#d9e7ef';ctx.font='11px Segoe UI';ctx.fillText(`${p.id}: ${p.z.toFixed(2)}`,s.x+7,s.y-7)}})}
+ if($('showBreaks')?.checked)drawLines(breaklines,'#ff8b67',2.4,false);
+ if($('showBoundary')?.checked&&boundary.length)drawLines([boundary],'#f0c66e',2.2,true);
+ if(featureDraft.length)drawLines([featureDraft],'#ffffff',1.8,false);
+ if(profileLine.length)drawLines([profileLine],'#b78cff',2.2,false);
+ if(profileData)drawProfileOverlay();
+ $('pointCount').textContent=pts.length;$('triCount').textContent=tris.length;updateStats();
+}
+function niceStep(v){let p=Math.pow(10,Math.floor(Math.log10(Math.max(v,1e-8)))),n=v/p;return (n<2?1:n<5?2:5)*p}
+function hitsafeContourLabel(t,z){if(!t)return null;let a=pts[t[0]],b=pts[t[1]],c=pts[t[2]],p={x:(a.x+b.x+c.x)/3,y:(a.y+b.y+c.y)/3};return screen(p)}
+function drawContours(){
+ let step=Math.max(.001,Number($('interval').value)||.5),b=bounds(),start=Math.ceil(b.minZ/step)*step,end=b.maxZ,idx=0,labels=[],ls=Math.max(1,Number($('labelStep')?.value)||2);
+ for(let z=start;z<=end+step*.001&&idx<300;z+=step,idx++){let k=Math.round(z/step),major=k%Math.max(1,Number($('majorEvery').value)||5)===0;ctx.beginPath();let has=false,best=null;
+  for(let t of tris){let hits=[];for(let [i,j] of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]]){let a=pts[i],c=pts[j];if((a.z<=z&&c.z>z)||(c.z<=z&&a.z>z)){let f=(z-a.z)/(c.z-a.z);hits.push(screen({x:a.x+(c.x-a.x)*f,y:a.y+(c.y-a.y)*f,z}))}}
+   if(hits.length===2){ctx.moveTo(hits[0].x,hits[0].y);ctx.lineTo(hits[1].x,hits[1].y);has=true;let L=Math.hypot(hits[1].x-hits[0].x,hits[1].y-hits[0].y);if(!best||L>best.L)best={L,a:hits[0],b:hits[1]}}}
+  if(has){ctx.strokeStyle=major?'#e7b65f':'#9bba9d';ctx.lineWidth=major?1.7:0.8;ctx.stroke();if(major&&view==='plan'&&best&&best.L>14&&k%Math.max(1,Math.round(ls/step))===0)labels.push({z,...best})}}
+ ctx.font='10px Segoe UI';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(let l of labels){let ang=Math.atan2(l.b.y-l.a.y,l.b.x-l.a.x);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;let mx=(l.a.x+l.b.x)/2,my=(l.a.y+l.b.y)/2,txt=l.z.toFixed(2),w=ctx.measureText(txt).width+4;ctx.save();ctx.translate(mx,my);ctx.rotate(ang);ctx.fillStyle='#0d141b';ctx.fillRect(-w/2,-6,w,12);ctx.fillStyle='#f0c66e';ctx.fillText(txt,0,0);ctx.restore()}
+ ctx.textAlign='start';ctx.textBaseline='alphabetic'}
+
+function drawLines(collection,color,width,closed){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash([]);for(let line of collection){if(line.length<2)continue;ctx.beginPath();let a=screen(pts[line[0]]);ctx.moveTo(a.x,a.y);for(let k=1;k<line.length;k++){let q=screen(pts[line[k]]);ctx.lineTo(q.x,q.y)}if(closed)ctx.closePath();ctx.stroke()}ctx.restore()}
+function finishFeature(){if(featureDraft.length>=2){if(mode==='breakline')breaklines.push([...featureDraft]);else if(mode==='boundary'){boundary=[...featureDraft];tris=[]}featureDraft=[];draw();msg('Объект сохранён')}else msg('Выберите минимум две точки')}
+function clearFeatures(){breaklines=[];boundary=[];featureDraft=[];draw();msg('Линии и граница очищены')}
+function pointInPoly(p,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let a=pts[poly[i]],b=pts[poly[j]];if(((a.y>p.y)!=(b.y>p.y))&&(p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y+1e-20)+a.x))inside=!inside}return inside}
+function filterByBoundary(){return;tris=tris.filter(t=>{let p={x:(pts[t[0]].x+pts[t[1]].x+pts[t[2]].x)/3,y:(pts[t[0]].y+pts[t[1]].y+pts[t[2]].y)/3};return pointInPoly(p,boundary)})}
+function drawProfileOverlay(){let w=cv.clientWidth,h=cv.clientHeight,x=w-310,y=18,pw=290,ph=125;ctx.save();ctx.fillStyle='#111c26ee';ctx.strokeStyle='#8194a4';ctx.fillRect(x,y,pw,ph);ctx.strokeRect(x,y,pw,ph);ctx.fillStyle='#e6edf3';ctx.font='11px Segoe UI';ctx.fillText('Продольный профиль · расстояние / отметка',x+8,y+14);if(profileData&&profileData.length>1){let zs=profileData.map(p=>p.z),mn=Math.min(...zs),mx=Math.max(...zs),span=mx-mn||1;ctx.strokeStyle='#61c7a2';ctx.lineWidth=1.5;ctx.beginPath();profileData.forEach((p,i)=>{let xx=x+10+i/(profileData.length-1)*(pw-20),yy=y+ph-12-(p.z-mn)/span*(ph-40);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.stroke();ctx.fillStyle='#aab9c7';ctx.fillText(`Z ${mn.toFixed(2)} — ${mx.toFixed(2)} м`,x+8,y+ph-4)}ctx.restore()}
+function makeProfile(){if(pts.length<2){msg('Недостаточно точек');return}profileLine=[];profileData=null;mode='profile';$('hint').textContent='Профиль: выберите начальную и конечную точку';msg('Выберите две точки для профиля')}
+function pk(d){let k=Math.floor(d/100+1e-9);return 'ПК'+k+'+'+(d-k*100).toFixed(2).padStart(5,'0')}
+function createProfile(a,b){let dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),n=Math.max(20,Math.min(500,Math.ceil(len/Math.max(.2,Number($('volStep').value)||2)))),data=[],gaps=0;
+ for(let i=0;i<=n;i++){let f=i/n,p={x:a.x+dx*f,y:a.y+dy*f},z=interpolateTIN(p);if(z!==null)data.push({d:len*f,x:p.x,y:p.y,z});else gaps++}
+ profileData=data;draw();msg(`Профиль: ${data.length} точек, длина ${len.toFixed(2)} м`+(gaps?` · вне TIN: ${gaps}`:''))}
+function exportProfileCSV(){if(!profileData||profileData.length<2){msg('Сначала постройте профиль');return}
+ let rows=['Пикет;Расстояние;X;Y;Z;Уклон_%'];profileData.forEach((p,i)=>{let sl=i?((p.z-profileData[i-1].z)/((p.d-profileData[i-1].d)||1)*100).toFixed(2):'';rows.push([pk(p.d),p.d.toFixed(3),p.x.toFixed(3),p.y.toFixed(3),p.z.toFixed(3),sl].join(';'))});download('\ufeff'+rows.join('\n'),'profile.csv','text/csv;charset=utf-8');msg('Профиль экспортирован в CSV')}
+
+function baryZ(p,a,b,c){let den=(b.y-c.y)*(a.x-c.x)+(c.x-b.x)*(a.y-c.y);if(Math.abs(den)<1e-12)return null;let u=((b.y-c.y)*(p.x-c.x)+(c.x-b.x)*(p.y-c.y))/den,v=((c.y-a.y)*(p.x-c.x)+(a.x-c.x)*(p.y-c.y))/den,w=1-u-v;if(u>=-1e-8&&v>=-1e-8&&w>=-1e-8)return u*a.z+v*b.z+w*c.z;return null}
+function makeSurface(P,T){let minX=1e99,minY=1e99,maxX=-1e99,maxY=-1e99;for(let t of T)for(let i of t){let q=P[i];minX=Math.min(minX,q.x);maxX=Math.max(maxX,q.x);minY=Math.min(minY,q.y);maxY=Math.max(maxY,q.y)}
+ let N=Math.max(1,Math.ceil(Math.sqrt(T.length))),gx=(maxX-minX)/N||1,gy=(maxY-minY)/N||1,cells=new Map();
+ T.forEach((t,k)=>{let xs=t.map(i=>P[i].x),ys=t.map(i=>P[i].y),x0=Math.floor((Math.min(...xs)-minX)/gx),x1=Math.floor((Math.max(...xs)-minX)/gx),y0=Math.floor((Math.min(...ys)-minY)/gy),y1=Math.floor((Math.max(...ys)-minY)/gy);for(let a=x0;a<=x1;a++)for(let c=y0;c<=y1;c++){let key=a+','+c;(cells.get(key)||cells.set(key,[]).get(key)).push(k)}});
+ return {minX,minY,maxX,maxY,z(p){if(p.x<minX||p.x>maxX||p.y<minY||p.y>maxY)return null;let l=cells.get(Math.min(N-1,Math.floor((p.x-minX)/gx))+','+Math.min(N-1,Math.floor((p.y-minY)/gy)));if(!l)return null;for(let k of l){let t=T[k],z=baryZ(p,P[t[0]],P[t[1]],P[t[2]]);if(z!==null)return z}return null}}}
+let curSurf=null;function interpolateTIN(p){if(!curSurf||curSurf.T!==tris)curSurf=Object.assign(makeSurface(pts,tris),{T:tris});return curSurf.z(p)}
+
+function compareSurface(){if(!tris.length){msg('Сначала постройте TIN текущей поверхности');return}if(!referencePts.length){let f=document.createElement('input');f.type='file';f.accept='.csv,.txt,.xyz';f.onchange=e=>{let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{referencePts=parseXYZ(r.result);calculateVolumes();};r.readAsText(file)};f.click();return}calculateVolumes()}
+function parseXYZ(text){let out=[];for(let line of text.split(/\r?\n/)){let q=line.trim();if(!q||/^[#;]/.test(q))continue;let a=q.includes(';')?q.split(';'):q.includes('\t')?q.split('\t'):q.includes(',')?q.split(','):q.split(/\s+/);let n=a.map(v=>Number(v.trim().replace(',','.')));if(n.length>=3&&n.slice(-3).every(Number.isFinite)){let x,y,z;if(n.length>=4)[,x,y,z]=n;else [x,y,z]=n;out.push({x,y,z})}}return out}
+function idwZ(p,arr){let near=arr.map(q=>({q,d:Math.hypot(q.x-p.x,q.y-p.y)})).sort((a,b)=>a.d-b.d).slice(0,8);if(!near.length)return null;if(near[0].d<1e-8)return near[0].q.z;let sw=0,sz=0;for(let a of near){let w=1/(a.d*a.d);sw+=w;sz+=w*a.q.z}return sz/sw}
+function calculateVolumes(){if(referencePts.length<3){msg('Для сравнения нужно минимум 3 точки поверхности-основания');return}
+ let refT=triangulate(referencePts),ref=makeSurface(referencePts,refT),cur=makeSurface(pts,tris),s=Math.max(.2,Number($('volStep').value)||2),cut=0,fill=0,both=0,only=0,cells=0;
+ for(let x=cur.minX+s/2;x<cur.maxX;x+=s)for(let y=cur.minY+s/2;y<cur.maxY;y+=s){let p={x,y},a=cur.z(p);if(a===null)continue;cells++;let r=ref.z(p);if(r===null){only++;continue}both++;let v=(a-r)*s*s;if(v>0)cut+=v;else fill-=v}
+ $('cutVol').textContent=cut.toFixed(2)+' м³';$('fillVol').textContent=fill.toFixed(2)+' м³';$('netVol').textContent=(cut-fill).toFixed(2)+' м³';
+ msg(`Объёмы по сетке ${s} м · общая область ${(both*s*s).toFixed(1)} м²`+(only?` · вне опорной поверхности ${(only*s*s).toFixed(1)} м² (не учтено)`:' · вся площадь покрыта'))}
+
+function importLandXML(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let xml=new DOMParser().parseFromString(r.result,'text/xml'),els=[...xml.getElementsByTagName('*')].filter(e=>e.localName==='P'&&e.textContent.trim());let add=0;for(let e of els){let a=e.textContent.trim().split(/\s+/).map(Number);if(a.length>=3&&a.slice(0,3).every(Number.isFinite)){pts.push({id:nextId(),x:a[1],y:a[0],z:a[2],code:e.getAttribute('code')||'LandXML'});add++}}tris=[];buildTIN();fitView();msg(`LandXML: импортировано точек ${add}. Порядок координат взят из P (N,E,Z).`)}catch(err){alert('Ошибка LandXML: '+err.message)}};r.readAsText(f);ev.target.value=''}
+function importDXF(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let lines=r.result.replace(/\r/g,'').split('\n'),entities=[],i=0;while(i<lines.length-1){let code=lines[i++].trim(),val=lines[i++].trim();if(code==='0'&&['POINT','3DFACE'].includes(val)){let ent={type:val};while(i<lines.length-1&&lines[i].trim()!=='0'){let c=lines[i++].trim(),v=lines[i++].trim();(ent[c]??=[]).push(v)}entities.push(ent)}}
+ let add=0;for(let e of entities){if(e.type==='POINT'){let x=+(e['10']||[])[0],y=+(e['20']||[])[0],z=+(e['30']||[])[0];if([x,y,z].every(Number.isFinite)){pts.push({id:nextId(),x,y,z,code:'DXF'});add++}}else if(e.type==='3DFACE'){for(let k=0;k<4;k++){let x=+(e[String(10+k*10)]||[])[0],y=+(e[String(20+k*10)]||[])[0],z=+(e[String(30+k*10)]||[])[0];if([x,y,z].every(Number.isFinite)&&!pts.some(p=>Math.hypot(p.x-x,p.y-y)<1e-6&&Math.abs(p.z-z)<1e-6)){pts.push({id:nextId(),x,y,z,code:'DXF_FACE'});add++}}}}tris=[];buildTIN();fitView();msg(`DXF: импортировано вершин ${add}`)};r.readAsText(f);ev.target.value=''}
+function selectTriangleAt(s){let hit=-1;for(let k=0;k<tris.length;k++){let t=tris[k],a=screen(pts[t[0]]),b=screen(pts[t[1]]),c=screen(pts[t[2]]);let area=(b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y);if(Math.abs(area)<1e-8)continue;let u=((b.x-s.x)*(c.y-s.y)-(c.x-s.x)*(b.y-s.y))/area,v=((c.x-s.x)*(a.y-s.y)-(a.x-s.x)*(c.y-s.y))/area,w=1-u-v;if(u>=0&&v>=0&&w>=0){hit=k;break}}if(hit>=0){tris.splice(hit,1);draw();msg('Треугольник удалён из TIN')}else msg('Треугольник не найден')}
+
+function circumcircle(a,b,c){let d=2*(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));if(Math.abs(d)<1e-12)return null;let aa=a.x*a.x+a.y*a.y,bb=b.x*b.x+b.y*b.y,cc=c.x*c.x+c.y*c.y;let x=(aa*(b.y-c.y)+bb*(c.y-a.y)+cc*(a.y-b.y))/d,y=(aa*(c.x-b.x)+bb*(a.x-c.x)+cc*(b.x-a.x))/d;return {x,y,r2:(x-a.x)**2+(y-a.y)**2}}
+const orient=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+const segCross=(a,b,c,d)=>{let o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);return o1*o2<-1e-12&&o3*o4<-1e-12};
+const ekey=(i,j)=>i<j?i+'_'+j:j+'_'+i;
+function triangulate(P){let n=P.length;if(n<3)return [];let p=P.map((v,i)=>({x:v.x,y:v.y,_i:i})),minX=Math.min(...p.map(a=>a.x)),maxX=Math.max(...p.map(a=>a.x)),minY=Math.min(...p.map(a=>a.y)),maxY=Math.max(...p.map(a=>a.y)),d=Math.max(maxX-minX,maxY-minY)||1,cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+ p.push({x:cx-20*d,y:cy-10*d,_i:-1},{x:cx,y:cy+20*d,_i:-2},{x:cx+20*d,y:cy-10*d,_i:-3});let T=[[n,n+1,n+2]];
+ for(let i=0;i<n;i++){let bad=[];for(let t of T){let c=circumcircle(p[t[0]],p[t[1]],p[t[2]]);if(c&&(p[i].x-c.x)**2+(p[i].y-c.y)**2<=c.r2+1e-9)bad.push(t)}let edges=[];for(let t of bad)for(let e of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]]){let rev=edges.findIndex(q=>q[0]===e[1]&&q[1]===e[0]);if(rev>=0)edges.splice(rev,1);else edges.push(e)}T=T.filter(t=>!bad.includes(t));for(let e of edges)T.push([e[0],e[1],i])}
+ return T.filter(t=>t.every(i=>i<n)).map(t=>orient(P[t[0]],P[t[1]],P[t[2]])>0?t:[t[0],t[2],t[1]]).filter(t=>Math.abs(orient(P[t[0]],P[t[1]],P[t[2]]))>1e-12)}
+// Sloan: восстановление обязательного ребра u-v флипами пересекающих рёбер
+function enforceEdge(T,P,u,v,fixed){if(T.some(t=>t.includes(u)&&t.includes(v)))return true;let q=[],seen=new Set();
+ for(let t of T)for(let [i,j] of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]]){if(i===u||i===v||j===u||j===v)continue;let k=ekey(i,j);if(!seen.has(k)&&segCross(P[u],P[v],P[i],P[j])){seen.add(k);q.push([i,j])}}
+ let guard=0;while(q.length&&guard++<50000){let [i,j]=q.shift();if(fixed.has(ekey(i,j)))return false;let ts=[];T.forEach((t,k)=>{if(t.includes(i)&&t.includes(j))ts.push(k)});if(ts.length<2)return false;
+  let k1=T[ts[0]].find(x=>x!==i&&x!==j),k2=T[ts[1]].find(x=>x!==i&&x!==j);
+  if(!segCross(P[i],P[j],P[k1],P[k2])){q.push([i,j]);continue}
+  let n1=[k1,k2,i],n2=[k1,k2,j];if(orient(P[n1[0]],P[n1[1]],P[n1[2]])<0)n1=[k1,i,k2];if(orient(P[n2[0]],P[n2[1]],P[n2[2]])<0)n2=[k1,j,k2];T[ts[0]]=n1;T[ts[1]]=n2;
+  if(segCross(P[u],P[v],P[k1],P[k2]))q.push([k1,k2])}
+ return T.some(t=>t.includes(u)&&t.includes(v))}
+function buildConstrained(P,brk,bnd){let T=triangulate(P),fixed=new Set(),segs=[],failed=0;
+ if(bnd.length>2)for(let i=0;i<bnd.length;i++)segs.push([bnd[i],bnd[(i+1)%bnd.length]]);
+ for(let l of brk)for(let i=0;i<l.length-1;i++)segs.push([l[i],l[i+1]]);
+ for(let [u,v] of segs){if(u===v||!P[u]||!P[v])continue;if(enforceEdge(T,P,u,v,fixed))fixed.add(ekey(u,v));else failed++}
+ if(bnd.length>2)T=T.filter(t=>pointInPoly({x:(P[t[0]].x+P[t[1]].x+P[t[2]].x)/3,y:(P[t[0]].y+P[t[1]].y+P[t[2]].y)/3},bnd));
+ return {T,failed,fixedCount:fixed.size}}
+function buildTIN(){if(pts.length<3){msg('Для TIN необходимо минимум 3 точки');return}
+ let r=buildConstrained(pts,breaklines,boundary);tris=r.T;removedTriangles.clear();
+ msg(`TIN построена: ${tris.length} треугольников · обязательных рёбер ${r.fixedCount}`+(r.failed?` · НЕ удалось восстановить рёбер: ${r.failed} (пересечение линий)`:''));draw()}
+function setMode(m){mode=m;$('addMode').classList.toggle('active',m==='add');$('selectMode').classList.toggle('active',m==='select');let labels={add:'Добавление точек · щёлкните по полю',select:'Выбор точки · щёлкните по точке',breakline:'Линия перелома · выбирайте существующие точки, двойной щелчок завершает',boundary:'Граница поверхности · выбирайте точки по контуру',editTin:'Правка TIN · щёлкните по треугольнику для удаления',profile:'Профиль · выберите начальную и конечную точки'};$('hint').textContent='Режим: '+(labels[m]||m);cv.style.cursor=m==='select'?'default':'crosshair'}
+function setView(v){view=v;$('planTab').classList.toggle('active',v==='plan');$('view3dTab').classList.toggle('active',v==='3d');$('viewInfo').textContent=v==='plan'?'Вид сверху · XY':'Аксонометрия · XYZ';fitView()}
+cv.addEventListener('mousemove',e=>{let r=cv.getBoundingClientRect(),s={x:e.clientX-r.left,y:e.clientY-r.top},p=world(s);$('coords').textContent=`X: ${p.x.toFixed(3)}  Y: ${p.y.toFixed(3)}`;if(drag){let dx=s.x-drag.x,dy=s.y-drag.y;if(drag.kind==='rotate'){yaw+=dx*.008;pitch=Math.max(.12,Math.min(1.25,pitch+dy*.006))}else{ox+=dx;oy+=dy}drag={...drag,x:s.x,y:s.y};draw()}});
+cv.addEventListener('mousedown',e=>{let r=cv.getBoundingClientRect();if(e.button===1||e.button===2){drag={x:e.clientX-r.left,y:e.clientY-r.top,kind:'pan'}}else if(view==='3d'&&e.button===0){drag={x:e.clientX-r.left,y:e.clientY-r.top,kind:'rotate'}}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('mouseup',()=>drag=null);
+cv.addEventListener('wheel',e=>{e.preventDefault();let r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,f=e.deltaY<0?1.12:.89;ox=x+(ox-x)*f;oy=y+(oy-y)*f;scale*=f;draw()},{passive:false});
+cv.addEventListener('click',e=>{if(drag)return;let r=cv.getBoundingClientRect(),s={x:e.clientX-r.left,y:e.clientY-r.top};
+ if(mode==='add'&&view==='plan'){let p=world(s);let z=pts.length?pts.reduce((a,b)=>a+b.z,0)/pts.length:100;let v=prompt('Отметка Z (м):',z.toFixed(3));if(v===null)return;let zz=Number(v);if(!Number.isFinite(zz))return;pts.push({id:nextId(),x:p.x,y:p.y,z:zz,code:''});tris=[];selected=pts.length-1;loadProps();draw();return}
+ if(mode==='editTin'){selectTriangleAt(s);return}
+ let best=-1,dist=16;pts.forEach((p,i)=>{let q=screen(p),d=Math.hypot(q.x-s.x,q.y-s.y);if(d<dist){dist=d;best=i}});
+ if((mode==='breakline'||mode==='boundary')&&best>=0){if(mode==='boundary'&&featureDraft.length>2&&best===featureDraft[0]){finishFeature();return}if(featureDraft[featureDraft.length-1]!==best)featureDraft.push(best);draw();return}
+ if(mode==='profile'&&best>=0){profileLine.push(best);if(profileLine.length===2){createProfile(pts[profileLine[0]],pts[profileLine[1]]);mode='select';}draw();return}
+ selected=best;loadProps();draw()
+});
+cv.addEventListener('dblclick',e=>{if(mode==='breakline'||mode==='boundary'){finishFeature()}});
+
+function nextId(){return pts.reduce((m,p)=>Math.max(m,Number(p.id)||0),0)+1}
+function loadProps(){let p=pts[selected];$('propId').value=p?p.id:'';$('propX').value=p?p.x:'';$('propY').value=p?p.y:'';$('propZ').value=p?p.z:'';$('propCode').value=p?p.code||'':''}
+function updateSelected(){if(selected<0)return;let p=pts[selected];for(let k of ['X','Y','Z']){let v=Number($('prop'+k).value);if(!Number.isFinite(v)){msg('Некорректное значение');return}p[k.toLowerCase()]=v}p.code=$('propCode').value;tris=[];draw();msg('Точка обновлена')}
+function deleteSelected(){if(selected<0)return;pts.splice(selected,1);selected=-1;tris=[];loadProps();draw();msg('Точка удалена')}
+function clearPoints(){if(!confirm('Удалить все точки проекта?'))return;pts=[];tris=[];selected=-1;loadProps();draw();msg('Данные очищены')}
+function updateStats(){$('breakCount').textContent=breaklines.length;$('boundCount').textContent=boundary.length;if(!pts.length){['minZ','maxZ','avgZ','rangeZ'].forEach(id=>$(id).textContent='—');$('area').textContent='—';return}let b=bounds(),avg=pts.reduce((s,p)=>s+p.z,0)/pts.length;$('minZ').textContent=b.minZ.toFixed(3);$('maxZ').textContent=b.maxZ.toFixed(3);$('avgZ').textContent=avg.toFixed(3);$('rangeZ').textContent=(b.maxZ-b.minZ).toFixed(3);let area=0;for(let t of tris){let [a,c,d]=t.map(i=>pts[i]);area+=Math.abs((c.x-a.x)*(d.y-a.y)-(d.x-a.x)*(c.y-a.y))/2}$('area').textContent=tris.length?area.toFixed(2)+' м²':'—';}
+function toggleContours(){$('showContours').checked=!$('showContours').checked;draw()}function toggleTriangles(){trianglesOn=!trianglesOn;draw()}
+function importPoints(ev){let f=ev.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{let lines=reader.result.split(/\r?\n/),added=0;for(let line of lines){let s=line.trim();if(!s||/^[#;]/.test(s))continue;let a=s.includes(';')?s.split(';'):s.includes('\t')?s.split('\t'):s.includes(',')?s.split(','):s.split(/\s+/);a=a.map(v=>v.trim().replace(',','.'));let nums=a.map(Number);if(nums.length>=3&&nums.slice(-3).every(Number.isFinite)){let x,y,z;if(nums.length>=4){x=nums[1];y=nums[2];z=nums[3]}else [x,y,z]=nums;pts.push({id:nextId(),x,y,z,code:''});added++}}tris=[];selected=-1;fitView();msg(`Импортировано точек: ${added}`);};reader.readAsText(f);ev.target.value=''}
+function exportCSV(){let rows=['ID;X;Y;Z;CODE',...pts.map(p=>[p.id,p.x,p.y,p.z,p.code||''].join(';'))];download(rows.join('\n'),'points.csv','text/csv;charset=utf-8')}
+function saveProject(){let data={format:'GeoLispCAD',version:'0.3',name:projectName,points:pts,breaklines,boundary,settings:{interval:$('interval').value,epsg:$('epsg').value}};download(JSON.stringify(data,null,2),'project.GeoLispCAD','application/json')}
+function openProject(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);pts=d.points||[];breaklines=d.breaklines||[];boundary=d.boundary||[];projectName=d.name||f.name;if(d.settings){$('interval').value=d.settings.interval||.5;$('epsg').value=d.settings.epsg||'—'}tris=[];selected=-1;buildTIN();fitView();msg('Проект открыт')}catch(e){alert('Не удалось открыть проект: '+e.message)}};r.readAsText(f);ev.target.value=''}
+function newProject(){if(pts.length&&!confirm('Создать новый проект? Несохранённые данные будут потеряны.'))return;pts=[];tris=[];breaklines=[];boundary=[];featureDraft=[];referencePts=[];profileLine=[];profileData=null;selected=-1;projectName='Новый проект';loadProps();fitView();msg('Новый проект')}
+function download(data,name,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function exportDXF(){if(!pts.length){msg('Нет точек для экспорта');return}let s=['0','SECTION','2','HEADER','9','$INSUNITS','70','6','0','ENDSEC','0','SECTION','2','ENTITIES'];for(let p of pts)s.push('0','POINT','8','POINTS','10',p.x,'20',p.y,'30',p.z);for(let t of tris){s.push('0','3DFACE','8','TIN');for(let j=0;j<4;j++){let p=pts[t[j]===undefined?t[0]:t[j]],g=10+j;s.push(String(g),String(p.x),String(g+10),String(p.y),String(g+20),String(p.z))}}for(let line of breaklines.concat(boundary.length?[boundary]:[])){s.push('0','LWPOLYLINE','8',line===boundary?'BOUNDARY':'BREAKLINE','90',String(line.length),'70',line===boundary?'1':'0');for(let i of line){let p=pts[i];s.push('10',String(p.x),'20',String(p.y))}}s.push('0','ENDSEC','0','EOF');download(s.join('\n'),'GeoLispCAD_surface.dxf','application/dxf');msg('DXF экспортирован')}
+function loadDemo(){breaklines=[];boundary=[];featureDraft=[];referencePts=[];profileData=null;profileLine=[];pts=[];for(let y=0;y<6;y++)for(let x=0;x<7;x++){let xx=x*20,yy=y*20,z=102+Math.sin(x*.65)*2.5+Math.cos(y*.55)*1.8+Math.sin((x+y)*.4);pts.push({id:nextId(),x:xx,y:yy,z,code:'DEMO'})}tris=[];buildTIN();fitView();msg('Загружен демонстрационный участок')}
+resize();fitView();setMode('add');
+</script>
+<script>
+// ===== GeoLispCAD CAD-слой: слои, объекты, панели инструментов, командная строка =====
+(()=>{
+const ICON={line:'<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>',pline:'<path d="M3 18l6-9 5 6 7-10"/>',rect:'<rect x="4" y="6" width="16" height="12"/>',circle:'<circle cx="12" cy="12" r="8"/>',arc:'<path d="M4 18A9 9 0 0 1 20 18"/>',text:'<path d="M5 6h14M12 6v13M9 19h6"/>',dim:'<path d="M4 15h16M4 11v8M20 11v8M9 8h6"/>',sel:'<path d="M5 3l12 8-5 1.5L9.5 18z"/>',move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',copy:'<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>',rotate:'<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>',scale:'<rect x="4" y="12" width="8" height="8"/><path d="M12 12L20 4M14 4h6v6"/>',mirror:'<path d="M12 3v18" stroke-dasharray="3 2"/><path d="M8 7L3 17h5zM16 7l5 10h-5z"/>',offset:'<path d="M3 15c5 0 9-4 9-9M9 21c6 0 12-6 12-12"/>',explode:'<path d="M12 12l-6-6M12 12l6-6M12 12l-6 6M12 12l6 6"/>',erase:'<path d="M5 17l9-11 6 5-7 8H8zM9 21h11"/>',dist:'<path d="M4 17L20 7M4 13v8M20 3v8"/>',area:'<path d="M5 6l14 3-3 10H6z"/>',id:'<circle cx="12" cy="12" r="3"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',undo:'<path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/>',redo:'<path d="M15 6l5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/>',zoom:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>'};
+const css=document.createElement('style');css.textContent=`
+.cadbar{height:44px;background:#1b2632;border-bottom:1px solid #344454;display:flex;align-items:center;gap:4px;padding:0 10px;overflow:auto}
+.cadbar .cg{display:flex;gap:2px;align-items:center;padding-right:8px;margin-right:4px;border-right:1px solid #344454}.cadbar .cg small{color:#9aabba;font-size:10px;margin-right:4px}
+.tb{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center}.tb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vtool{position:absolute;top:10px;display:flex;flex-direction:column;gap:2px;background:#17212bdd;border:1px solid #405263;border-radius:6px;padding:3px;z-index:5}.vtool.l{left:10px}.vtool.r{right:10px}
+.cmdline{position:absolute;right:12px;bottom:10px;width:min(480px,46%);background:#17212bee;border:1px solid #405263;border-radius:5px;padding:5px;z-index:5}
+.cmdline #cmdHist{color:#9aabba;font:11px Consolas,monospace;min-height:30px;max-height:44px;overflow:hidden;white-space:pre-wrap}.cmdline input{width:100%;font:12px Consolas,monospace;margin-top:3px}
+.tg{padding:1px 7px!important;font-size:11px!important;margin-left:6px}.lrow{display:flex;align-items:center;gap:5px;margin:4px 0;padding:2px 3px;border-radius:4px}.lrow.cur{background:#174d70}.lrow input[type=color]{width:22px;height:18px;padding:0;border:0;min-width:0}.lrow span{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis}.lrow button{padding:0 5px}`;
+document.head.appendChild(css);
+document.querySelector('main').style.height='calc(100vh - 176px)';
+// ---- состояние
+let ents=[],layers=[{name:'0',color:'#ffffff',on:true,lock:false},{name:'Контур',color:'#4cd964',on:true,lock:false},{name:'Оси',color:'#ff5a5f',on:true,lock:false},{name:'Размеры',color:'#ffd23f',on:true,lock:false},{name:'Текст',color:'#6bd5ff',on:true,lock:false}],curLayer='0',sel=new Set(),eid=1,undoS=[],redoS=[];
+let tool=null,lastTool=null,cur={x:0,y:0},snapPt=null,ortho=false,osnap=true,marq=null,md=null,skipClick=false,flash=null,textH=2.5,lastOff=1;
+const S=p=>({x:ox+p.x*scale,y:oy-p.y*scale}),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clone=o=>JSON.parse(JSON.stringify(o));
+const lay=e=>layers.find(l=>l.name===e.layer)||layers[0],vis=e=>lay(e).on,get=id=>ents.find(e=>e.id===id);
+function snap(){undoS.push(JSON.stringify({ents,layers,curLayer,eid}));if(undoS.length>100)undoS.shift();redoS=[]}
+function restore(j){let o=JSON.parse(j);ents=o.ents;layers=o.layers;curLayer=o.curLayer;eid=o.eid;sel.clear();ui();draw()}
+function undo(){if(!undoS.length)return log('Нечего отменять');redoS.push(JSON.stringify({ents,layers,curLayer,eid}));restore(undoS.pop())}
+function redo(){if(!redoS.length)return log('Нечего повторять');undoS.push(JSON.stringify({ents,layers,curLayer,eid}));restore(redoS.pop())}
+function commit(e){snap();e.id=eid++;e.layer=e.layer||curLayer;ents.push(e);draw();ui()}
+function log(s){let h=$('cmdHist');if(h){h.textContent=(h.textContent+'\n'+s).split('\n').slice(-3).join('\n')}msg(s)}
+// ---- геометрия
+function dseg(p,a,b){let dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l2)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
+function arcFrom3(e){let a=e.p1,b=e.p2,c=e.p3,d=2*(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));if(Math.abs(d)<1e-12)return null;let aa=a.x*a.x+a.y*a.y,bb=b.x*b.x+b.y*b.y,cc=c.x*c.x+c.y*c.y,x=(aa*(b.y-c.y)+bb*(c.y-a.y)+cc*(a.y-b.y))/d,y=(aa*(c.x-b.x)+bb*(a.x-c.x)+cc*(b.x-a.x))/d;return{c:{x,y},r:Math.hypot(a.x-x,a.y-y),a0:Math.atan2(a.y-y,a.x-x),a1:Math.atan2(c.y-y,c.x-x),ccw:((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x))>0}}
+const TAU=Math.PI*2,nrm=a=>((a%TAU)+TAU)%TAU;
+function angIn(g,a){return a.ccw?nrm(g-a.a0)<=nrm(a.a1-a.a0):nrm(a.a0-g)<=nrm(a.a0-a.a1)}
+function dimGeom(e){let dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,o=(e.off.x-e.a.x)*nx+(e.off.y-e.a.y)*ny;return{len:L,nx,ny,o,ux:dx/L,uy:dy/L,a2:{x:e.a.x+nx*o,y:e.a.y+ny*o},b2:{x:e.b.x+nx*o,y:e.b.y+ny*o}}}
+function hitEnt(e,p,t){switch(e.type){case'line':return dseg(p,e.a,e.b)<t;case'pline':{let n=e.pts.length;for(let i=0;i<n-1;i++)if(dseg(p,e.pts[i],e.pts[i+1])<t)return true;return !!e.closed&&dseg(p,e.pts[n-1],e.pts[0])<t}case'circle':return Math.abs(dist(p,e.c)-e.r)<t;case'arc':{let a=arcFrom3(e);return !!a&&Math.abs(dist(p,a.c)-a.r)<t&&angIn(Math.atan2(p.y-a.c.y,p.x-a.c.x),a)}case'text':return p.x>=e.p.x-t&&p.x<=e.p.x+e.str.length*e.h*.6+t&&p.y>=e.p.y-t&&p.y<=e.p.y+e.h+t;case'dim':{let g=dimGeom(e);return dseg(p,g.a2,g.b2)<t||dseg(p,e.a,g.a2)<t||dseg(p,e.b,g.b2)<t}}return false}
+function pick(p){let t=9/scale;for(let i=ents.length-1;i>=0;i--){let e=ents[i];if(vis(e)&&!lay(e).lock&&hitEnt(e,p,t))return e}return null}
+function keyPts(e){return e.type==='line'?[e.a,e.b]:e.type==='pline'?e.pts:e.type==='arc'?[e.p1,e.p3]:e.type==='text'?[e.p]:e.type==='dim'?[e.a,e.b]:[]}
+function midPts(e){let r=[];if(e.type==='line')r.push({x:(e.a.x+e.b.x)/2,y:(e.a.y+e.b.y)/2});if(e.type==='pline'){let n=e.pts.length,m=e.closed?n:n-1;for(let i=0;i<m;i++){let a=e.pts[i],b=e.pts[(i+1)%n];r.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2})}}return r}
+function ebox(e){let k=e.type==='circle'?[{x:e.c.x-e.r,y:e.c.y-e.r},{x:e.c.x+e.r,y:e.c.y+e.r}]:e.type==='text'?[e.p,{x:e.p.x+e.str.length*e.h*.6,y:e.p.y+e.h}]:e.type==='dim'?[e.a,e.b,e.off]:e.type==='arc'?[e.p1,e.p2,e.p3]:keyPts(e);return{x0:Math.min(...k.map(q=>q.x)),x1:Math.max(...k.map(q=>q.x)),y0:Math.min(...k.map(q=>q.y)),y1:Math.max(...k.map(q=>q.y))}}
+function snapTo(p){snapPt=null;if(!osnap)return p;let best=null,bd=12/scale;const T=(q,t)=>{let d=dist(q,p);if(d<bd){bd=d;best={x:q.x,y:q.y,t}}};
+ for(let e of ents){if(!vis(e))continue;keyPts(e).forEach(q=>T(q,'end'));midPts(e).forEach(q=>T(q,'mid'));if(e.type==='circle')T(e.c,'cen');if(e.type==='arc'){let a=arcFrom3(e);a&&T(a.c,'cen')}}
+ for(let q of pts)T(q,'node');snapPt=best;return best?{x:best.x,y:best.y}:p}
+function xform(e,f,o={}){const P=q=>{let r=f(q);q.x=r.x;q.y=r.y};switch(e.type){case'line':P(e.a);P(e.b);break;case'pline':e.pts.forEach(P);break;case'circle':P(e.c);e.r*=o.k||1;break;case'arc':P(e.p1);P(e.p2);P(e.p3);break;case'text':P(e.p);e.rot=(e.rot||0)+(o.rot||0);e.h*=o.k||1;break;case'dim':P(e.a);P(e.b);P(e.off);break}}
+function offsetPoly(P,closed,d){let n=P.length,m=closed?n:n-1,sg=[];for(let i=0;i<m;i++){let a=P[i],b=P[(i+1)%n],L=dist(a,b)||1,nx=-(b.y-a.y)/L,ny=(b.x-a.x)/L;sg.push({a:{x:a.x+nx*d,y:a.y+ny*d},b:{x:b.x+nx*d,y:b.y+ny*d}})}
+ const I=(s,t)=>{let r={x:s.b.x-s.a.x,y:s.b.y-s.a.y},q={x:t.b.x-t.a.x,y:t.b.y-t.a.y},den=r.x*q.y-r.y*q.x;if(Math.abs(den)<1e-12)return s.b;let u=((t.a.x-s.a.x)*q.y-(t.a.y-s.a.y)*q.x)/den;return{x:s.a.x+r.x*u,y:s.a.y+r.y*u}};
+ let out=[];if(!closed)out.push(sg[0].a);for(let i=0;i<(closed?m:m-1);i++)out.push(I(sg[i],sg[(i+1)%m]));if(!closed)out.push(sg[m-1].b);return out}
+// ---- отрисовка
+function path(P,closed){ctx.beginPath();P.forEach((q,i)=>{let s=S(q);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});if(closed)ctx.closePath()}
+function drawEnt(e,col,dash,lw){ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw||1.4;ctx.setLineDash(dash||[]);
+ switch(e.type){case'line':path([e.a,e.b]);ctx.stroke();break;case'pline':path(e.pts,e.closed);ctx.stroke();break;
+  case'circle':{let c=S(e.c);ctx.beginPath();ctx.arc(c.x,c.y,e.r*scale,0,TAU);ctx.stroke();break}
+  case'arc':{let a=arcFrom3(e);if(a){let c=S(a.c);ctx.beginPath();ctx.arc(c.x,c.y,a.r*scale,-a.a0,-a.a1,a.ccw);ctx.stroke()}break}
+  case'text':{let s=S(e.p);ctx.translate(s.x,s.y);ctx.rotate(-(e.rot||0));ctx.font=Math.max(7,e.h*scale)+'px Segoe UI';ctx.fillText(e.str,0,0);break}
+  case'dim':{let g=dimGeom(e),s=Math.sign(g.o)||1,ov=3/scale*s;path([e.a,{x:g.a2.x+g.nx*ov,y:g.a2.y+g.ny*ov}]);ctx.stroke();path([e.b,{x:g.b2.x+g.nx*ov,y:g.b2.y+g.ny*ov}]);ctx.stroke();path([g.a2,g.b2]);ctx.stroke();
+   for(let q of[g.a2,g.b2]){let t=4/scale;path([{x:q.x-g.ux*t-g.nx*t,y:q.y-g.uy*t-g.ny*t},{x:q.x+g.ux*t+g.nx*t,y:q.y+g.uy*t+g.ny*t}]);ctx.stroke()}
+   let m=S({x:(g.a2.x+g.b2.x)/2,y:(g.a2.y+g.b2.y)/2});ctx.translate(m.x,m.y);let ang=Math.atan2(g.uy,g.ux);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;ctx.rotate(-ang);ctx.font=Math.max(9,textH*scale)+'px Segoe UI';ctx.textAlign='center';ctx.fillText(g.len.toFixed(3),0,-3);break}}
+ ctx.restore()}
+function drawCAD(){if(view!=='plan')return;
+ for(let e of ents){if(!vis(e))continue;let s=sel.has(e.id);drawEnt(e,s?'#4aa8ff':lay(e).color,s?[6,4]:null,s?2.2:1.4)}
+ if(tool&&tool.preview){ctx.save();tool.preview();ctx.restore()}
+ if(flash){ctx.save();ctx.strokeStyle='#ff9f1c';ctx.setLineDash([5,4]);ctx.lineWidth=1.6;path(flash.p,flash.closed);ctx.stroke();ctx.fillStyle='#ff9f1c';ctx.font='12px Segoe UI';let s=S(flash.p[flash.p.length-1]);ctx.fillText(flash.t,s.x+8,s.y-8);ctx.restore()}
+ if(marq){let a=S(marq.a),b=S(marq.b),w=marq.a.x<=marq.b.x;ctx.save();ctx.fillStyle=w?'#2a7fff22':'#3ddc8422';ctx.strokeStyle=w?'#4aa8ff':'#3ddc84';ctx.setLineDash(w?[]:[5,4]);ctx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);ctx.restore()}
+ if(snapPt&&tool){let s=S(snapPt);ctx.save();ctx.strokeStyle='#ffe14d';ctx.lineWidth=1.8;ctx.beginPath();if(snapPt.t==='end')ctx.rect(s.x-5,s.y-5,10,10);else if(snapPt.t==='mid'){ctx.moveTo(s.x,s.y-6);ctx.lineTo(s.x+6,s.y+5);ctx.lineTo(s.x-6,s.y+5);ctx.closePath()}else if(snapPt.t==='cen')ctx.arc(s.x,s.y,6,0,TAU);else{ctx.moveTo(s.x-5,s.y-5);ctx.lineTo(s.x+5,s.y+5);ctx.moveTo(s.x+5,s.y-5);ctx.lineTo(s.x-5,s.y+5)}ctx.stroke();ctx.restore()}}
+const pv=(P,closed)=>{ctx.strokeStyle='#cfe8ff';ctx.setLineDash([5,4]);ctx.lineWidth=1.2;path(P,closed);ctx.stroke()};
+const pvC=(c,r)=>{let s=S(c);ctx.strokeStyle='#cfe8ff';ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(s.x,s.y,r*scale,0,TAU);ctx.stroke()};
+const ghost=(f,o)=>{for(let id of sel){let e=get(id);if(!e)continue;let c=clone(e);xform(c,f,o);drawEnt(c,'#9fd0ff',[4,4],1.2)}};
+const _draw=window.draw;window.draw=function(){_draw();drawCAD()};
+// ---- инструменты
+function dirPt(b,n){let dx=cur.x-b.x,dy=cur.y-b.y,L=Math.hypot(dx,dy);if(L<1e-9){dx=1;dy=0;L=1}return{x:b.x+dx/L*n,y:b.y+dy/L*n}}
+function endTool(){tool=null;flash=flash;ui();window._setModeOrig('select');draw()}
+function hint(){if(tool)$('hint').textContent=tool.prompt}
+const area=P=>{let a=0;for(let i=0;i<P.length;i++){let p=P[i],q=P[(i+1)%P.length];a+=p.x*q.y-q.x*p.y}return Math.abs(a)/2},perim=(P,c)=>P.reduce((s,p,i)=>s+(i||c?dist(p,P[(i-1+P.length)%P.length]):0),0);
+const mk={
+ line(){let o={prompt:'ЛИНИЯ: первая точка',base:null,click(p){if(!o.base){o.base=p;o.prompt='ЛИНИЯ: следующая точка (Enter — конец)'}else{commit({type:'line',a:o.base,b:p});o.base=p}},num(n){o.base&&o.click(dirPt(o.base,n))},enter(){endTool()},preview(){o.base&&pv([o.base,cur])}};return o},
+ pline(){let P=[],o={prompt:'ПОЛИЛИНИЯ: первая точка',get base(){return P[P.length-1]},click(p){if(!P.length||dist(p,P[P.length-1])>1e-9)P.push(p);o.prompt='ПОЛИЛИНИЯ: следующая (Enter — конец, C — замкнуть)'},num(n){P.length&&o.click(dirPt(P[P.length-1],n))},enter(c){if(P.length>=2)commit({type:'pline',pts:P,closed:!!c});endTool()},close(){o.enter(true)},preview(){P.length&&pv([...P,cur])}};return o},
+ rect(){let a=null,R=b=>[a,{x:b.x,y:a.y},b,{x:a.x,y:b.y}],o={prompt:'ПРЯМОУГОЛЬНИК: первый угол',get base(){return a},click(p){if(!a){a=p;o.prompt='ПРЯМОУГОЛЬНИК: противоположный угол'}else{commit({type:'pline',pts:R(p),closed:true});endTool()}},enter(){endTool()},preview(){a&&pv(R(cur),true)}};return o},
+ circle(){let c=null,o={prompt:'КРУГ: центр',get base(){return c},click(p){if(!c){c=p;o.prompt='КРУГ: радиус (щелчок или число)'}else{let r=dist(c,p);if(r>1e-9){commit({type:'circle',c,r});endTool()}}},num(n){c&&n>0&&(commit({type:'circle',c,r:n}),endTool())},enter(){endTool()},preview(){c&&pvC(c,dist(c,cur))}};return o},
+ arc(){let P=[],o={prompt:'ДУГА: начальная точка',get base(){return P[P.length-1]},click(p){P.push(p);if(P.length===3){if(arcFrom3({p1:P[0],p2:P[1],p3:P[2]}))commit({type:'arc',p1:P[0],p2:P[1],p3:P[2]});else log('Точки на одной прямой');endTool()}else o.prompt=P.length===1?'ДУГА: вторая точка на дуге':'ДУГА: конечная точка'},enter(){endTool()},preview(){if(P.length===1)pv([P[0],cur]);if(P.length===2){let a=arcFrom3({p1:P[0],p2:P[1],p3:cur});if(a){let c=S(a.c);ctx.strokeStyle='#cfe8ff';ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(c.x,c.y,a.r*scale,-a.a0,-a.a1,a.ccw);ctx.stroke()}}}};return o},
+ text(){let o={prompt:'ТЕКСТ: точка вставки (высота '+textH+' м)',click(p){let s=prompt('Текст:');if(s){let ly=layers.find(l=>l.name==='Текст')?'Текст':curLayer;commit({type:'text',p,str:s,h:textH,rot:0,layer:ly})}},enter(){endTool()}};return o},
+ dim(){let P=[],o={prompt:'РАЗМЕР: первая точка',get base(){return P[P.length-1]},click(p){P.push(p);if(P.length===3){let ly=layers.find(l=>l.name==='Размеры')?'Размеры':curLayer;commit({type:'dim',a:P[0],b:P[1],off:P[2],layer:ly});endTool()}else o.prompt=P.length===1?'РАЗМЕР: вторая точка':'РАЗМЕР: положение размерной линии'},enter(){endTool()},preview(){if(P.length===1)pv([P[0],cur]);if(P.length===2&&dist(P[0],P[1])>1e-9)drawEnt({type:'dim',a:P[0],b:P[1],off:cur},'#cfe8ff',[5,4],1.2)}};return o},
+ dist(){let a=null,o={prompt:'ДИСТАНЦИЯ: первая точка',get base(){return a},click(p){if(!a){a=p;flash=null;o.prompt='ДИСТАНЦИЯ: вторая точка'}else{let d=dist(a,p),ang=(Math.atan2(p.y-a.y,p.x-a.x)*180/Math.PI+360)%360,dz=null,za=interpolateTIN(a),zb=interpolateTIN(p);let t=`L=${d.toFixed(3)} м  ΔX=${(p.x-a.x).toFixed(3)} ΔY=${(p.y-a.y).toFixed(3)}  угол ${ang.toFixed(3)}°`+(za!==null&&zb!==null?`  ΔZ(TIN)=${(zb-za).toFixed(3)}  уклон ${(Math.abs(zb-za)/(d||1)*100).toFixed(2)}%`:'');flash={p:[a,p],t:`${d.toFixed(3)} м`};log(t);a=null;o.prompt='ДИСТАНЦИЯ: первая точка'}},enter(){endTool()},preview(){a&&pv([a,cur])}};return o},
+ area(){let P=[],o={prompt:'ПЛОЩАДЬ: щёлкните по вершинам (Enter — результат) или по замкнутому объекту',get base(){return P[P.length-1]},click(p){if(!P.length){let h=pick(p);if(h&&(h.type==='circle'||(h.type==='pline'&&h.closed))){let A=h.type==='circle'?Math.PI*h.r*h.r:area(h.pts),L=h.type==='circle'?TAU*h.r:perim(h.pts,true);log(`Площадь=${A.toFixed(3)} м² (${(A/1e4).toFixed(4)} га), периметр=${L.toFixed(3)} м`);return}}P.push(p)},enter(){if(P.length>=3){let A=area(P);flash={p:P.slice(),closed:true,t:A.toFixed(2)+' м²'};log(`Площадь=${A.toFixed(3)} м² (${(A/1e4).toFixed(4)} га), периметр=${perim(P,true).toFixed(3)} м`)}endTool()},preview(){P.length&&pv([...P,cur],P.length>1)}};return o},
+ id(){return{prompt:'ТОЧКА: щёлкните для координат',click(p){let z=interpolateTIN(p);log(`X=${p.x.toFixed(3)} Y=${p.y.toFixed(3)}`+(z!==null?` Z(TIN)=${z.toFixed(3)}`:''))},enter(){endTool()}}}
+};
+function modTool(title,mkOp){let phase=sel.size?1:0,op=phase?mkOp():null,T={get prompt(){return phase?op.prompt:title+': выберите объекты, Enter — продолжить'},get base(){return phase&&op?op.base:null},selecting:()=>!phase,
+ click(p,e){if(!phase){let h=pick(p);if(h){e&&e.shiftKey&&sel.has(h.id)?sel.delete(h.id):sel.add(h.id);ui();draw()}return}op.click&&op.click(p)},num(n){phase&&op.num&&op.num(n)},
+ enter(){if(!phase){if(sel.size){phase=1;op=mkOp();ui();hint();op.auto&&op.auto()}else endTool();return}op.enter?op.enter():endTool()},preview(){phase&&op.preview&&op.preview()}};if(phase&&op.auto)setTimeout(()=>op.auto(),0);return T}
+const eachSel=fn=>{for(let id of sel){let e=get(id);e&&fn(e)}};
+const ops={
+ move:()=>{let o={prompt:'ПЕРЕНОС: базовая точка',base:null,click(p){if(!o.base){o.base=p;o.prompt='ПЕРЕНОС: вторая точка (или число)'}else go(p)},num(n){o.base&&go(dirPt(o.base,n))},preview(){o.base&&ghost(q=>({x:q.x+cur.x-o.base.x,y:q.y+cur.y-o.base.y}))}};const go=p=>{snap();let dx=p.x-o.base.x,dy=p.y-o.base.y;eachSel(e=>xform(e,q=>({x:q.x+dx,y:q.y+dy})));endTool()};return o},
+ copy:()=>{let o={prompt:'КОПИЯ: базовая точка',base:null,click(p){if(!o.base){o.base=p;o.prompt='КОПИЯ: вторая точка (Enter — конец)'}else go(p)},num(n){o.base&&go(dirPt(o.base,n))},enter(){endTool()},preview(){o.base&&ghost(q=>({x:q.x+cur.x-o.base.x,y:q.y+cur.y-o.base.y}))}};const go=p=>{snap();let dx=p.x-o.base.x,dy=p.y-o.base.y;let n=[];eachSel(e=>{let c=clone(e);c.id=eid++;xform(c,q=>({x:q.x+dx,y:q.y+dy}));n.push(c)});ents.push(...n);draw()};return o},
+ rotate:()=>{let o={prompt:'ПОВОРОТ: базовая точка',base:null,click(p){if(!o.base){o.base=p;o.prompt='ПОВОРОТ: угол (число °) или точка направления'}else go(Math.atan2(p.y-o.base.y,p.x-o.base.x))},num(n){o.base&&go(n*Math.PI/180)},preview(){if(o.base)ghost(F(Math.atan2(cur.y-o.base.y,cur.x-o.base.x)),{rot:Math.atan2(cur.y-o.base.y,cur.x-o.base.x)})}};const F=a=>q=>{let c=Math.cos(a),s=Math.sin(a),b=o.base;return{x:b.x+(q.x-b.x)*c-(q.y-b.y)*s,y:b.y+(q.x-b.x)*s+(q.y-b.y)*c}};const go=a=>{snap();eachSel(e=>xform(e,F(a),{rot:a}));endTool()};return o},
+ scale:()=>{let o={prompt:'МАСШТАБ: базовая точка',base:null,click(p){if(!o.base){o.base=p;o.prompt='МАСШТАБ: введите коэффициент в командной строке'}else log('Введите коэффициент числом')},num(k){if(!o.base||!(k>0))return;snap();let b=o.base;eachSel(e=>xform(e,q=>({x:b.x+(q.x-b.x)*k,y:b.y+(q.y-b.y)*k}),{k}));endTool()}};return o},
+ mirror:()=>{let o={prompt:'ЗЕРКАЛО: первая точка оси',base:null,click(p){if(!o.base){o.base=p;o.prompt='ЗЕРКАЛО: вторая точка оси'}else{let a=o.base,b=p,dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;if(L2<1e-12)return;snap();let del=confirm('Удалить исходные объекты?');let F=q=>{let t=((q.x-a.x)*dx+(q.y-a.y)*dy)/L2,fx=a.x+t*dx,fy=a.y+t*dy;return{x:2*fx-q.x,y:2*fy-q.y}};let n=[];eachSel(e=>{let c=clone(e);c.id=eid++;xform(c,F);n.push(c)});if(del){ents=ents.filter(e=>!sel.has(e.id));sel.clear()}ents.push(...n);endTool()}},preview(){o.base&&pv([o.base,cur])}};return o},
+ erase:()=>({prompt:'',auto(){doErase()}}),explode:()=>({prompt:'',auto(){doExplode()}})};
+function doErase(){if(!sel.size)return;snap();ents=ents.filter(e=>!sel.has(e.id));let n=sel.size;sel.clear();log(`Удалено объектов: ${n}`);endTool()}
+function doExplode(){snap();let n=[];ents=ents.filter(e=>{if(sel.has(e.id)&&e.type==='pline'){let m=e.closed?e.pts.length:e.pts.length-1;for(let i=0;i<m;i++)n.push({type:'line',id:eid++,layer:e.layer,a:clone(e.pts[i]),b:clone(e.pts[(i+1)%e.pts.length])});return false}return true});ents.push(...n);sel.clear();log(`Разбито на ${n.length} отрезков`);endTool()}
+function offsetTool(){let d=Number(prompt('Расстояние смещения, м:',lastOff));if(!(d>0))return null;lastOff=d;let tgt=null,o={prompt:'СМЕЩЕНИЕ: выберите объект',selecting:()=>false,click(p){if(!tgt){let h=pick(p);if(!h||!['line','pline','circle'].includes(h.type)){log('Выберите линию, полилинию или круг');return}tgt=h;sel.clear();sel.add(h.id);o.prompt='СМЕЩЕНИЕ: укажите сторону';ui();draw();return}
+  let n=clone(tgt);n.id=eid++;if(n.type==='circle'){n.r=dist(p,n.c)>n.r?n.r+d:n.r-d;if(n.r<=0)return}else{let P=n.type==='line'?[n.a,n.b]:n.pts,cl=n.type==='pline'&&n.closed,m=cl?P.length:P.length-1,bi=0,bd=1e99;for(let i=0;i<m;i++){let q=dseg(p,P[i],P[(i+1)%P.length]);if(q<bd){bd=q;bi=i}}let a=P[bi],b=P[(bi+1)%P.length],sg=((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))>0?1:-1;
+   if(n.type==='line'){let L=dist(a,b),nx=-(b.y-a.y)/L*d*sg,ny=(b.x-a.x)/L*d*sg;n.a={x:a.x+nx,y:a.y+ny};n.b={x:b.x+nx,y:b.y+ny}}else n.pts=offsetPoly(P,cl,d*sg)}
+  snap();ents.push(n);sel.clear();tgt=null;o.prompt='СМЕЩЕНИЕ: выберите объект (Enter — конец)';ui();draw()},enter(){endTool()}};return o}
+const TOOLS={sel:{n:'Выбор',k:'SE',make:()=>({prompt:'ВЫБОР: щелчок или рамка; Shift — переключить; Delete — удалить',selecting:()=>true,click(p,e){let h=pick(p);if(!h){if(!(e&&e.shiftKey))sel.clear()}else if(e&&e.shiftKey&&sel.has(h.id))sel.delete(h.id);else{if(!(e&&e.shiftKey))sel.clear();sel.add(h.id)}ui();draw()},enter(){endTool()}})},
+ line:{n:'Линия',k:'L',make:mk.line},pline:{n:'Полилиния',k:'PL',make:mk.pline},rect:{n:'Прямоугольник',k:'REC',make:mk.rect},circle:{n:'Круг',k:'C',make:mk.circle},arc:{n:'Дуга (3 точки)',k:'A',make:mk.arc},text:{n:'Текст',k:'T',make:mk.text},dim:{n:'Размер (линейный)',k:'DIM',make:mk.dim},
+ move:{n:'Перенести',k:'M',make:()=>modTool('ПЕРЕНОС',ops.move)},copy:{n:'Копировать',k:'CO',make:()=>modTool('КОПИЯ',ops.copy)},rotate:{n:'Повернуть',k:'RO',make:()=>modTool('ПОВОРОТ',ops.rotate)},scale:{n:'Масштаб',k:'SC',make:()=>modTool('МАСШТАБ',ops.scale)},mirror:{n:'Зеркало',k:'MI',make:()=>modTool('ЗЕРКАЛО',ops.mirror)},offset:{n:'Смещение',k:'O',make:offsetTool},
+ explode:{n:'Расчленить',k:'X',make:()=>sel.size?(doExplode(),null):modTool('РАСЧЛЕНИТЬ',ops.explode)},erase:{n:'Удалить',k:'E',make:()=>sel.size?(doErase(),null):modTool('УДАЛИТЬ',ops.erase)},
+ dist:{n:'Расстояние',k:'DI',make:mk.dist},area:{n:'Площадь',k:'AA',make:mk.area},id:{n:'Координаты точки',k:'ID',make:mk.id},
+ undo:{n:'Отменить',k:'U',now:undo},redo:{n:'Повторить',k:'REDO',now:redo},zoom:{n:'Показать всё',k:'ZE',now:()=>zoomExt()}};
+function startTool(id){let d=TOOLS[id];if(!d)return;if(d.now){d.now();return}if(view!=='plan')setView('plan');tool=null;flash=null;lastTool=id;tool=d.make();ui();if(tool){hint();log(tool.prompt)}draw()}
+function zoomExt(){let X=pts.map(p=>p.x),Y=pts.map(p=>p.y);for(let e of ents){let b=ebox(e);X.push(b.x0,b.x1);Y.push(b.y0,b.y1)}if(!X.length)return;let x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),w=cv.clientWidth,h=cv.clientHeight;scale=Math.min((w-160)/Math.max(x1-x0,1),(h-120)/Math.max(y1-y0,1));ox=w/2-(x0+x1)/2*scale;oy=h/2+(y0+y1)/2*scale;draw()}
+const _fit=window.fitView;window.fitView=function(){if(!pts.length&&ents.length)zoomExt();else _fit()};
+window._setModeOrig=window.setMode;
+// ---- панели инструментов
+const btn=id=>`<button class="tb" data-t="${id}" title="${TOOLS[id].n} (${TOOLS[id].k})"><svg viewBox="0 0 24 24">${ICON[id]}</svg></button>`;
+const grp=(t,ids)=>`<div class="cg"><small>${t}</small>${ids.map(btn).join('')}</div>`;
+const bar=document.createElement('div');bar.className='cadbar';bar.innerHTML=grp('Выбор',['sel'])+grp('Рисование',['line','pline','rect','circle','arc'])+grp('Редактирование',['move','copy','rotate','scale','mirror','offset','explode','erase'])+grp('Аннотации',['text','dim'])+grp('Замеры',['dist','area','id'])+
+ '<div class="cg"><small>Слой</small><select id="layerSel" title="Текущий слой / слой выбранных объектов"></select><input type="color" id="layerCol" style="width:28px;height:26px;padding:0" title="Цвет слоя"></div><div class="cg"><small>Текст, м</small><input id="txtH" type="number" value="2.5" min="0.1" step="0.1" style="width:56px"></div>'+grp('Правка',['undo','redo','zoom'])+'<span id="selInfo" style="color:#9aabba;margin-left:6px"></span>';
+document.querySelector('main').before(bar);
+const cw=cv.parentElement;cw.insertAdjacentHTML('beforeend',`<div class="vtool l">${['line','pline','rect','circle','arc','text','dim'].map(btn).join('')}</div><div class="vtool r">${['sel','move','copy','rotate','scale','mirror','offset','explode','erase'].map(btn).join('')}</div><div class="cmdline"><div id="cmdHist">Команда: L, PL, REC, C, A, T, DIM, M, CO, RO, SC, MI, O, E, X, DI, AA, ID, U, ZE · координаты: 10,20 · @dx,dy · 5&lt;45</div><input id="cmdIn" placeholder="Введите команду или координаты и нажмите Enter" autocomplete="off"></div>`);
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();startTool(b.dataset.t)});
+const st=document.querySelector('.status');st.insertAdjacentHTML('beforeend','<button class="tg" id="bSnap" title="F3">ПРИВЯЗКА</button><button class="tg" id="bOrtho" title="F8">ОРТО</button>');
+$('bSnap').onclick=()=>{osnap=!osnap;ui()};$('bOrtho').onclick=()=>{ortho=!ortho;ui()};
+const ls=document.createElement('div');ls.className='section';ls.innerHTML='<h3>Слои</h3><div id="layerList"></div><div class="row"><button id="addLayer">＋ Слой</button><button id="delLayer">Удалить</button></div>';document.querySelector('aside.rightpanel').prepend(ls);
+$('addLayer').onclick=()=>{let n=prompt('Имя слоя:');if(!n||layers.some(l=>l.name===n))return;snap();layers.push({name:n,color:'#'+Math.floor(Math.random()*0x888888+0x777777).toString(16),on:true,lock:false});curLayer=n;ui();draw()};
+$('delLayer').onclick=()=>{if(curLayer==='0'||ents.some(e=>e.layer===curLayer)){log('Нельзя удалить слой «0» или непустой слой');return}snap();layers=layers.filter(l=>l.name!==curLayer);curLayer='0';ui();draw()};
+$('layerSel').onchange=e=>{let v=e.target.value;if(sel.size){snap();eachSel(x=>x.layer=v)}else curLayer=v;ui();draw()};
+$('layerCol').oninput=e=>{let l=layers.find(x=>x.name===curLayer);if(l){l.color=e.target.value;ui();draw()}};
+$('txtH').onchange=e=>{textH=Math.max(.1,Number(e.target.value)||2.5)};
+function ui(){document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('active',!!tool&&b.dataset.t===lastTool));$('bSnap').classList.toggle('active',osnap);$('bOrtho').classList.toggle('active',ortho);
+ let L=$('layerSel');L.innerHTML=layers.map(l=>`<option${l.name===curLayer?' selected':''}>${l.name}</option>`).join('');$('layerCol').value=(layers.find(l=>l.name===curLayer)||layers[0]).color.slice(0,7).padEnd(7,'0');
+ $('layerList').innerHTML='';layers.forEach(l=>{let r=document.createElement('div');r.className='lrow'+(l.name===curLayer?' cur':'');r.innerHTML=`<input type="checkbox" ${l.on?'checked':''} title="Видимость"><input type="color" value="${l.color.length===7?l.color:'#ffffff'}"><span>${l.name} <small style="color:#9aabba">${ents.filter(e=>e.layer===l.name).length}</small></span><button title="Блокировка">${l.lock?'🔒':'🔓'}</button>`;let [c,col]=r.querySelectorAll('input'),sp=r.querySelector('span'),b=r.querySelector('button');c.onchange=()=>{l.on=c.checked;draw()};col.oninput=()=>{l.color=col.value;draw()};sp.onclick=()=>{curLayer=l.name;ui()};b.onclick=()=>{l.lock=!l.lock;ui()};$('layerList').appendChild(r)});
+ $('selInfo').textContent=sel.size?`Выбрано: ${sel.size}`:'';}
+// ---- ввод мыши
+function getPt(e){let r=cv.getBoundingClientRect(),w=world({x:e.clientX-r.left,y:e.clientY-r.top}),p=snapTo(w);if(ortho&&tool&&tool.base&&!snapPt){let b=tool.base;Math.abs(p.x-b.x)>=Math.abs(p.y-b.y)?p={x:p.x,y:b.y}:p={x:b.x,y:p.y}}return p}
+cv.addEventListener('mousedown',e=>{if(e.button!==0||!tool||view!=='plan')return;if(tool.selecting&&tool.selecting()&&!pick(getPt(e)))md={x:e.clientX,y:e.clientY,w:world({x:e.clientX-cv.getBoundingClientRect().left,y:e.clientY-cv.getBoundingClientRect().top})}},true);
+let raf=0;cv.addEventListener('mousemove',e=>{if(view!=='plan'||!(tool||md))return;cur=getPt(e);if(md&&(Math.abs(e.clientX-md.x)>4||Math.abs(e.clientY-md.y)>4)){let r=cv.getBoundingClientRect();marq={a:md.w,b:world({x:e.clientX-r.left,y:e.clientY-r.top})}}if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})},true);
+window.addEventListener('mouseup',e=>{if(md&&marq){let a=marq.a,b=marq.b,x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),inside=a.x<=b.x;if(!e.shiftKey)sel.clear();for(let en of ents){if(!vis(en)||lay(en).lock)continue;let q=ebox(en),ok=inside?(q.x0>=x0&&q.x1<=x1&&q.y0>=y0&&q.y1<=y1):!(q.x1<x0||q.x0>x1||q.y1<y0||q.y0>y1);if(ok)sel.add(en.id)}skipClick=true;setTimeout(()=>skipClick=false,0);ui()}md=null;marq=null;draw()});
+cv.addEventListener('click',e=>{if(!tool)return;e.stopImmediatePropagation();if(skipClick){skipClick=false;return}if(view!=='plan'){log('CAD-инструменты работают в плане 2D');return}let p=getPt(e);cur=p;tool.click&&tool.click(p,e);hint();draw()},true);
+cv.addEventListener('dblclick',e=>{if(tool&&lastTool==='pline'){e.stopImmediatePropagation();tool.enter()}},true);
+cv.addEventListener('contextmenu',e=>{if(tool&&tool.enter){e.preventDefault();e.stopImmediatePropagation();tool.enter()}},true);
+// ---- командная строка и клавиши
+const ALIAS={};for(let k in TOOLS)ALIAS[TOOLS[k].k]=k;Object.assign(ALIAS,{LINE:'line',PLINE:'pline',RECT:'rect',CIRCLE:'circle',ARC:'arc',TEXT:'text',MTEXT:'text',MOVE:'move',COPY:'copy',ROTATE:'rotate',SCALE:'scale',MIRROR:'mirror',OFFSET:'offset',ERASE:'erase',DEL:'erase',EXPLODE:'explode',DIST:'dist',AREA:'area',Z:'zoom',ZOOM:'zoom',UNDO:'undo',SELECT:'sel',DIMLINEAR:'dim','DLI':'dim'});
+function parsePoint(s){let b=tool&&tool.base,m;s=s.replace(/\s/g,'').replace(/;/g,',');
+ if(m=s.match(/^(@)?(-?[\d.]+),(-?[\d.]+)$/)){let x=+m[2],y=+m[3];return m[1]&&b?{x:b.x+x,y:b.y+y}:{x,y}}
+ if(m=s.match(/^(@)?(-?[\d.]+)<(-?[\d.]+)$/)){let d=+m[2],a=+m[3]*Math.PI/180,o=m[1]&&b?b:{x:0,y:0};return{x:o.x+d*Math.cos(a),y:o.y+d*Math.sin(a)}}return null}
+function runCmd(v){v=v.trim();if(!v){tool?tool.enter&&tool.enter():lastTool&&startTool(lastTool);draw();return}let U=v.toUpperCase();log('> '+v);
+ let p=parsePoint(v);if(p){if(tool&&tool.click){cur=p;tool.click(p);hint();draw()}else log('Нет активной команды');return}
+ if(tool&&/^-?[\d.,]+$/.test(v)&&tool.num){tool.num(Number(v.replace(',','.')));hint();draw();return}
+ if(U==='C'&&tool&&tool.close){tool.close();return}
+ if(U==='LA'||U==='LAYER'){let n=prompt('Имя слоя (создать/сделать текущим):');if(n){if(!layers.some(l=>l.name===n))layers.push({name:n,color:'#ffffff',on:true,lock:false});curLayer=n;ui()}return}
+ if(U==='ORTHO'){ortho=!ortho;ui();return}if(U==='OSNAP'){osnap=!osnap;ui();return}
+ if(ALIAS[U])startTool(ALIAS[U]);else log('Неизвестная команда: '+v)}
+$('cmdIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){let v=e.target.value;e.target.value='';runCmd(v)}else if(e.key==='Escape'){e.target.value='';e.target.blur();cancel()}});
+function cancel(){if(tool){tool=null;flash=null;window._setModeOrig('select');ui();draw();msg('Команда отменена')}else if(sel.size){sel.clear();ui();draw()}}
+document.addEventListener('keydown',e=>{let t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
+ if(e.key==='Escape')cancel();else if(e.key==='Delete'){if(sel.size)doErase()}else if(e.key==='F8'){e.preventDefault();ortho=!ortho;ui()}else if(e.key==='F3'){e.preventDefault();osnap=!osnap;ui()}
+ else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();ents.forEach(x=>vis(x)&&!lay(x).lock&&sel.add(x.id));ui();draw()}
+ else if(e.key==='Enter'||e.key===' '){e.preventDefault();runCmd('')}
+ else if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){$('cmdIn').focus()}});
+// ---- интеграция с проектом, DXF
+const _sm=window.setMode;window.setMode=function(m){tool=null;flash=null;ui();_sm(m)};window._setModeOrig=_sm;
+const _dl=window.download;window.download=function(d,n,t){if(n==='project.GeoLispCAD'){let o=JSON.parse(d);o.version='0.4';o.cad={ents,layers,curLayer,eid};d=JSON.stringify(o,null,2)}else if(n==='GeoLispCAD_surface.dxf'&&ents.length)d=d.replace(/0\nENDSEC\n0\nEOF$/,cadDXF()+'0\nENDSEC\n0\nEOF');_dl(d,n,t)};
+const _ex=window.exportDXF;window.exportDXF=function(){if(!pts.length&&ents.length){window.download(['0','SECTION','2','ENTITIES','0','ENDSEC','0','EOF'].join('\n'),'GeoLispCAD_surface.dxf','application/dxf');msg('DXF экспортирован (CAD-объекты)')}else _ex()};
+function cadDXF(){let s=[],f=(c,v)=>s.push(String(c),String(v)),deg=r=>r*180/Math.PI;for(let e of ents){if(!vis(e))continue;let L=e.layer;
+ if(e.type==='line'){f(0,'LINE');f(8,L);f(10,e.a.x);f(20,e.a.y);f(30,0);f(11,e.b.x);f(21,e.b.y);f(31,0)}
+ else if(e.type==='pline'){f(0,'LWPOLYLINE');f(8,L);f(90,e.pts.length);f(70,e.closed?1:0);e.pts.forEach(q=>{f(10,q.x);f(20,q.y)})}
+ else if(e.type==='circle'){f(0,'CIRCLE');f(8,L);f(10,e.c.x);f(20,e.c.y);f(30,0);f(40,e.r)}
+ else if(e.type==='arc'){let a=arcFrom3(e);if(a){f(0,'ARC');f(8,L);f(10,a.c.x);f(20,a.c.y);f(30,0);f(40,a.r);f(50,deg(nrm(a.ccw?a.a0:a.a1)));f(51,deg(nrm(a.ccw?a.a1:a.a0)))}}
+ else if(e.type==='text'){f(0,'TEXT');f(8,L);f(10,e.p.x);f(20,e.p.y);f(30,0);f(40,e.h);f(1,e.str);f(50,deg(e.rot||0))}
+ else if(e.type==='dim'){let g=dimGeom(e);for(let [a,b] of [[e.a,g.a2],[e.b,g.b2],[g.a2,g.b2]]){f(0,'LINE');f(8,L);f(10,a.x);f(20,a.y);f(30,0);f(11,b.x);f(21,b.y);f(31,0)}f(0,'TEXT');f(8,L);f(10,(g.a2.x+g.b2.x)/2);f(20,(g.a2.y+g.b2.y)/2);f(30,0);f(40,textH);f(1,g.len.toFixed(3));f(50,deg(Math.atan2(g.uy,g.ux)))}}
+ return s.join('\n')+'\n'}
+function importCadDXF(txt){let L=txt.replace(/\r/g,'').split('\n'),i=0,E=[],c=null;while(i<L.length-1){let g=L[i++].trim(),v=L[i++].trim();if(g==='0'){c=['LINE','LWPOLYLINE','CIRCLE','ARC','TEXT'].includes(v)?{t:v,x:[],y:[],a:{}}:null;if(c)E.push(c)}else if(c){if(g==='10')c.x.push(+v);else if(g==='20')c.y.push(+v);else c.a[g]=v;if(g==='11')c.x2=+v;if(g==='21')c.y2=+v}}
+ let n=0;snap();for(let q of E){let ly=q.a['8']||'0';if(!layers.some(l=>l.name===ly))layers.push({name:ly,color:'#ffffff',on:true,lock:false});let e=null,P=(x,y)=>({x,y});
+  if(q.t==='LINE'&&q.x.length&&q.x2!==undefined)e={type:'line',a:P(q.x[0],q.y[0]),b:P(q.x2,q.y2)};
+  else if(q.t==='LWPOLYLINE'&&q.x.length>1)e={type:'pline',pts:q.x.map((x,k)=>P(x,q.y[k])),closed:(+q.a['70']||0)&1};
+  else if(q.t==='CIRCLE'&&q.x.length)e={type:'circle',c:P(q.x[0],q.y[0]),r:+q.a['40']};
+  else if(q.t==='ARC'&&q.x.length){let r=+q.a['40'],a0=+q.a['50']*Math.PI/180,a1=+q.a['51']*Math.PI/180,m=a0+nrm(a1-a0)/2,C=q.x[0],D=q.y[0];e={type:'arc',p1:P(C+r*Math.cos(a0),D+r*Math.sin(a0)),p2:P(C+r*Math.cos(m),D+r*Math.sin(m)),p3:P(C+r*Math.cos(a1),D+r*Math.sin(a1))}}
+  else if(q.t==='TEXT'&&q.x.length&&q.a['1'])e={type:'text',p:P(q.x[0],q.y[0]),str:q.a['1'],h:+q.a['40']||2.5,rot:(+q.a['50']||0)*Math.PI/180};
+  if(e){e.id=eid++;e.layer=ly;ents.push(e);n++}}ui();draw();return n}
+const _imp=window.importDXF;window.importDXF=function(ev){let f=ev.target.files[0];_imp(ev);if(f){let r=new FileReader();r.onload=()=>{let n=importCadDXF(r.result);if(n){if(!pts.length)zoomExt();log(`DXF: импортировано CAD-объектов ${n}`)}};r.readAsText(f)}};
+window.openProject=function(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);pts=d.points||[];breaklines=d.breaklines||[];boundary=d.boundary||[];projectName=d.name||f.name;if(d.settings){$('interval').value=d.settings.interval||.5;$('epsg').value=d.settings.epsg||'—'}
+ if(d.cad){ents=d.cad.ents||[];layers=d.cad.layers||layers;curLayer=d.cad.curLayer||'0';eid=d.cad.eid||ents.reduce((m,e)=>Math.max(m,e.id||0),0)+1}else ents=[];sel.clear();undoS=[];redoS=[];tris=[];selected=-1;if(pts.length>=3)buildTIN();ui();fitView();msg('Проект открыт')}catch(e){alert('Не удалось открыть проект: '+e.message)}};r.readAsText(f);ev.target.value=''};
+const _np=window.newProject;window.newProject=function(){let had=pts.length||ents.length;_np();if(!pts.length&&(!had||true)){if(!pts.length&&ents.length&&had&&!pts.length){if(!confirm('Очистить также CAD-объекты?'))return}ents=[];sel.clear();undoS=[];redoS=[];ui();draw()}};
+window.__cad={get ents(){return ents},get layers(){return layers},runCmd,startTool};
+ui();_sm('select');window.addEventListener('resize',()=>setTimeout(draw,0));
+})();
+</script></body></html>

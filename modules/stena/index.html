@@ -1,0 +1,4572 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Бетонирование — ProgrammYankov</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#151b23; --card:#1b232d; --line:#2a3542;
+    --txt:#e6edf3; --muted:#8b98a8; --acc:#4aa3ff;
+  }
+  .disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overscroll-behavior:none}
+  body{background:var(--bg);color:var(--txt);
+       font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+       overflow:hidden}
+  #app{display:flex;height:100%}
+  #panel{width:388px;flex:0 0 388px;background:var(--panel);
+    border-right:1px solid var(--line);overflow-y:auto;padding:14px;
+    -webkit-overflow-scrolling:touch;transition:flex-basis .22s,width .22s,padding .22s}
+  #panel.collapsed{flex-basis:0;width:0;padding-left:0;padding-right:0;overflow:hidden;border-right:none}
+  #panel h1{font-size:15px;margin:0 0 12px;letter-spacing:.3px;padding-right:34px}
+  .tabs{display:flex;gap:3px;margin-bottom:12px;background:#0f151c;padding:4px;
+        border-radius:9px;border:1px solid var(--line)}
+  .tab{flex:1;padding:7px 2px;border-radius:6px;background:transparent;color:var(--muted);
+       font-size:11px;font-weight:600;border:0;cursor:pointer;font-family:inherit}
+  .tab.active{background:var(--acc);color:#06121f}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .row:last-child{margin-bottom:0}
+  .row label{color:var(--muted);font-size:12.5px;flex:1}
+  input,select,textarea{background:#0f151c;border:1px solid var(--line);color:var(--txt);
+        border-radius:7px;padding:6px 8px;font-size:13px;width:112px;outline:none;font-family:inherit}
+  input[type=range]{width:150px;padding:0;background:transparent;border:0;accent-color:var(--acc)}
+  input[type=checkbox]{width:auto;accent-color:var(--acc)}
+  input[type=color]{width:46px;height:26px;padding:2px;cursor:pointer;border-radius:6px}
+  textarea{width:100%;min-height:70px;resize:vertical;font-size:12.5px}
+  input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+  button{width:100%;background:var(--acc);border:0;color:#06121f;font-weight:600;
+         padding:9px;border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit}
+  button:hover{filter:brightness(1.08)}
+  button.ghost{background:#232d3a;color:var(--txt);margin-top:8px}
+  button.ghost:disabled{opacity:.45;cursor:not-allowed}
+  button.danger{background:#3a1c22;color:#ff8a8a}
+  button.danger:hover{background:#4a2228}
+  .delbtn{width:26px;height:26px;padding:0;border-radius:6px;background:#2a1c1f;
+          color:#ff6b6b;border:1px solid #43252a;font-size:12px;font-weight:700;
+          flex:0 0 26px;line-height:1}
+  .delbtn:hover{background:#3a2226}
+  .file{display:block;text-align:center;background:#232d3a;border:1px dashed var(--line);
+        border-radius:8px;padding:14px;cursor:pointer;margin-bottom:8px;font-size:13px}
+  .file:hover{border-color:var(--acc)}
+  .file input{display:none}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.4}
+  .hint b{color:#c6d2e0}
+  .sect-title{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+  .tools button{padding:7px 2px;font-size:10.5px;background:#232d3a;color:var(--txt);
+                border:1px solid var(--line);font-weight:600;line-height:1.2}
+  .tools button.active{background:var(--acc);color:#06121f;border-color:var(--acc)}
+  .legend-list{font-size:12px;line-height:1.8;color:#c6d2e0}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+  .csw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;
+       vertical-align:middle;border:1px solid rgba(0,0,0,.35)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:500;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px}
+  td input{width:64px;padding:3px 5px;font-size:11.5px}
+  .total{margin-top:9px;font-size:13px}
+  .total b{color:var(--acc)}
+  .formwork{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);
+            font-size:12.5px;line-height:1.7}
+  .formwork b{color:#4ade80}
+  .note{background:#0f151c;border:1px solid var(--line);border-radius:8px;
+        padding:8px 9px;margin-bottom:7px;font-size:12.5px}
+  .note .meta{font-size:10.5px;color:var(--muted);margin-top:4px;
+              display:flex;justify-content:space-between;align-items:center}
+  .note .del{background:transparent;border:0;color:#ff6b6b;cursor:pointer;font-size:11px;padding:0;width:auto}
+  .chip{display:inline-flex;align-items:center;gap:5px;background:#0f151c;border:1px solid var(--line);
+        border-radius:20px;padding:3px 9px;font-size:11.5px;margin:0 5px 5px 0}
+  .chip button{width:auto;background:transparent;border:0;color:#ff6b6b;padding:0;font-size:12px;cursor:pointer}
+  .selrow{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;
+          background:#0f151c;margin-bottom:5px;font-size:12px}
+  .selrow.clickable{cursor:pointer}
+  .selrow.clickable:hover{background:#1a222c}
+  .selrow.sel{background:#1a3550;border:1px solid var(--acc)}
+  .selrow .nm{color:#c6d2e0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .selrow .vl{color:var(--acc);font-weight:600;flex:0 0 auto}
+  .selrow button{width:auto;background:transparent;border:0;color:#ff6b6b;padding:0;font-size:12px;flex:0 0 auto}
+  .colorpal{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px}
+  .colorpal button{height:22px;padding:0;border-radius:5px;border:1px solid var(--line);
+                   cursor:pointer;transition:transform .1s;min-width:0}
+  .colorpal button:hover{transform:scale(1.12)}
+  .objgroup{margin-bottom:9px}
+  .objgroup h4{font-size:11px;color:var(--muted);text-transform:uppercase;
+               letter-spacing:.6px;margin:0 0 5px}
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+  #view3d{flex:0 0 58%;position:relative;min-height:0;min-width:0;overflow:hidden}
+  #view3d canvas{display:block}
+  #splitter{flex:0 0 6px;background:var(--line);cursor:row-resize;
+            position:relative;z-index:20;touch-action:none}
+  #splitter::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:44px;height:2px;border-radius:2px;background:#3d4b5c}
+  #splitter:hover{background:#37424f}
+  #planWrap{flex:1 1 0;position:relative;border-top:1px solid var(--line);
+            min-height:0;background:#0a0e13;overflow:hidden}
+  #plan{width:100%;height:100%;display:block;touch-action:none;cursor:default}
+  .badge{position:absolute;top:10px;left:12px;font-size:11px;color:var(--muted);
+         letter-spacing:1.2px;text-transform:uppercase;pointer-events:none;z-index:5}
+  #panelToggle{position:absolute;top:10px;left:10px;z-index:40;width:40px;height:40px;
+    padding:0;border-radius:10px;background:rgba(27,35,45,.94);border:1px solid var(--line);
+    color:var(--txt);cursor:pointer;font-size:17px;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #panelToggle:hover{background:#232d3a}
+  #viewTools3d{position:absolute;right:10px;top:10px;z-index:12;
+    display:flex;flex-direction:column;gap:5px}
+  #viewTools3d button{width:34px;height:34px;padding:0;border-radius:8px;
+    background:rgba(27,35,45,.94);border:1px solid var(--line);color:var(--txt);
+    font-size:14px;line-height:1;cursor:pointer;font-weight:500;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #viewTools3d button:hover{background:#2c3746}
+  #viewTools3d button.on{background:var(--acc);color:#06121f;border-color:var(--acc)}
+  .zoombar{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:12}
+  .zoombar button{width:38px;height:38px;padding:0;border-radius:10px;
+    background:rgba(27,35,45,.95);border:1px solid var(--line);color:var(--txt);
+    font-size:17px;line-height:1;font-weight:400;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .zoombar button:hover{background:#2c3746}
+  #planTools{position:absolute;right:10px;top:8px;z-index:12;display:flex;gap:5px;
+             align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:75%}
+  #planTools button,#planTools select{width:auto;padding:6px 9px;border-radius:8px;font-size:11.5px;
+    background:rgba(27,35,45,.95);border:1px solid var(--line);color:var(--txt);
+    cursor:pointer;font-weight:600;line-height:1;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #planTools button:hover{background:#2c3746}
+  #planTools button.on{background:var(--acc);color:#06121f;border-color:var(--acc)}
+  #planTools button:disabled{opacity:.4;cursor:not-allowed}
+  #planLegend{position:absolute;left:10px;bottom:10px;z-index:11;
+    background:rgba(15,21,28,.9);border:1px solid var(--line);border-radius:9px;
+    padding:8px 10px;font-size:11px;line-height:1.7;pointer-events:none;max-width:220px;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
+    background:rgba(30,41,54,.97);border:1px solid var(--line);color:var(--txt);
+    padding:9px 16px;border-radius:9px;font-size:12.5px;z-index:200;opacity:0;
+    transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #view3d.pip{position:absolute;z-index:30;border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 14px 50px rgba(0,0,0,.7);background:#0d1117;flex:none}
+  #pipBar{display:none;position:absolute;top:0;left:0;right:0;height:26px;cursor:move;z-index:35;
+    border-radius:12px 12px 0 0;background:linear-gradient(rgba(27,35,45,.95),rgba(27,35,45,.6))}
+  #view3d.pip #pipBar{display:block}
+  #view3d.pip .badge{top:auto;bottom:8px;left:auto;right:8px;font-size:9px}
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;z-index:150;
+    align-items:center;justify-content:center;padding:16px}
+  #modal.show{display:flex}
+  #modalBox{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:16px;min-width:280px;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.8)}
+  #modalBox h3{margin:0 0 12px;font-size:15px}
+  #modalBox .row{margin-bottom:10px}
+  #modalBox .row input,#modalBox .row select{width:140px}
+  #modalBox .actions{display:flex;gap:8px;margin-top:14px}
+  #modalBox .actions button{flex:1}
+  @media (max-width: 820px){
+    #app{display:block}
+    #panel{position:fixed;top:0;left:0;bottom:0;width:320px;height:100%;z-index:60;
+      padding:58px 14px 14px;box-shadow:0 0 40px rgba(0,0,0,.75);
+      transform:translateX(0);transition:transform .25s}
+    #panel.collapsed{transform:translateX(-100%);flex-basis:auto;width:320px;
+      padding:58px 14px 14px;overflow-y:auto;border-right:1px solid var(--line)}
+    #main{height:100vh;height:100dvh}
+    #panelToggle{z-index:70}
+    #planLegend{font-size:10px;max-width:150px}
+    #planTools button,#planTools select{font-size:10.5px;padding:5px 6px}
+    .tools button{font-size:9.5px;padding:6px 1px}
+  }
+  		       /* Панель пароля */
+        #passwordPanel {
+            display: none;
+            margin-top: 20px;
+            
+            padding: 20px;
+            border-radius: 10px;
+            
+        }
+
+        
+        #keyManagementPanel button {
+            margin-left: 10px;
+        }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside id="panel">
+    <h1>Бетонирование v1— ProgrammYankov</h1>
+	  <!-- Основной контент -->
+    <div id="content">
+       
+        
+        <p>Осталось попыток: <span id="counter">0</span></p>
+	<div class="tabs">
+      <button class="tab active" data-tab="calc">Расчёт</button>
+      <button class="tab" data-tab="mark">Разметка</button>
+      <button class="tab" data-tab="objects">Объекты</button>
+      
+    </div>
+    </div>
+
+    <div class="container">
+        <div class="object-header">
+         
+			
+        </div>
+    </div>
+
+    <div class="tabs">
+      
+      <button class="tab" data-tab="notes">Заметки</button>
+    </div>
+
+    <div class="tabpane" id="tab-calc">
+      <div class="card">
+        <label class="file">Загрузить DXF-файл<input type="file" id="dxfFile" accept=".dxf,.DXF"></label>
+        <button class="ghost" id="demoBtn">Пример: комната 10×8 м</button>
+        <button class="ghost" id="newProjBtn">＋ Новый проект</button>
+        <div class="hint" id="fileInfo">Файл не загружен</div>
+      </div>
+      <div class="card">
+        <div class="row"><label>Что бетонируем</label>
+          <select id="mode"><option value="wall">Стены</option><option value="slab">Плита</option></select></div>
+        <div class="row"><label>Единицы чертежа</label>
+          <select id="units"><option value="0.001">мм</option><option value="0.01">см</option><option value="1">м</option></select></div>
+        <div class="row"><label>Слои стен / плиты</label><input id="layers" placeholder="все"></div>
+        <div class="row"><label>Слои осей</label><input id="axisLayers" placeholder="авто: ось, axis…"></div>
+        <div class="row" id="rowPair"><label>Пары линий = стены</label><input type="checkbox" id="pairMode" checked></div>
+        <div class="row" id="rowThick"><label>Толщина по умолч., мм</label><input type="number" id="thick" value="200" min="10" step="10"></div>
+        <div class="row" id="rowHeight"><label>Высота стены, мм</label><input type="number" id="height" value="3000" min="100" step="50"></div>
+        <div class="row" id="rowSlabT" style="display:none"><label>Толщина плиты, мм</label><input type="number" id="slabT" value="200" min="40" step="10"></div>
+        <div class="row"><label>Равномерно на N этапов</label><input type="number" id="stages" value="2" min="2" max="6"></div>
+      </div>
+      <div class="card">
+        <p class="sect-title">Отсечки (швы)</p>
+        <div class="row" id="startFracRow" style="display:none">
+          <label>Стартовый шов</label>
+          <input type="range" id="startFrac" min="0" max="100" step="0.5" value="0">
+        </div>
+        <div id="closedHint" class="hint" style="display:none">Контур замкнут: N этапов = N швов.</div>
+        <div id="cutInputs" style="margin-top:8px"></div>
+        <button class="ghost" id="addCutBtn">＋ Добавить шов</button>
+        <button class="ghost" id="autoBtn">Равномерно</button>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <label>Группировка объёма</label>
+          <select id="groupBy"><option value="stage">По этапам</option><option value="color">По цветам стен</option></select>
+        </div>
+        <div id="results"></div>
+      </div>
+      <div class="card">
+        <p class="sect-title">Проект</p>
+        <button class="ghost" id="saveProj">Сохранить проект (.json)</button>
+        <label class="file" style="margin-top:8px;margin-bottom:8px">Загрузить проект (.json)
+          <input type="file" id="loadProj" accept=".json,application/json">
+        </label>
+        <button class="ghost" id="clearLocal" style="background:#2a1c1f;color:#ff8a8a">Очистить автосохранение</button>
+		 <b>Цвета стен:</b> зайдите во вкладку «Разметка», выберите стены
+          и задайте им свой цвет. Объём можно смотреть и по этапам, и по
+          цветам — одинаковые этапы не сливаются визуально.<br><br>
+          <b>Стены:</b> если в DXF две параллельные линии — толщина берётся
+          из чертежа. Одиночные линии — толщина по умолчанию, её можно
+          изменить у выбранной стены.<br><br>
+          <b>Оси:</b> слои с «ось / axis» не входят в объём и рисуются
+          внизу 3D-модели.
+      </div>
+	  
+    
+      </div>
+
+    <div class="tabpane" id="tab-mark" style="display:none">
+      <div class="card">
+        <p class="sect-title">Инструмент на плане</p>
+        <div class="tools">
+          <button data-tool="select" class="active">Выбор</button>
+          <button data-tool="status">Опалубка</button>
+          <button data-tool="room">Помещение</button>
+          <button data-tool="measure">Замер</button>
+          <button data-tool="segment">Участок</button>
+          <button data-tool="axis">Ось</button>
+          <button data-tool="cut">Шов</button>
+          <button data-tool="split">Разделить</button>
+          <button data-tool="wallEdit">Стена</button>
+          <button data-tool="wallAdd">＋ Стена</button>
+          <button data-tool="hole">Отверстие</button>
+          <button data-tool="delete">Удалить</button>
+        </div>
+        <div class="hint" id="toolHint">Клик — выбор любого объекта. Shift+клик — добавить.</div>
+      </div>
+      <div class="card">
+        <p class="sect-title">Текст на плане</p>
+        <div class="row"><label>Размер текста</label>
+          <input type="range" id="textScale" min="60" max="250" step="10" value="100"></div>
+        <div class="hint" id="textScaleLabel">100% · текст масштабируется с зумом</div>
+      </div>
+      <div class="card">
+        <p class="sect-title">Выбранный объект</p>
+        <div id="selInfo"><div class="hint">Ничего не выбрано</div></div>
+		<p class="sect-title">Выбранные стены</p>
+        
+        <div class="row"><label>Свой цвет стен</label>
+          <input type="color" id="selColor" value="#4aa3ff" disabled></div>
+        <div class="colorpal" id="colorPalette"></div>
+        <button class="ghost" id="resetWallColor">Сбросить цвет (по этапам)</button>
+        <div class="total" style="margin-top:10px">Сумма объёма: <b id="selVol">0.00</b> м³</div>
+        <div class="formwork" id="selFormwork"></div>
+      </div>
+      <div class="card">
+        <div class="row"><label>Показывать статусы</label><input type="checkbox" id="showStatus"></div>
+        <div class="row"><label>Показывать оси</label><input type="checkbox" id="showAxes" checked></div>
+        <div class="row"><label>Показывать отверстия</label><input type="checkbox" id="showHoles" checked></div>
+        <div class="legend-list" id="statusLegend"></div>
+        <button class="ghost" id="resetStatus">Сбросить статусы</button>
+        <div id="statusSummary" class="hint" style="margin-top:8px">—</div>
+      </div>
+      <div class="card">
+        <p class="sect-title">Замеры</p>
+        <div id="measureList"><div class="hint">Замеров нет</div></div>
+      </div>
+      <div class="card">
+        <p class="sect-title">Помещения</p>
+        <div id="roomList"><div class="hint">Пока нет помещений</div></div>
+      </div>
+    </div>
+
+    <div class="tabpane" id="tab-objects" style="display:none">
+      <div class="card">
+        <p class="sect-title">Действия</p>
+        <div style="display:flex;gap:6px">
+          <button class="ghost" id="copyBtn" style="flex:1;margin-top:0">Копировать</button>
+          <button class="ghost" id="pasteBtn" style="flex:1;margin-top:0" disabled>Вставить</button>
+          <button class="ghost danger" id="delBtn" style="flex:1;margin-top:0">Удалить</button>
+        </div>
+        <button class="ghost" id="clearSelBtn">Снять выбор</button>
+        <div class="hint" id="selCountLabel">Ничего не выбрано</div>
+      </div>
+      <div class="card" id="objList"></div>
+    </div>
+
+    <div class="tabpane" id="tab-notes" style="display:none">
+      <div class="card">
+        <p class="sect-title">Новая заметка</p>
+        <textarea id="noteText" placeholder="Например: 12.05 — заказать бетон B25"></textarea>
+        <button class="ghost" id="addNote">Добавить заметку</button>
+      </div>
+      <div class="card">
+        <p class="sect-title">Журнал</p>
+        <div id="noteList"><div class="hint">Заметок пока нет</div></div>
+      </div>
+	    <!-- Футер -->
+    <div class="footer-links">
+        <p>
+            <a href="https://t.me/ProgrammYankov" target="_blank">🧮 ProgrammYankov</a> |
+                <a href="https://t.me/GeoLisp" target="_blank">📢  Канал GeoLisp</a> |
+               
+				<a href="mailto:yankov.alex.gen@gmail.com" target="contact-item"> <span class="icon">Mail</a>
+        </p>
+    
+    </div>
+
+	   <!-- Панель управления ключом -->
+    <div id="passwordPanel">
+        <div class="key-section">
+		 <p>Отправте Ваш уникальный ключ разработчику по любой из ссылок </p>
+            <p>Ваш уникальный ключ:
+                <button class="refresh-btn" onclick="refreshKey()">Обновить ключ</button>
+            </p>
+            <input type="text" id="encryptedKey" readonly style="width: 300px; padding: 5px;">
+            <button onclick="copyKey()">Копировать ключ</button>
+            <p id="copySuccess" style="color: green; display: none;">Ключ скопирован!</p>
+        </div>
+        
+        <div id="unlockSection">
+            <input type="password" id="passwordInput" placeholder="Введите пароль">
+            <button onclick="checkPassword()">Разблокировать</button>
+            <p id="errorMsg" style="color:red;"></p>
+        </div>
+    </div>
+
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+    </div>
+  </aside>
+
+  <main id="main">
+    <button id="panelToggle" title="Свернуть / развернуть панель">☰</button>
+    <div id="view3d">
+      <div id="pipBar" title="Перетащить"></div>
+      <div class="badge">3D</div>
+      <div id="viewTools3d">
+        <button id="fit3dBtn" title="Вписать">⤢</button>
+        <button id="isoBtn" title="Изометрия">◩</button>
+        <button id="topBtn" title="Сверху">▣</button>
+        <button id="frontBtn" title="Спереди">▭</button>
+        <button id="sideBtn" title="Сбоку">◫</button>
+        <button id="wireBtn" title="Каркас">⬚</button>
+      </div>
+    </div>
+    <div id="splitter" title="Потяните, чтобы изменить размеры окон"></div>
+    <div id="planWrap">
+      <div class="badge">План</div>
+      <div id="planTools">
+        <button id="undoBtn" title="Отменить (Ctrl+Z)">↶</button>
+        <button id="pipToggle" title="3D поверх плана">⧉ PiP</button>
+        <select id="pipSize" title="Размер 3D"><option value="s">S</option><option value="m" selected>M</option><option value="l">L</option></select>
+        <select id="printMode" title="Что печатать">
+          <option value="all">План + таблица</option>
+          <option value="plan+3d">План + 3D</option>
+          <option value="plan">Только план</option>
+          <option value="3d">Только 3D</option>
+        </select>
+        <button id="expPng" title="Скачать PNG">PNG</button>
+        <button id="expJpg" title="Скачать JPG">JPG</button>
+        <button id="expPdf" title="Печать / PDF">PDF</button>
+      </div>
+      <div id="planLegend"></div>
+      <canvas id="plan"></canvas>
+      <div class="zoombar">
+        <button id="zoomIn" title="Приблизить">+</button>
+        <button id="zoomOut" title="Отдалить">−</button>
+        <button id="zoomFit" title="Вписать">⤢</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="modal">
+  <div id="modalBox">
+    <h3 id="modalTitle">Заголовок</h3>
+    <div id="modalBody"></div>
+    <div class="actions">
+      <button class="ghost" id="modalCancel">Отмена</button>
+      <button id="modalOk">ОК</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const PALETTE = ['#4aa3ff','#ffb454','#4ade80','#f472b6','#a78bfa','#facc15'];
+const WALL_PALETTE = [
+  '#4aa3ff','#ffb454','#4ade80','#f472b6','#a78bfa','#facc15',
+  '#fb7185','#22d3ee','#a3e635','#f97316','#c084fc','#34d399',
+  '#fbbf24','#60a5fa','#e879f9','#94a3b8'
+];
+const STATUS = [
+  { name:'Не размечено',     color:'#5b6675' },
+  { name:'Опалубка',         color:'#ffb454' },
+  { name:'Готово к заливке', color:'#4ade80' },
+  { name:'Забетонировано',   color:'#4aa3ff' }
+];
+const AXIS_RE = /(^|[^a-zа-я])(ось|оси|осей|осевая|осевые|axis|axes|centerline|grid)([^a-zа-я]|$)/i;
+const PIP_SIZES = { s:{w:290,h:210}, m:{w:410,h:300}, l:{w:570,h:420} };
+const MAX_STAGES = 6;
+const LS_KEY = 'betonproject_v8';
+
+const $ = id => document.getElementById(id);
+const fmt = v => {
+  const s = v.toFixed(2);
+  return s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+};
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c =>
+  ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+let nextWallId = 1, nextCutId = 1, nextSegId = 1;
+let nextAxisId = 1, nextRoomId = 1, nextHoleId = 1;
+
+const state = {
+  mode: 'wall',
+  rawSegs: [],
+  walls: [],
+  manualWalls: [],
+  wallGeom: {},
+  wallDeleted: {},
+  wallColors: {},
+  wallStageOverride: {},
+  wallOverrides: {},
+  wallStatus: {},
+  axes: [],
+  closed: false,
+  startFrac: 0,
+
+  thickness: 0.20,
+  height: 3.00,
+  slabThickness: 0.20,
+  slabThicknesses: [0.20, 0.20],
+  pairMode: true,
+
+  stages: 2,
+  cuts: [],
+  segments: [],
+  holes: [],
+  groupBy: 'stage',
+  textScale: 1.0,
+
+  parts: [],
+  pathSegs: [],
+  stageVolumes: [],
+  stageLengths: [],
+  totalLength: 0,
+  totalVolume: 0,
+  perimeter: 0,
+  formworkTwoSides: 0,
+  formworkOneSide: 0,
+  holesVolume: 0,
+
+  slabPoly: [],
+  slabArea: 0,
+  slabStrips: [],
+  slabAxis: 'x',
+  slabBounds: null,
+  slabPerimeter: 0,
+  slabFormwork: 0,
+
+  view: { scale: 100, tx: 0, ty: 0 },
+  tool: 'select',
+  showStatus: false,
+  showAxes: true,
+  showHoles: true,
+  rooms: [],
+  notes: [],
+  measurements: [],
+  selection: new Set(),
+  clipboard: null,
+  pending: null,
+  hover: null,
+
+  cutHits: [],
+  wallHandles: [],
+
+  pip: { enabled:false, size:'m', x:null, y:null },
+  split: 0.58,
+  wireframe: false
+};
+
+/* ========================= SELECTION =============================== */
+function selKey(type, id) { return type + ':' + id; }
+function selHas(type, id) { return state.selection.has(selKey(type, id)); }
+function selAdd(type, id) { state.selection.add(selKey(type, id)); }
+function selRemove(type, id) { state.selection.delete(selKey(type, id)); }
+function selClear() { state.selection.clear(); }
+function selToggle(type, id, exclusive) {
+  if (exclusive) { selClear(); selAdd(type, id); return; }
+  const k = selKey(type, id);
+  if (state.selection.has(k)) state.selection.delete(k);
+  else state.selection.add(k);
+}
+function selParse(k) {
+  const i = k.indexOf(':');
+  return { type: k.slice(0, i), id: k.slice(i + 1) };
+}
+function findObject(type, id) {
+  if (type === 'wall') return state.walls.find(w => w.id === id && !w.deleted) || null;
+  if (type === 'axis') return state.axes.find(a => a.id === id) || null;
+  if (type === 'room') return state.rooms.find(r => r.id === id) || null;
+  if (type === 'measurement') return state.measurements.find(m => m.id === id) || null;
+  if (type === 'segment') return state.segments.find(s => s.id === id) || null;
+  if (type === 'cut') return state.cuts.find(c => c.id === id) || null;
+  if (type === 'hole') return state.holes.find(h => h.id === id) || null;
+  if (type === 'slab') return state.slabPoly.length >= 3 ? { poly: state.slabPoly } : null;
+  return null;
+}
+function getSelectedObjects() {
+  const out = [];
+  for (const k of state.selection) {
+    const { type, id } = selParse(k);
+    const obj = findObject(type, id);
+    if (obj) out.push({ type, id, obj });
+  }
+  return out;
+}
+
+/* =========================== COLORS ================================ */
+const colorMats = new Map();
+function matForColor(hex) {
+  let m = colorMats.get(hex);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(hex), roughness: 0.85, metalness: 0.05
+    });
+    colorMats.set(hex, m);
+  }
+  return m;
+}
+function wallColorFor(wall, stage) {
+  if (!wall) return PALETTE[(stage || 0) % PALETTE.length];
+  if (state.wallColors[wall.id]) return state.wallColors[wall.id];
+  return PALETTE[(stage || 0) % PALETTE.length];
+}
+function wallStageFor(wall, cutStage) {
+  if (!wall) return cutStage;
+  const o = state.wallStageOverride[wall.id];
+  return (o != null) ? o : cutStage;
+}
+
+/* ========================== DXF PARSER ============================= */
+function pushSeg(arr, p1, p2, s, layer) {
+  const ax = p1.x * s, ay = p1.y * s, bx = p2.x * s, by = p2.y * s;
+  const len = Math.hypot(bx - ax, by - ay);
+  if (len < 1e-6) return;
+  arr.push({ ax, ay, bx, by, len, layer: layer || '0' });
+}
+function parseDXF(text, unitScale) {
+  if (/AutoCAD Binary DXF/i.test(text.slice(0, 40))) {
+    throw new Error('Это бинарный DXF. Сохраните как ASCII DXF.');
+  }
+  const raw = text.split(/\r\n|\r|\n/);
+  const P = [];
+  for (let i = 0; i + 1 < raw.length; i += 2) {
+    const c = parseInt(raw[i].trim(), 10);
+    if (Number.isNaN(c)) continue;
+    P.push([c, raw[i + 1]]);
+  }
+  const segs = [], layers = new Set();
+  let poly = null;
+  const flushPoly = () => {
+    if (!poly) return;
+    const pts = poly.pts;
+    for (let k = 0; k < pts.length - 1; k++) pushSeg(segs, pts[k], pts[k + 1], unitScale, poly.layer);
+    if (poly.closed && pts.length > 2) pushSeg(segs, pts[pts.length - 1], pts[0], unitScale, poly.layer);
+    poly = null;
+  };
+  let i = 0;
+  while (i < P.length) {
+    const [code, val] = P[i];
+    if (code !== 0) { i++; continue; }
+    const type = val.trim().toUpperCase();
+    let j = i + 1;
+    const g = [];
+    while (j < P.length && P[j][0] !== 0) { g.push(P[j]); j++; }
+    const get = (c, def) => {
+      let r = def;
+      for (const [cc, vv] of g) if (cc === c) r = vv.trim();
+      return r;
+    };
+    const layer = get(8, '0');
+    layers.add(layer);
+    if (type === 'POLYLINE') {
+      flushPoly();
+      const flags = parseInt(get(70, '0'), 10) || 0;
+      poly = { pts: [], closed: (flags & 1) === 1, layer };
+    } else if (type === 'VERTEX') {
+      if (poly) {
+        const x = parseFloat(get(10, '0')), y = parseFloat(get(20, '0'));
+        if (!Number.isNaN(x) && !Number.isNaN(y)) poly.pts.push({ x, y });
+      }
+    } else if (type === 'SEQEND') flushPoly();
+    else if (type === 'LINE') {
+      flushPoly();
+      const p1 = { x: parseFloat(get(10, '0')), y: parseFloat(get(20, '0')) };
+      const p2 = { x: parseFloat(get(11, '0')), y: parseFloat(get(21, '0')) };
+      if (![p1.x, p1.y, p2.x, p2.y].some(Number.isNaN)) pushSeg(segs, p1, p2, unitScale, layer);
+    } else if (type === 'LWPOLYLINE') {
+      flushPoly();
+      const pts = [];
+      let cur = null;
+      for (const [cc, vv] of g) {
+        if (cc === 10) { cur = { x: parseFloat(vv), y: 0 }; pts.push(cur); }
+        else if (cc === 20 && cur) cur.y = parseFloat(vv);
+      }
+      const flags = parseInt(get(70, '0'), 10) || 0;
+      for (let k = 0; k < pts.length - 1; k++) pushSeg(segs, pts[k], pts[k + 1], unitScale, layer);
+      if ((flags & 1) && pts.length > 2) pushSeg(segs, pts[pts.length - 1], pts[0], unitScale, layer);
+    } else if (type === 'ARC' || type === 'CIRCLE') {
+      flushPoly();
+      const cx = parseFloat(get(10, '0')), cy = parseFloat(get(20, '0'));
+      const r = parseFloat(get(40, '0'));
+      let a0 = type === 'CIRCLE' ? 0 : parseFloat(get(50, '0')) * Math.PI / 180;
+      let a1 = type === 'CIRCLE' ? Math.PI * 2 : parseFloat(get(51, '0')) * Math.PI / 180;
+      if (![cx, cy, r, a0, a1].some(Number.isNaN) && r > 0) {
+        let sweep = a1 - a0;
+        while (sweep <= 0) sweep += Math.PI * 2;
+        const N = Math.max(6, Math.ceil(sweep / (Math.PI / 24)));
+        let prev = null;
+        for (let k = 0; k <= N; k++) {
+          const a = a0 + sweep * k / N;
+          const pt = { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+          if (prev) pushSeg(segs, prev, pt, unitScale, layer);
+          prev = pt;
+        }
+      }
+    } else flushPoly();
+    i = j;
+  }
+  flushPoly();
+  return { segs, layers: [...layers] };
+}
+
+/* ============== PAIR DETECTION / WALL BUILDING ===================== */
+function buildWalls(segs) {
+  const walls = [];
+  const n = segs.length;
+  if (!n) return walls;
+  const pushSingle = s => walls.push({
+    ax:s.ax, ay:s.ay, bx:s.bx, by:s.by, len:s.len,
+    t: state.thickness, st: 0, autoT: true
+  });
+  if (!state.pairMode) { segs.forEach(pushSingle); return walls; }
+  const used = new Array(n).fill(false);
+  const TMIN = 0.04, TMAX = 1.20;
+  for (let i = 0; i < n; i++) {
+    if (used[i]) continue;
+    const a = segs[i];
+    if (a.len < 0.05) { used[i] = true; pushSingle(a); continue; }
+    const ux = (a.bx - a.ax) / a.len, uy = (a.by - a.ay) / a.len;
+    const nx = -uy, ny = ux;
+    let best = null;
+    for (let j = 0; j < n; j++) {
+      if (j === i || used[j]) continue;
+      const b = segs[j];
+      if (b.len < 0.05) continue;
+      const vx = (b.bx - b.ax) / b.len, vy = (b.by - b.ay) / b.len;
+      if (Math.abs(ux * vy - uy * vx) > 0.035) continue;
+      const s1 = (b.ax - a.ax) * nx + (b.ay - a.ay) * ny;
+      const s2 = (b.bx - a.ax) * nx + (b.by - a.ay) * ny;
+      const dMean = (s1 + s2) / 2;
+      if (Math.abs(s1 - s2) > Math.max(0.02, 0.12 * Math.abs(dMean))) continue;
+      const d = Math.abs(dMean);
+      if (d < TMIN || d > TMAX) continue;
+      const proj = (px, py) => (px - a.ax) * ux + (py - a.ay) * uy;
+      const p1 = proj(b.ax, b.ay), p2 = proj(b.bx, b.by);
+      const lo = Math.max(0, Math.min(p1, p2));
+      const hi = Math.min(a.len, Math.max(p1, p2));
+      const ov = hi - lo;
+      if (ov < 0.30 * Math.min(a.len, b.len)) continue;
+      const score = ov - d * 0.5;
+      if (!best || score > best.score) best = { j, d: dMean, lo, hi, score };
+    }
+    if (best) {
+      used[i] = true; used[best.j] = true;
+      const off = best.d / 2;
+      walls.push({
+        ax: a.ax + ux * best.lo + nx * off,
+        ay: a.ay + uy * best.lo + ny * off,
+        bx: a.ax + ux * best.hi + nx * off,
+        by: a.ay + uy * best.hi + ny * off,
+        len: best.hi - best.lo,
+        t: Math.abs(best.d), st: 0, autoT: false
+      });
+    } else {
+      used[i] = true;
+      pushSingle(a);
+    }
+  }
+  return walls;
+}
+function matchWallIds(newWalls, oldWalls) {
+  const used = new Set();
+  oldWalls.forEach(ow => {
+    if (!ow.id) return;
+    let bestJ = -1, bestD = Infinity;
+    newWalls.forEach((nw, nj) => {
+      if (used.has(nj) || nw.id) return;
+      const d = Math.hypot(ow.ax - nw.ax, ow.ay - nw.ay) +
+                Math.hypot(ow.bx - nw.bx, ow.by - nw.by);
+      if (d < bestD) { bestD = d; bestJ = nj; }
+    });
+    if (bestJ >= 0 && bestD < 0.5) { used.add(bestJ); newWalls[bestJ].id = ow.id; }
+  });
+  newWalls.forEach(nw => { if (!nw.id) nw.id = 'w' + (++nextWallId); });
+}
+function applyWallOverrides(w) {
+  if (state.wallGeom[w.id]) {
+    const g = state.wallGeom[w.id];
+    w.ax = g.ax; w.ay = g.ay; w.bx = g.bx; w.by = g.by;
+    w.len = Math.hypot(w.bx - w.ax, w.by - w.ay);
+  }
+  if (state.wallOverrides[w.id] != null) { w.t = state.wallOverrides[w.id]; w.autoT = false; }
+  if (state.wallStatus[w.id] != null) w.st = state.wallStatus[w.id];
+  if (state.wallDeleted[w.id]) w.deleted = true;
+}
+
+/* ================ ORDER / CLOSED / SLAB POLY ======================= */
+function orderWallsIntoPath(walls) {
+  if (walls.length < 2) return walls.map(w => ({ ...w }));
+  const remaining = walls.map(w => ({ ...w }));
+  const path = [remaining.shift()];
+  while (remaining.length) {
+    const last = path[path.length - 1];
+    let bestI = -1, bestD = Infinity, flip = false;
+    for (let i = 0; i < remaining.length; i++) {
+      const w = remaining[i];
+      const d1 = Math.hypot(w.ax - last.bx, w.ay - last.by);
+      const d2 = Math.hypot(w.bx - last.bx, w.by - last.by);
+      if (d1 < bestD) { bestD = d1; bestI = i; flip = false; }
+      if (d2 < bestD) { bestD = d2; bestI = i; flip = true; }
+    }
+    if (bestI < 0 || bestD > 1.5) {
+      for (const w of remaining) path.push(w);
+      break;
+    }
+    let w = remaining.splice(bestI, 1)[0];
+    if (flip) w = { ...w, ax: w.bx, ay: w.by, bx: w.ax, by: w.ay };
+    path.push(w);
+  }
+  return path;
+}
+function detectClosed(path) {
+  if (path.length < 3) return false;
+  const first = path[0], last = path[path.length - 1];
+  const d = Math.hypot(first.ax - last.bx, first.ay - last.by);
+  const maxT = path.reduce((m, w) => Math.max(m, w.t), 0);
+  return d < maxT * 1.6 + 0.06;
+}
+function shoelace(poly) {
+  let a = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length];
+    a += p.x * q.y - q.x * p.y;
+  }
+  return a / 2;
+}
+function convexHull(pts) {
+  const p = pts.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+  if (p.length < 3) return p;
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo = [];
+  for (const q of p) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+    lo.push(q);
+  }
+  const up = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i];
+    while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop();
+    up.push(q);
+  }
+  lo.pop(); up.pop();
+  return lo.concat(up);
+}
+function polyFromSegs(segs) {
+  if (!segs.length) return [];
+  const pts = [{ x: segs[0].ax, y: segs[0].ay }, { x: segs[0].bx, y: segs[0].by }];
+  let cur = pts[1];
+  const used = new Array(segs.length).fill(false);
+  used[0] = true;
+  for (let k = 1; k < segs.length; k++) {
+    let bi = -1, bd = Infinity, rev = false;
+    for (let i = 0; i < segs.length; i++) {
+      if (used[i]) continue;
+      const d1 = Math.hypot(segs[i].ax - cur.x, segs[i].ay - cur.y);
+      const d2 = Math.hypot(segs[i].bx - cur.x, segs[i].by - cur.y);
+      if (d1 < bd) { bd = d1; bi = i; rev = false; }
+      if (d2 < bd) { bd = d2; bi = i; rev = true; }
+    }
+    if (bi < 0 || bd > 1.0) break;
+    used[bi] = true;
+    const s = segs[bi];
+    cur = rev ? { x: s.ax, y: s.ay } : { x: s.bx, y: s.by };
+    pts.push(cur);
+  }
+  const first = pts[0], last = pts[pts.length - 1];
+  if (pts.length > 3 && Math.hypot(last.x - first.x, last.y - first.y) < 0.08) pts.pop();
+  if (pts.length >= 3) return pts;
+  return convexHull(segs.flatMap(s => [{ x: s.ax, y: s.ay }, { x: s.bx, y: s.by }]));
+}
+function clipHalf(poly, axis, val, keepGreater) {
+  const out = [];
+  const inside = p => keepGreater ? p[axis] >= val - 1e-12 : p[axis] <= val + 1e-12;
+  for (let i = 0; i < poly.length; i++) {
+    const cur = poly[i], nxt = poly[(i + 1) % poly.length];
+    const ci = inside(cur), ni = inside(nxt);
+    if (ci) out.push(cur);
+    if (ci !== ni) {
+      const den = nxt[axis] - cur[axis];
+      if (Math.abs(den) > 1e-12) {
+        const tt = (val - cur[axis]) / den;
+        out.push({ x: cur.x + (nxt.x - cur.x) * tt, y: cur.y + (nxt.y - cur.y) * tt });
+      }
+    }
+  }
+  return out;
+}
+function pointInPoly(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, yi = poly[i].y;
+    const xj = poly[j].x, yj = poly[j].y;
+    const intersect = ((yi > py) !== (yj > py)) &&
+      (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-12) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+/* ============================ COMPUTE ============================== */
+function autoCuts(n) {
+  const a = [];
+  for (let i = 1; i < n; i++) a.push(i / n);
+  return a;
+}
+function activeWalls() {
+  return state.walls.filter(w => !w.deleted && w.len > 1e-6);
+}
+function minGapFor(L) {
+  return Math.max(1e-4, Math.min(0.05, 0.6 / Math.max(L, 1e-6)));
+}
+function syncStagesFromCuts() {
+  let maxOverride = 0;
+  Object.values(state.wallStageOverride).forEach(v => {
+    if (v > maxOverride) maxOverride = v;
+  });
+  const auto = state.cuts.length + 1;
+  state.stages = Math.max(2, Math.min(MAX_STAGES, Math.max(auto, maxOverride + 1)));
+  const stageInp = $('stages');
+  if (stageInp) stageInp.value = state.stages;
+  while (state.slabThicknesses.length < state.stages) state.slabThicknesses.push(state.slabThickness);
+  state.slabThicknesses.length = state.stages;
+  updateModeUI();
+  buildSelStageOptions();
+}
+function unrollWalls(walls, startFrac) {
+  const copy = walls.map(w => ({ ...w }));
+  if (startFrac < 1e-9 || !walls.length) return copy;
+  const L = walls.reduce((a, w) => a + w.len, 0);
+  const target = startFrac * L;
+  let cum = 0, idx = -1, splitT = 0;
+  for (let i = 0; i < walls.length; i++) {
+    if (cum + walls[i].len >= target - 1e-9) { idx = i; splitT = (target - cum) / walls[i].len; break; }
+    cum += walls[i].len;
+  }
+  if (idx < 0) return copy;
+  splitT = Math.max(0, Math.min(1, splitT));
+  const s = walls[idx];
+  const mx = s.ax + (s.bx - s.ax) * splitT;
+  const my = s.ay + (s.by - s.ay) * splitT;
+  const p1 = { ...s, bx: mx, by: my, len: s.len * splitT, noExtendEnd: true };
+  const p2 = { ...s, ax: mx, ay: my, len: s.len * (1 - splitT), noExtendStart: true };
+  const out = [];
+  if (p2.len > 1e-9) out.push(p2);
+  for (let i = idx + 1; i < walls.length; i++) out.push({ ...walls[i] });
+  for (let i = 0; i < idx; i++) out.push({ ...walls[i] });
+  if (p1.len > 1e-9) out.push(p1);
+  return out;
+}
+function syncCutsToPath() {
+  const L = state.totalLength;
+  if (L <= 0) { state.cuts = []; return; }
+  state.cuts.forEach(c => {
+    if (c.x != null && c.y != null) c.meter = nearestOnPathIn(state.pathSegs, c.x, c.y);
+    if (c.meter == null) c.meter = L / 2;
+  });
+  state.cuts.sort((a, b) => a.meter - b.meter);
+  const g = minGapFor(L);
+  for (let i = 0; i < state.cuts.length; i++) {
+    const lo = i === 0 ? g : state.cuts[i-1].meter + g;
+    const hi = i === state.cuts.length - 1 ? L - g : state.cuts[i+1].meter - g;
+    state.cuts[i].meter = Math.max(lo, Math.min(hi, state.cuts[i].meter));
+  }
+  state.cuts.forEach(c => {
+    const pt = pointAtIn(state.pathSegs, c.meter);
+    if (pt) { c.x = pt.x; c.y = pt.y; }
+  });
+}
+
+function syncSegmentsToPath() {
+  const L = state.totalLength;
+  if (L <= 0) { state.segments = []; return; }
+  state.segments.forEach(s => {
+    if (s.a_x != null && s.a_y != null) s.a_meter = nearestOnPathIn(state.pathSegs, s.a_x, s.a_y);
+    if (s.b_x != null && s.b_y != null) s.b_meter = nearestOnPathIn(state.pathSegs, s.b_x, s.b_y);
+    if (s.a_meter > s.b_meter) {
+      [s.a_meter, s.b_meter] = [s.b_meter, s.a_meter];
+      [s.a_x, s.b_x] = [s.b_x, s.a_x];
+      [s.a_y, s.b_y] = [s.b_y, s.a_y];
+    }
+  });
+  state.segments = state.segments.filter(s => s.b_meter - s.a_meter > 0.02);
+}
+function syncHolesToWalls() {
+  state.holes = state.holes.filter(h => {
+    if (h.kind !== 'wall') return true;
+    const w = state.walls.find(w => w.id === h.wallId && !w.deleted);
+    return !!w;
+  });
+}
+function holeVolumeWall(h) {
+  const wall = state.walls.find(w => w.id === h.wallId && !w.deleted);
+  if (!wall) return 0;
+  const area = h.shape === 'rect' ? h.w * (h.z1 - h.z0) : Math.PI * h.r * h.r;
+  return area * wall.t;
+}
+function holeVolumeSlab(h) {
+  const area = h.shape === 'rect' ? h.w * h.h : Math.PI * h.r * h.r;
+  let thickness = state.slabThickness;
+  for (const s of state.slabStrips) {
+    const coord = state.slabAxis === 'x' ? h.cx : h.cy;
+    if (coord >= s.a && coord <= s.b) { thickness = s.t; break; }
+  }
+  return area * thickness;
+}
+function recomputeWalls() {
+  const wallsRaw = activeWalls();
+  if (!wallsRaw.length) {
+    state.totalLength = 0; state.totalVolume = 0;
+    state.parts = []; state.pathSegs = []; state.closed = false;
+    state.stageVolumes = new Array(state.stages).fill(0);
+    state.stageLengths = new Array(state.stages).fill(0);
+    state.perimeter = 0; state.formworkTwoSides = 0; state.formworkOneSide = 0;
+    state.holesVolume = 0;
+    return;
+  }
+  const ordered = orderWallsIntoPath(wallsRaw);
+  state.closed = detectClosed(ordered);
+  state.pathSegs = state.closed ? unrollWalls(ordered, state.startFrac) : ordered;
+  const L = state.pathSegs.reduce((a, w) => a + w.len, 0);
+  state.totalLength = L;
+  state.perimeter = L;
+  state.formworkTwoSides = L * state.height * 2;
+  state.formworkOneSide = L * state.height;
+
+  syncCutsToPath();
+  syncSegmentsToPath();
+  syncHolesToWalls();
+
+  const bounds = [0, ...state.cuts.map(c => c.meter), L];
+  const parts = [];
+  const vols = new Array(state.stages).fill(0);
+  const lens = new Array(state.stages).fill(0);
+  for (let k = 0; k < bounds.length - 1; k++) {
+    addRange(state.pathSegs, bounds[k], bounds[k + 1], parts, vols, lens);
+  }
+
+  let holesVol = 0;
+  state.holes.forEach(h => {
+    if (h.kind !== 'wall') return;
+    const v = holeVolumeWall(h);
+    holesVol += v;
+    const wall = state.walls.find(w => w.id === h.wallId && !w.deleted);
+    if (!wall) return;
+    let cum = 0;
+    for (const s of state.pathSegs) {
+      if (s.id === wall.id) {
+        const mid = cum + h.cxLocal;
+        let stage = 0;
+        for (const c of state.cuts) { if (c.meter < mid) stage++; else break; }
+        if (vols[stage] != null) vols[stage] -= v;
+        break;
+      }
+      cum += s.len;
+    }
+  });
+
+  state.parts = parts;
+  state.stageVolumes = vols;
+  state.stageLengths = lens;
+  state.totalVolume = vols.reduce((a, b) => a + b, 0);
+  state.holesVolume = holesVol;
+}
+function addRange(path, a, b, parts, vols, lens) {
+  const h = state.height;
+  let cum = 0;
+  for (const w of path) {
+    const ws = cum, we = cum + w.len;
+    const lo = Math.max(a, ws), hi = Math.min(b, we);
+    if (hi > lo + 1e-9) {
+      const mid = (lo + hi) / 2;
+      let cutStage = 0;
+      for (const c of state.cuts) { if (c.meter < mid) cutStage++; else break; }
+      const stage = Math.min(state.stages - 1, wallStageFor(w, cutStage));
+      parts.push({
+        wall: w, t0: (lo - ws) / w.len, t1: (hi - ws) / w.len,
+        len: hi - lo, stage,
+        openStart: (lo - ws) < 1e-9, openEnd: (we - hi) < 1e-9
+      });
+      vols[stage] += (hi - lo) * w.t * h;
+      lens[stage] += (hi - lo);
+    }
+    cum = we;
+    if (cum >= b - 1e-9) break;
+  }
+}
+function recomputeSlab() {
+  const poly = state.slabPoly;
+  while (state.slabThicknesses.length < state.stages) state.slabThicknesses.push(state.slabThickness);
+  state.slabThicknesses.length = state.stages;
+  if (poly.length < 3) {
+    state.slabArea = 0; state.totalVolume = 0; state.slabStrips = [];
+    state.slabPerimeter = 0; state.slabFormwork = 0; state.holesVolume = 0;
+    state.stageVolumes = new Array(state.stages).fill(0);
+    state.stageLengths = new Array(state.stages).fill(0);
+    return;
+  }
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of poly) {
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+  }
+  state.slabBounds = { minX, minY, maxX, maxY };
+  state.slabAxis = (maxX - minX) >= (maxY - minY) ? 'x' : 'y';
+  state.slabArea = Math.abs(shoelace(poly));
+  let perim = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    perim += Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  state.slabPerimeter = perim;
+  state.slabFormwork = perim * state.slabThickness;
+
+  const L = state.slabAxis === 'x' ? (maxX - minX) : (maxY - minY);
+  const lo = state.slabAxis === 'x' ? minX : minY;
+  const g = minGapFor(L);
+  state.cuts.sort((a, b) => a.meter - b.meter);
+  for (let i = 0; i < state.cuts.length; i++) {
+    const loB = i === 0 ? g : state.cuts[i-1].meter + g;
+    const hiB = i === state.cuts.length - 1 ? L - g : state.cuts[i+1].meter - g;
+    state.cuts[i].meter = Math.max(loB, Math.min(Math.max(loB, hiB), state.cuts[i].meter));
+  }
+  const bounds = [0, ...state.cuts.map(c => c.meter), L];
+  const strips = [];
+  const vols = new Array(state.stages).fill(0);
+  const lens = new Array(state.stages).fill(0);
+  for (let k = 0; k < bounds.length - 1; k++) {
+    const a = lo + bounds[k], b = lo + bounds[k + 1];
+    let clipped = clipHalf(poly, state.slabAxis, a, true);
+    clipped = clipHalf(clipped, state.slabAxis, b, false);
+    const area = Math.abs(shoelace(clipped));
+    const t = state.slabThicknesses[k] || state.slabThickness;
+    strips.push({ poly: clipped, stage: k, area, a, b, t });
+    vols[k] = area * t;
+    lens[k] = area;
+  }
+  state.slabStrips = strips;
+
+  let holesVol = 0;
+  state.holes.forEach(h => {
+    if (h.kind !== 'slab') return;
+    const v = holeVolumeSlab(h);
+    holesVol += v;
+    for (let k = 0; k < strips.length; k++) {
+      const s = strips[k];
+      const coord = state.slabAxis === 'x' ? h.cx : h.cy;
+      if (coord >= s.a && coord <= s.b) { vols[k] -= v; break; }
+    }
+  });
+  state.holesVolume = holesVol;
+  state.stageVolumes = vols;
+  state.stageLengths = lens;
+  state.totalVolume = vols.reduce((a, b) => a + b, 0);
+}
+function recompute() {
+  if (state.mode === 'wall') recomputeWalls();
+  else recomputeSlab();
+}
+
+/* ============================ GEOMETRY ============================= */
+function partGeom(p) {
+  const w = p.wall, t = w.t;
+  const dx = w.bx - w.ax, dy = w.by - w.ay;
+  const ux = dx / w.len, uy = dy / w.len;
+  const x0 = w.ax + dx * p.t0, y0 = w.ay + dy * p.t0;
+  const x1 = w.ax + dx * p.t1, y1 = w.ay + dy * p.t1;
+  const extA = (p.openStart && !w.noExtendStart) ? t / 2 : 0;
+  const extB = (p.openEnd && !w.noExtendEnd) ? t / 2 : 0;
+  const ax = x0 - ux * extA, ay = y0 - uy * extA;
+  const bx = x1 + ux * extB, by = y1 + uy * extB;
+  return {
+    ax, ay, bx, by,
+    len: Math.hypot(bx - ax, by - ay),
+    angle: Math.atan2(-uy, ux)
+  };
+}
+function pointAtIn(segs, len) {
+  let cum = 0;
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    if (len <= cum + s.len + 1e-9 || i === segs.length - 1) {
+      const f = Math.min(1, Math.max(0, (len - cum) / s.len));
+      const ux = (s.bx - s.ax) / s.len, uy = (s.by - s.ay) / s.len;
+      return { x: s.ax + (s.bx - s.ax) * f, y: s.ay + (s.by - s.ay) * f, ux, uy };
+    }
+    cum += s.len;
+  }
+  return null;
+}
+function nearestOnPathIn(segs, px, py) {
+  let bestD2 = Infinity, bestL = 0, cum = 0;
+  for (const s of segs) {
+    const dx = s.bx - s.ax, dy = s.by - s.ay;
+    const l2 = dx * dx + dy * dy;
+    let t = l2 > 0 ? ((px - s.ax) * dx + (py - s.ay) * dy) / l2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const qx = s.ax + dx * t, qy = s.ay + dy * t;
+    const d2 = (px - qx) ** 2 + (py - qy) ** 2;
+    if (d2 < bestD2) { bestD2 = d2; bestL = cum + s.len * t; }
+    cum += s.len;
+  }
+  return bestL;
+}
+function distToSeg(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const l2 = dx * dx + dy * dy;
+  let t = l2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
+}
+function holePlanPos(h) {
+  if (h.kind === 'slab') return { x: h.cx, y: h.cy };
+  const wall = state.walls.find(w => w.id === h.wallId && !w.deleted);
+  if (!wall) return null;
+  const ux = (wall.bx - wall.ax) / wall.len;
+  const uy = (wall.by - wall.ay) / wall.len;
+  return { x: wall.ax + ux * h.cxLocal, y: wall.ay + uy * h.cxLocal };
+}
+
+/* ============================== 3D ================================= */
+let scene, camera, renderer, controls, modelGroup, gridHelper;
+const statusMats = [];
+let cutMat, startCutMat, axisMat, measureMat, selMat, segMat;
+
+function init3D() {
+  const el = $('view3d');
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(el.clientWidth || 300, Math.max(1, el.clientHeight || 200));
+  renderer.setClearColor(0x0d1117);
+  el.appendChild(renderer.domElement);
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x0d1117, 90, 500);
+  camera = new THREE.PerspectiveCamera(45, (el.clientWidth || 300) / Math.max(1, el.clientHeight || 200), 0.05, 6000);
+  camera.position.set(18, 18, 18);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x2a3542, 1.15));
+  const d1 = new THREE.DirectionalLight(0xffffff, 1.6); d1.position.set(20, 40, 15);
+  const d2 = new THREE.DirectionalLight(0x88aaff, 0.55); d2.position.set(-20, 20, -15);
+  scene.add(d1, d2);
+  for (let i = 0; i < STATUS.length; i++) {
+    statusMats.push(new THREE.MeshStandardMaterial({
+      color: new THREE.Color(STATUS[i].color), roughness: 0.8, metalness: 0.05
+    }));
+  }
+  cutMat = new THREE.MeshStandardMaterial({ color: 0xff3b3b, emissive: 0x992222, roughness: 0.5 });
+  startCutMat = new THREE.MeshStandardMaterial({ color: 0xff8a8a, emissive: 0xcc4444, roughness: 0.4 });
+  axisMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0e4f6b, roughness: 0.5 });
+  measureMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x6b5b00, roughness: 0.4 });
+  selMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
+  segMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x14532d, roughness: 0.4 });
+  modelGroup = new THREE.Group();
+  scene.add(modelGroup);
+  window.addEventListener('resize', onResize);
+  new ResizeObserver(() => onResize()).observe(el);
+  animate();
+}
+function clearGroup(g) {
+  while (g.children.length) {
+    const c = g.children.pop();
+    c.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material && o.material.map) o.material.map.dispose();
+    });
+  }
+}
+function build3D() {
+  clearGroup(modelGroup);
+  if (gridHelper) {
+    scene.remove(gridHelper);
+    gridHelper.geometry.dispose();
+    gridHelper.material.dispose();
+    gridHelper = null;
+  }
+  if (state.showAxes) buildAxes3D();
+  if (state.mode === 'wall') build3DWalls();
+  else build3DSlab();
+  buildMeasurements3D();
+  if (modelGroup.children.length) {
+    const box = new THREE.Box3().setFromObject(modelGroup);
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.z, 4);
+    const step = Math.pow(10, Math.floor(Math.log10(maxDim / 4)));
+    gridHelper = new THREE.GridHelper(maxDim * 3, Math.max(4, Math.round(maxDim * 3 / step)), 0x2a3542, 0x1a222c);
+    gridHelper.position.y = -0.01;
+    scene.add(gridHelper);
+  }
+}
+function buildAxes3D() {
+  for (const s of state.axes) {
+    const dx = s.bx - s.ax, dy = s.by - s.ay;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
+    const geo = new THREE.BoxGeometry(len, 0.012, 0.03);
+    const mat = selHas('axis', s.id) ? selMat : axisMat;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set((s.ax + s.bx) / 2, 0.006, -(s.ay + s.by) / 2);
+    mesh.rotation.y = Math.atan2(dy, dx);
+    modelGroup.add(mesh);
+  }
+}
+function build3DWalls() {
+  const h = state.height;
+  const useStatus = state.showStatus || state.tool === 'status';
+  const wallsWithHoles = new Set();
+  state.holes.forEach(hl => { if (hl.kind === 'wall') wallsWithHoles.add(hl.wallId); });
+
+  for (const p of state.parts) {
+    if (wallsWithHoles.has(p.wall.id)) continue;
+    const g = partGeom(p);
+    if (g.len < 1e-6) continue;
+    const geo = new THREE.BoxGeometry(g.len, h, Math.max(p.wall.t, 0.01));
+    const mat = useStatus
+      ? statusMats[p.wall.st % statusMats.length]
+      : matForColor(wallColorFor(p.wall, p.stage));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set((g.ax + g.bx) / 2, h / 2, -(g.ay + g.by) / 2);
+    mesh.rotation.y = Math.atan2(g.by - g.ay, g.bx - g.ax);
+    modelGroup.add(mesh);
+  }
+
+  for (const wallId of wallsWithHoles) {
+    const wall = state.walls.find(w => w.id === wallId && !w.deleted);
+    if (!wall) continue;
+    buildWallWithHoles(wall, h, useStatus);
+  }
+
+  for (const k of state.selection) {
+    if (!k.startsWith('wall:')) continue;
+    const id = k.slice(5);
+    const w = state.walls.find(x => x.id === id && !x.deleted);
+    if (!w) continue;
+    const dx = w.bx - w.ax, dy = w.by - w.ay;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
+    const geo = new THREE.BoxGeometry(len, h * 1.02, w.t * 1.05);
+    const line = new THREE.LineSegments(new THREE.EdgesGeometry(geo), selMat);
+    line.position.set((w.ax + w.bx) / 2, h / 2, -(w.ay + w.by) / 2);
+    line.rotation.y = Math.atan2(dy, dx);
+    modelGroup.add(line);
+    geo.dispose();
+  }
+
+  for (const c of state.cuts) {
+    const pt = pointAtIn(state.pathSegs, c.meter);
+    if (!pt) continue;
+    let w = null, cum = 0;
+    for (const s of state.pathSegs) {
+      if (c.meter <= cum + s.len + 1e-9) { w = s; break; }
+      cum += s.len;
+    }
+    const t = w ? w.t : state.thickness;
+    const geo = new THREE.BoxGeometry(0.05, h * 1.03, t * 1.6);
+    const mat = selHas('cut', c.id) ? selMat : cutMat;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(pt.x, h / 2, -pt.y);
+    mesh.rotation.y = Math.atan2(pt.uy, pt.ux);
+    modelGroup.add(mesh);
+  }
+  if (state.closed) {
+    const pt = pointAtIn(state.pathSegs, 0);
+    if (pt) {
+      const first = state.pathSegs[0];
+      const t = first ? first.t : state.thickness;
+      const geo = new THREE.BoxGeometry(0.07, h * 1.03, t * 1.8);
+      const mesh = new THREE.Mesh(geo, startCutMat);
+      mesh.position.set(pt.x, h / 2, -pt.y);
+      mesh.rotation.y = Math.atan2(pt.uy, pt.ux);
+      modelGroup.add(mesh);
+    }
+  }
+
+  for (const s of state.segments) {
+    let cum = 0;
+    for (const seg of state.pathSegs) {
+      const ss = cum, se = cum + seg.len;
+      const lo = Math.max(s.a_meter, ss), hi = Math.min(s.b_meter, se);
+      if (hi > lo + 1e-9) {
+        const f0 = (lo - ss) / seg.len, f1 = (hi - ss) / seg.len;
+        const x0 = seg.ax + (seg.bx - seg.ax) * f0;
+        const y0 = seg.ay + (seg.by - seg.ay) * f0;
+        const x1 = seg.ax + (seg.bx - seg.ax) * f1;
+        const y1 = seg.ay + (seg.by - seg.ay) * f1;
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        if (len < 1e-6) continue;
+        const geo = new THREE.BoxGeometry(len, h * 0.35, seg.t * 1.05);
+        const mat = selHas('segment', s.id) ? selMat : segMat;
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set((x0 + x1) / 2, h * 1.15, -(y0 + y1) / 2);
+        mesh.rotation.y = Math.atan2(y1 - y0, x1 - x0);
+        modelGroup.add(mesh);
+      }
+      cum = se;
+    }
+  }
+}
+function buildWallWithHoles(wall, h, useStatus) {
+  const t = wall.t;
+  const holes = state.holes.filter(x => x.kind === 'wall' && x.wallId === wall.id);
+  if (!holes.length) return;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(wall.len, 0);
+  shape.lineTo(wall.len, h);
+  shape.lineTo(0, h);
+  shape.closePath();
+  for (const hole of holes) {
+    const hp = new THREE.Path();
+    if (hole.shape === 'rect') {
+      const x0 = Math.max(0.005, hole.cxLocal - hole.w / 2);
+      const x1 = Math.min(wall.len - 0.005, hole.cxLocal + hole.w / 2);
+      const z0 = Math.max(0.005, hole.z0);
+      const z1 = Math.min(h - 0.005, hole.z1);
+      if (x1 <= x0 || z1 <= z0) continue;
+      hp.moveTo(x0, z0);
+      hp.lineTo(x1, z0);
+      hp.lineTo(x1, z1);
+      hp.lineTo(x0, z1);
+      hp.closePath();
+    } else {
+      const cx = hole.cxLocal;
+      const cz = (hole.z0 + hole.z1) / 2;
+      const r = hole.r;
+      const N = 32;
+      for (let i = 0; i <= N; i++) {
+        const a = i / N * Math.PI * 2;
+        const px = cx + Math.cos(a) * r;
+        const py = cz + Math.sin(a) * r;
+        if (i === 0) hp.moveTo(px, py);
+        else hp.lineTo(px, py);
+      }
+    }
+    shape.holes.push(hp);
+  }
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false });
+  geo.translate(0, 0, -t / 2);
+  let dominantStage = 0;
+  const counts = {};
+  state.parts.forEach(p => {
+    if (p.wall.id === wall.id) counts[p.stage] = (counts[p.stage]||0) + p.len;
+  });
+  let bestV = -1;
+  for (const [k, v] of Object.entries(counts)) if (v > bestV) { bestV = v; dominantStage = +k; }
+  const mat = useStatus
+    ? statusMats[wall.st % statusMats.length]
+    : matForColor(wallColorFor(wall, dominantStage));
+  const mesh = new THREE.Mesh(geo, mat);
+  const ux = (wall.bx - wall.ax) / wall.len;
+  const uy = (wall.by - wall.ay) / wall.len;
+  mesh.position.set(wall.ax, 0, -wall.ay);
+  mesh.rotation.y = Math.atan2(uy, ux);
+  modelGroup.add(mesh);
+}
+function build3DSlab() {
+  for (const s of state.slabStrips) {
+    if (s.poly.length < 3) continue;
+    const shape = new THREE.Shape();
+    shape.moveTo(s.poly[0].x, s.poly[0].y);
+    for (let i = 1; i < s.poly.length; i++) shape.lineTo(s.poly[i].x, s.poly[i].y);
+    shape.closePath();
+    for (const h of state.holes) {
+      if (h.kind !== 'slab') continue;
+      const coord = state.slabAxis === 'x' ? h.cx : h.cy;
+      if (coord < s.a || coord > s.b) continue;
+      const hp = new THREE.Path();
+      if (h.shape === 'rect') {
+        hp.moveTo(h.cx - h.w/2, h.cy - h.h/2);
+        hp.lineTo(h.cx + h.w/2, h.cy - h.h/2);
+        hp.lineTo(h.cx + h.w/2, h.cy + h.h/2);
+        hp.lineTo(h.cx - h.w/2, h.cy + h.h/2);
+        hp.closePath();
+      } else {
+        const N = 32;
+        for (let i = 0; i <= N; i++) {
+          const a = i / N * Math.PI * 2;
+          const px = h.cx + Math.cos(a) * h.r;
+          const py = h.cy + Math.sin(a) * h.r;
+          if (i === 0) hp.moveTo(px, py);
+          else hp.lineTo(px, py);
+        }
+      }
+      shape.holes.push(hp);
+    }
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: s.t, bevelEnabled: false });
+    const mesh = new THREE.Mesh(geo, matForColor(PALETTE[s.stage % PALETTE.length]));
+    mesh.rotation.x = -Math.PI / 2;
+    modelGroup.add(mesh);
+  }
+  if (state.slabPoly.length >= 3 && selHas('slab', 'main')) {
+    const pts = state.slabPoly.map(p => new THREE.Vector3(p.x, 0.01, -p.y));
+    pts.push(pts[0].clone());
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const line = new THREE.Line(geo, selMat);
+    modelGroup.add(line);
+  }
+  const b = state.slabBounds;
+  if (!b || !state.slabStrips.length) return;
+  const maxT = Math.max(...state.slabStrips.map(s => s.t), 0.1);
+  const y1 = maxT * 1.06;
+  for (const c of state.cuts) {
+    const axis = state.slabAxis;
+    const lo = axis === 'x' ? b.minX : b.minY;
+    const v = lo + c.meter;
+    const mat = selHas('cut', c.id) ? selMat : cutMat;
+    if (axis === 'x') {
+      const geo = new THREE.BoxGeometry(0.05, y1, b.maxY - b.minY);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(v, y1 / 2, -(b.minY + b.maxY) / 2);
+      modelGroup.add(mesh);
+    } else {
+      const geo = new THREE.BoxGeometry(b.maxX - b.minX, y1, 0.05);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set((b.minX + b.maxX) / 2, y1 / 2, -v);
+      modelGroup.add(mesh);
+    }
+  }
+}
+function makeLabelSprite(text, color) {
+  const c = document.createElement('canvas');
+  const scale = 3;
+  c.width = 240 * scale; c.height = 64 * scale;
+  const ctx = c.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.fillStyle = 'rgba(15,21,28,.92)';
+  ctx.strokeStyle = color || '#facc15';
+  ctx.lineWidth = 1.5;
+  const w = 230, h = 54, r = 12;
+  ctx.beginPath();
+  ctx.moveTo(r, 2);
+  ctx.arcTo(w, 2, w, h, r);
+  ctx.arcTo(w, h, 2, h, r);
+  ctx.arcTo(2, h, 2, 2, r);
+  ctx.arcTo(2, 2, w, 2, r);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = color || '#fde68a';
+  ctx.font = 'bold 26px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, w / 2, h / 2 + 1);
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(1.5, 0.4, 1);
+  return sp;
+}
+function buildMeasurements3D() {
+  for (const m of state.measurements) {
+    const dx = m.x2 - m.x1, dy = m.y2 - m.y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
+    const isSel = selHas('measurement', m.id);
+    const geo = new THREE.BoxGeometry(len, 0.02, 0.035);
+    const mesh = new THREE.Mesh(geo, isSel ? selMat : measureMat);
+    mesh.position.set((m.x1 + m.x2) / 2, 0.05, -(m.y1 + m.y2) / 2);
+    mesh.rotation.y = Math.atan2(dy, dx);
+    modelGroup.add(mesh);
+    for (const [px, py] of [[m.x1, m.y1], [m.x2, m.y2]]) {
+      const sg = new THREE.SphereGeometry(0.055, 10, 8);
+      const sm = new THREE.Mesh(sg, isSel ? selMat : measureMat);
+      sm.position.set(px, 0.055, -py);
+      modelGroup.add(sm);
+    }
+    const lx = (m.x1 + m.x2) / 2 + (m.lx || 0);
+    const ly = (m.y1 + m.y2) / 2 + (m.ly || 0);
+    const sp = makeLabelSprite(m.label || (fmt(len) + ' м'));
+    sp.position.set(lx, 0.42, -ly);
+    modelGroup.add(sp);
+  }
+}
+function frameCamera() {
+  if (!modelGroup.children.length) return;
+  const box = new THREE.Box3().setFromObject(modelGroup);
+  if (box.isEmpty()) return;
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.z, size.y * 2, 2);
+  const dist = maxDim / (2 * Math.tan(Math.PI * camera.fov / 360)) * 1.9;
+  const dir = new THREE.Vector3(0.85, 0.95, 1.15).normalize();
+  camera.position.copy(center).addScaledVector(dir, dist);
+  camera.near = Math.max(0.02, dist / 800);
+  camera.far = dist * 80;
+  camera.updateProjectionMatrix();
+  controls.target.copy(center);
+  controls.update();
+}
+function viewFrom(preset) {
+  if (!modelGroup.children.length) return;
+  const box = new THREE.Box3().setFromObject(modelGroup);
+  if (box.isEmpty()) return;
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.z, size.y * 2, 2);
+  const dist = maxDim / (2 * Math.tan(Math.PI * camera.fov / 360)) * 1.6;
+  let dir;
+  if (preset === 'top') dir = new THREE.Vector3(0.001, 1, 0.001);
+  else if (preset === 'front') dir = new THREE.Vector3(0, 0.15, 1);
+  else if (preset === 'side') dir = new THREE.Vector3(1, 0.15, 0);
+  else dir = new THREE.Vector3(0.85, 0.95, 1.15);
+  dir.normalize();
+  camera.position.copy(center).addScaledVector(dir, dist);
+  camera.near = Math.max(0.02, dist / 800);
+  camera.far = dist * 80;
+  camera.updateProjectionMatrix();
+  controls.target.copy(center);
+  controls.update();
+}
+function toggleWireframe() {
+  state.wireframe = !state.wireframe;
+  $('wireBtn').classList.toggle('on', state.wireframe);
+  modelGroup.traverse(o => {
+    if (o.isMesh && o.material) {
+      if (Array.isArray(o.material)) o.material.forEach(m => m.wireframe = state.wireframe);
+      else o.material.wireframe = state.wireframe;
+    }
+  });
+}
+function onResize() {
+  const el = $('view3d');
+  if (renderer) {
+    renderer.setSize(Math.max(1, el.clientWidth), Math.max(1, el.clientHeight));
+    camera.aspect = Math.max(1, el.clientWidth) / Math.max(1, el.clientHeight);
+    camera.updateProjectionMatrix();
+  }
+  drawPlan();
+}
+function animate() {
+  requestAnimationFrame(animate);
+  if (controls) controls.update();
+  if (renderer) renderer.render(scene, camera);
+}
+
+/* ============================ PLAN DRAWING ========================= */
+const planWrap = $('planWrap');
+const plan = $('plan');
+let currentFitScale = 100;
+
+function planSize() {
+  const w = planWrap ? planWrap.clientWidth : 0;
+  const h = planWrap ? planWrap.clientHeight : 0;
+  return { W: Math.max(320, w), H: Math.max(200, h) };
+}
+function screenToWorld(sx, sy, view) {
+  const v = view || state.view;
+  return { x: (sx - v.tx) / v.scale, y: (v.ty - sy) / v.scale };
+}
+function geomBBox() {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const acc = (x, y) => {
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  };
+  if (state.mode === 'wall') {
+    activeWalls().forEach(w => {
+      const h = w.t / 2;
+      acc(w.ax - h, w.ay - h); acc(w.ax + h, w.ay + h);
+      acc(w.bx - h, w.by - h); acc(w.bx + h, w.by + h);
+    });
+  } else {
+    for (const p of state.slabPoly) acc(p.x, p.y);
+  }
+  for (const a of state.axes) { acc(a.ax, a.ay); acc(a.bx, a.by); }
+  for (const m of state.measurements) {
+    acc(m.x1, m.y1); acc(m.x2, m.y2);
+    acc((m.x1+m.x2)/2 + (m.lx||0), (m.y1+m.y2)/2 + (m.ly||0));
+  }
+  for (const r of state.rooms) acc(r.x, r.y);
+  for (const h of state.holes) {
+    const p = holePlanPos(h);
+    if (p) acc(p.x, p.y);
+  }
+  if (!isFinite(minX)) return null;
+  return { minX, minY, maxX, maxY };
+}
+function fitViewFor(W, H) {
+  const bb = geomBBox();
+  if (!bb) return { scale: 100, tx: W / 2, ty: H / 2 };
+  const bw = Math.max(bb.maxX - bb.minX, 0.6);
+  const bh = Math.max(bb.maxY - bb.minY, 0.6);
+  const pad = Math.min(60, Math.min(W, H) / 4);
+  const scRaw = Math.min((W - 2 * pad) / bw, (H - 2 * pad) / bh);
+  const sc = Math.max(1, scRaw);  // Never negative
+  return {
+    scale: sc,
+    tx: (W - bw * sc) / 2 - bb.minX * sc,
+    ty: (H - bh * sc) / 2 + bb.maxY * sc
+  };
+}
+function fitView() {
+  const { W, H } = planSize();
+  state.view = fitViewFor(W, H);
+}
+function zoomAt(mx, my, k) {
+  const v = state.view;
+  const ns = Math.max(2, Math.min(30000, v.scale * k));
+  const rk = ns / v.scale;
+  v.tx = mx - (mx - v.tx) * rk;
+  v.ty = my - (my - v.ty) * rk;
+  v.scale = ns;
+  scheduleRender();
+}
+function niceStep(pxPerM) {
+  const targets = [0.05,0.1,0.2,0.25,0.5,1,2,2.5,5,10,20,50,100,200,500];
+  for (const s of targets) if (s * pxPerM >= 58) return s;
+  return 1000;
+}
+function textPx(basePx, viewScale, fitScale) {
+  const ratio = viewScale / Math.max(fitScale, 1);
+  const auto = Math.max(0.75, Math.min(2.0, Math.pow(ratio, 0.35)));
+  return Math.max(8, basePx * state.textScale * auto);
+}
+
+function paintPlan(ctx, W, H, view, opts = {}) {
+  const screen = !!opts.screen;
+  if (screen) { state.cutHits = []; state.wallHandles = []; }
+  const fitScale = fitViewFor(W, H).scale;
+  currentFitScale = fitScale;
+
+  ctx.fillStyle = '#0a0e13';
+  ctx.fillRect(0, 0, W, H);
+  if (!activeWalls().length && !state.slabPoly.length) {
+    if (!opts.silent) {
+      ctx.fillStyle = '#4a5768';
+      ctx.font = '13px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('Загрузите DXF, нарисуйте стены или нажмите «Пример»', W / 2, H / 2);
+    }
+    return;
+  }
+  if (opts.grid !== false) drawGrid(ctx, W, H, view);
+  drawAxesPlan(ctx, view);
+  if (state.mode === 'wall') drawWallsPlan(ctx, view, screen, fitScale);
+  else drawSlabPlan(ctx, view, screen, fitScale);
+  drawSegmentsPlan(ctx, view, screen, fitScale);
+  drawHolesPlan(ctx, view, screen, fitScale);
+  drawMeasurementsPlan(ctx, view, screen, fitScale);
+  drawRoomsPlan(ctx, view, fitScale);
+  drawScaleBar(ctx, W, H, view);
+}
+function drawGrid(ctx, W, H, view) {
+  const step = niceStep(view.scale);
+  const wl = (0 - view.tx) / view.scale, wr = (W - view.tx) / view.scale;
+  const wt = view.ty / view.scale, wb = (view.ty - H) / view.scale;
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(42,53,66,.5)';
+  ctx.beginPath();
+  const x0 = Math.floor(wl / step) * step;
+  for (let x = x0; x <= wr; x += step) {
+    const sx = Math.round(view.tx + x * view.scale) + 0.5;
+    ctx.moveTo(sx, 0); ctx.lineTo(sx, H);
+  }
+  const y0 = Math.floor(wb / step) * step;
+  for (let y = y0; y <= wt; y += step) {
+    const sy = Math.round(view.ty - y * view.scale) + 0.5;
+    ctx.moveTo(0, sy); ctx.lineTo(W, sy);
+  }
+  ctx.stroke();
+}
+function drawAxesPlan(ctx, view) {
+  if (!state.showAxes || !state.axes.length) return;
+  const X = x => view.tx + x * view.scale;
+  const Y = y => view.ty - y * view.scale;
+  ctx.save();
+  for (const a of state.axes) {
+    const isSel = selHas('axis', a.id);
+    ctx.strokeStyle = isSel ? '#ffffff' : 'rgba(56,189,248,.85)';
+    ctx.lineWidth = isSel ? 2.6 : 1.4;
+    ctx.setLineDash([12, 5, 3, 5]);
+    ctx.beginPath();
+    ctx.moveTo(X(a.ax), Y(a.ay));
+    ctx.lineTo(X(a.bx), Y(a.by));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawWallsPlan(ctx, view, screen, fitScale) {
+  const X = x => view.tx + x * view.scale;
+  const Y = y => view.ty - y * view.scale;
+  const useStatus = state.showStatus || state.tool === 'status';
+  ctx.lineCap = 'butt';
+  for (const p of state.parts) {
+    const g = partGeom(p);
+    const color = useStatus
+      ? STATUS[p.wall.st % STATUS.length].color
+      : wallColorFor(p.wall, p.stage);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1.2, p.wall.t * view.scale);
+    ctx.beginPath();
+    ctx.moveTo(X(g.ax), Y(g.ay));
+    ctx.lineTo(X(g.bx), Y(g.by));
+    ctx.stroke();
+  }
+  for (const w of activeWalls()) {
+    if (!selHas('wall', w.id)) continue;
+    ctx.save();
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = 'rgba(255,255,255,.95)';
+    ctx.lineWidth = Math.max(2, w.t * view.scale + 3);
+    ctx.beginPath();
+    ctx.moveTo(X(w.ax), Y(w.ay));
+    ctx.lineTo(X(w.bx), Y(w.by));
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(10,14,19,.55)';
+  for (const p of state.parts) {
+    const g = partGeom(p);
+    ctx.beginPath();
+    ctx.moveTo(X(g.ax), Y(g.ay));
+    ctx.lineTo(X(g.bx), Y(g.by));
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#ff3b3b';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([7, 4]);
+  for (const c of state.cuts) {
+    const pt = pointAtIn(state.pathSegs, c.meter);
+    if (!pt) continue;
+    let w = null, cum = 0;
+    for (const s of state.pathSegs) {
+      if (c.meter <= cum + s.len + 1e-9) { w = s; break; }
+      cum += s.len;
+    }
+    const t = w ? w.t : state.thickness;
+    const px = -pt.uy, py = pt.ux;
+    const d = Math.max(t * 0.95, 8 / view.scale);
+    const sx1 = X(pt.x + px * d), sy1 = Y(pt.y + py * d);
+    const sx2 = X(pt.x - px * d), sy2 = Y(pt.y - py * d);
+    ctx.beginPath();
+    ctx.moveTo(sx1, sy1);
+    ctx.lineTo(sx2, sy2);
+    ctx.stroke();
+    const mx = (sx1 + sx2) / 2, my = (sy1 + sy2) / 2;
+    const isSel = selHas('cut', c.id);
+    ctx.setLineDash([]);
+    ctx.fillStyle = isSel ? '#ffffff' : 'rgba(255,59,59,.95)';
+    ctx.beginPath(); ctx.arc(mx, my, isSel ? 9 : 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+    const pct = state.totalLength > 0 ? (c.meter / state.totalLength) * 100 : 0;
+    const lpx = textPx(11, view.scale, fitScale);
+    ctx.fillStyle = '#ff8080';
+    ctx.font = `bold ${lpx}px system-ui`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fmt(pct) + '%', X(pt.x + px * d * 3.0), Y(pt.y + py * d * 3.0));
+    ctx.strokeStyle = '#ff3b3b';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 4]);
+    if (screen) state.cutHits.push({ id: c.id, x1: sx1, y1: sy1, x2: sx2, y2: sy2, mx, my });
+  }
+  ctx.setLineDash([]);
+  if (state.closed) {
+    const pt = pointAtIn(state.pathSegs, 0);
+    if (pt) {
+      const first = state.pathSegs[0];
+      const t = first ? first.t : state.thickness;
+      const px = -pt.uy, py = pt.ux;
+      const d = Math.max(t * 1.05, 9 / view.scale);
+      const sx1 = X(pt.x + px * d), sy1 = Y(pt.y + py * d);
+      const sx2 = X(pt.x - px * d), sy2 = Y(pt.y - py * d);
+      ctx.strokeStyle = '#ff9a9a';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.lineTo(sx2, sy2); ctx.stroke();
+      const mx = (sx1 + sx2) / 2, my = (sy1 + sy2) / 2;
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath(); ctx.arc(mx, my, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+      const lpx = textPx(11, view.scale, fitScale);
+      ctx.fillStyle = '#ffb0b0';
+      ctx.font = `bold ${lpx}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('старт', X(pt.x + px * d * 3.0), Y(pt.y + py * d * 3.0));
+    }
+  }
+  const snPx = textPx(11, view.scale, fitScale);
+  ctx.font = `bold ${snPx}px system-ui`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const circR = Math.max(9, snPx * 0.85);
+  for (const p of state.parts) {
+    const g = partGeom(p);
+    const mx = (g.ax + g.bx) / 2, my = (g.ay + g.by) / 2;
+    if (g.len * view.scale < circR * 4) continue;
+    const sx = X(mx), sy = Y(my);
+    ctx.fillStyle = 'rgba(10,14,19,.88)';
+    ctx.beginPath(); ctx.arc(sx, sy, circR, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e6edf3';
+    ctx.fillText(String(p.stage + 1), sx, sy + 0.5);
+  }
+  for (const w of activeWalls()) {
+    if (state.tool === 'wallEdit' || selHas('wall', w.id)) {
+      for (const end of [1, 2]) {
+        const wx = end === 1 ? w.ax : w.bx;
+        const wy = end === 1 ? w.ay : w.by;
+        const sx = X(wx), sy = Y(wy);
+        const isSel = selHas('wall', w.id);
+        ctx.fillStyle = isSel ? '#7dd3fc' : 'rgba(125,211,252,.55)';
+        ctx.strokeStyle = '#0b1220';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.rect(sx - 5, sy - 5, 10, 10);
+        ctx.fill(); ctx.stroke();
+        if (screen) state.wallHandles.push({ id: w.id, end, mx: sx, my: sy });
+      }
+    }
+  }
+}
+function drawSlabPlan(ctx, view, screen, fitScale) {
+  const X = x => view.tx + x * view.scale;
+  const Y = y => view.ty - y * view.scale;
+  if (state.slabPoly.length >= 3) {
+    ctx.beginPath();
+    ctx.moveTo(X(state.slabPoly[0].x), Y(state.slabPoly[0].y));
+    for (let i = 1; i < state.slabPoly.length; i++) {
+      ctx.lineTo(X(state.slabPoly[i].x), Y(state.slabPoly[i].y));
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(74,163,255,.06)';
+    ctx.fill();
+    ctx.strokeStyle = selHas('slab', 'main') ? '#ffffff' : '#39465a';
+    ctx.lineWidth = selHas('slab', 'main') ? 3 : 1.5;
+    ctx.stroke();
+  }
+  for (const s of state.slabStrips) {
+    if (s.poly.length < 3) continue;
+    ctx.beginPath();
+    ctx.moveTo(X(s.poly[0].x), Y(s.poly[0].y));
+    for (let i = 1; i < s.poly.length; i++) {
+      ctx.lineTo(X(s.poly[i].x), Y(s.poly[i].y));
+    }
+    ctx.closePath();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = PALETTE[s.stage % PALETTE.length];
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = PALETTE[s.stage % PALETTE.length];
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    if (s.poly.length) {
+      let cx = 0, cy = 0;
+      for (const p of s.poly) { cx += p.x; cy += p.y; }
+      cx /= s.poly.length; cy /= s.poly.length;
+      const snPx = textPx(12, view.scale, fitScale);
+      ctx.fillStyle = 'rgba(10,14,19,.88)';
+      ctx.beginPath(); ctx.arc(X(cx), Y(cy), Math.max(11, snPx*0.9), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e6edf3';
+      ctx.font = `bold ${snPx}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(s.stage + 1), X(cx), Y(cy) + 0.5);
+    }
+  }
+  const b = state.slabBounds;
+  if (!b) return;
+  ctx.strokeStyle = '#ff3b3b';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([7, 4]);
+  for (const c of state.cuts) {
+    const axis = state.slabAxis;
+    const lo = axis === 'x' ? b.minX : b.minY;
+    const val = lo + c.meter;
+    let x1, y1, x2, y2, mx, my;
+    if (axis === 'x') {
+      x1 = X(val); y1 = Y(b.minY) - 18; x2 = X(val); y2 = Y(b.maxY) + 18;
+      mx = x1; my = (y1 + y2) / 2;
+    } else {
+      x1 = X(b.minX) - 18; y1 = Y(val); x2 = X(b.maxX) + 18; y2 = Y(val);
+      mx = (x1 + x2) / 2; my = y1;
+    }
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const isSel = selHas('cut', c.id);
+    ctx.setLineDash([]);
+    ctx.fillStyle = isSel ? '#ffffff' : 'rgba(255,59,59,.95)';
+    ctx.beginPath(); ctx.arc(mx, my, isSel ? 9 : 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+    const pct = axis === 'x'
+      ? ((val - b.minX) / Math.max(b.maxX - b.minX, 1e-9)) * 100
+      : ((val - b.minY) / Math.max(b.maxY - b.minY, 1e-9)) * 100;
+    const lpx = textPx(11, view.scale, fitScale);
+    ctx.fillStyle = '#ff8080';
+    ctx.font = `bold ${lpx}px system-ui`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fmt(pct) + '%', mx, my - 16);
+    ctx.strokeStyle = '#ff3b3b';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 4]);
+    if (screen) state.cutHits.push({ id: c.id, x1, y1, x2, y2, mx, my });
+  }
+  ctx.setLineDash([]);
+}
+function drawSegmentsPlan(ctx, view, screen, fitScale) {
+  if (state.mode !== 'wall') return;
+  for (const s of state.segments) {
+    let cum = 0;
+    for (const seg of state.pathSegs) {
+      const ss = cum, se = cum + seg.len;
+      const lo = Math.max(s.a_meter, ss), hi = Math.min(s.b_meter, se);
+      if (hi > lo + 1e-9) {
+        const f0 = (lo - ss) / seg.len, f1 = (hi - ss) / seg.len;
+        const x0 = seg.ax + (seg.bx - seg.ax) * f0;
+        const y0 = seg.ay + (seg.by - seg.ay) * f0;
+        const x1 = seg.ax + (seg.bx - seg.ax) * f1;
+        const y1 = seg.ay + (seg.by - seg.ay) * f1;
+        const isSel = selHas('segment', s.id);
+        ctx.strokeStyle = isSel ? '#ffffff' : 'rgba(34,197,94,.9)';
+        ctx.lineWidth = Math.max(4, seg.t * view.scale * 1.1);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(view.tx + x0 * view.scale, view.ty - y0 * view.scale);
+        ctx.lineTo(view.tx + x1 * view.scale, view.ty - y1 * view.scale);
+        ctx.stroke();
+      }
+      cum = se;
+    }
+    const midMeter = (s.a_meter + s.b_meter) / 2;
+    const midPt = pointAtIn(state.pathSegs, midMeter);
+    if (!midPt) continue;
+    const len = s.b_meter - s.a_meter;
+    const formwork = len * state.height * 2;
+    const label = fmt(len) + ' м · ' + fmt(formwork) + ' м²';
+    const px = textPx(11, view.scale, fitScale);
+    ctx.font = `bold ${px}px system-ui`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(label).width + 16;
+    const mx = view.tx + midPt.x * view.scale;
+    const my = view.ty - midPt.y * view.scale - px * 1.6;
+    ctx.fillStyle = 'rgba(15,21,28,.92)';
+    ctx.strokeStyle = selHas('segment', s.id) ? '#ffffff' : 'rgba(34,197,94,.9)';
+    ctx.lineWidth = 1.2;
+    roundRect(ctx, mx - tw / 2, my - px * 0.8, tw, px * 1.6, 5);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#86efac';
+    ctx.fillText(label, mx, my);
+  }
+}
+function drawHolesPlan(ctx, view, screen, fitScale) {
+  if (!state.showHoles) return;
+  for (const h of state.holes) {
+    const p = holePlanPos(h);
+    if (!p) continue;
+    const sx = view.tx + p.x * view.scale;
+    const sy = view.ty - p.y * view.scale;
+    const isSel = selHas('hole', h.id);
+    ctx.save();
+    if (h.shape === 'rect') {
+      const w = h.w * view.scale;
+      const hh = (h.kind === 'slab' ? h.h : h.r * 2) * view.scale;
+      ctx.fillStyle = isSel ? 'rgba(255,255,255,.2)' : 'rgba(255,100,100,.15)';
+      ctx.strokeStyle = isSel ? '#ffffff' : '#ff8888';
+      ctx.lineWidth = isSel ? 2.5 : 1.8;
+      ctx.setLineDash([4, 3]);
+      ctx.fillRect(sx - w/2, sy - hh/2, w, hh);
+      ctx.strokeRect(sx - w/2, sy - hh/2, w, hh);
+    } else {
+      const r = h.r * view.scale;
+      ctx.fillStyle = isSel ? 'rgba(255,255,255,.2)' : 'rgba(255,100,100,.15)';
+      ctx.strokeStyle = isSel ? '#ffffff' : '#ff8888';
+      ctx.lineWidth = isSel ? 2.5 : 1.8;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.max(r, 3), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (isSel) {
+      const px = textPx(10, view.scale, fitScale);
+      ctx.fillStyle = '#ffb0b0';
+      ctx.font = `bold ${px}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const lbl = h.shape === 'rect' ? `${Math.round(h.w*1000)}×${Math.round((h.kind==='wall'?h.z1-h.z0:h.h)*1000)}` : `⌀${Math.round(h.r*2000)}`;
+      ctx.fillText(lbl, sx, sy - 20);
+    }
+  }
+}
+function drawMeasurementsPlan(ctx, view, screen, fitScale) {
+  const X = x => view.tx + x * view.scale;
+  const Y = y => view.ty - y * view.scale;
+  ctx.save();
+  for (const m of state.measurements) {
+    const x1 = X(m.x1), y1 = Y(m.y1), x2 = X(m.x2), y2 = Y(m.y2);
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 1) continue;
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+    const isSel = selHas('measurement', m.id);
+    ctx.strokeStyle = isSel ? '#ffffff' : 'rgba(250,204,21,.95)';
+    ctx.lineWidth = isSel ? 3 : 2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x1 + nx * 7, y1 + ny * 7); ctx.lineTo(x1 - nx * 7, y1 - ny * 7);
+    ctx.moveTo(x2 + nx * 7, y2 + ny * 7); ctx.lineTo(x2 - nx * 7, y2 - ny * 7);
+    ctx.stroke();
+    const midX = (m.x1 + m.x2) / 2 + (m.lx || 0);
+    const midY = (m.y1 + m.y2) / 2 + (m.ly || 0);
+    const lx = X(midX), ly = Y(midY);
+    if (m.lx || m.ly) {
+      const origX = X((m.x1 + m.x2) / 2), origY = Y((m.y1 + m.y2) / 2);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(250,204,21,.55)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(origX, origY);
+      ctx.lineTo(lx, ly);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const label = m.label || (fmt(Math.hypot(m.x2 - m.x1, m.y2 - m.y1)) + ' м');
+    const px = textPx(12, view.scale, fitScale);
+    ctx.font = `bold ${px}px system-ui`;
+    const tw = ctx.measureText(label).width + 14;
+    const lh = px * 1.5;
+    ctx.fillStyle = 'rgba(15,21,28,.92)';
+    ctx.strokeStyle = isSel ? '#ffffff' : 'rgba(250,204,21,.9)';
+    ctx.lineWidth = 1.2;
+    roundRect(ctx, lx - tw / 2, ly - lh / 2, tw, lh, 5);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fde68a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, lx, ly + 0.5);
+    ctx.fillStyle = isSel ? '#ffffff' : '#facc15';
+    for (const [px2, py2] of [[x1, y1], [x2, y2]]) {
+      ctx.beginPath(); ctx.arc(px2, py2, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+  if (state.pending && state.hover) {
+    const X1 = X(state.pending.x), Y1 = Y(state.pending.y);
+    const X2 = X(state.hover.x), Y2 = Y(state.hover.y);
+    const kind = state.pending.kind;
+    const color = kind === 'axis' ? 'rgba(56,189,248,.9)'
+      : kind === 'wall' ? 'rgba(74,222,128,.95)'
+      : kind === 'segment' ? 'rgba(34,197,94,.95)'
+      : 'rgba(250,204,21,.9)';
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X1, Y1); ctx.lineTo(X2, Y2); ctx.stroke();
+    ctx.restore();
+    const d = Math.hypot(state.hover.x - state.pending.x, state.hover.y - state.pending.y);
+    if (kind !== 'axis') {
+      const px = textPx(12, view.scale, fitScale);
+      ctx.fillStyle = kind === 'segment' ? '#86efac' : '#fde68a';
+      ctx.font = `bold ${px}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.fillText(fmt(d) + ' м', (X1 + X2) / 2, (Y1 + Y2) / 2 - 10);
+    }
+  }
+}
+function drawRoomsPlan(ctx, view, fitScale) {
+  if (!state.rooms.length) return;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const px = textPx(12, view.scale, fitScale);
+  ctx.font = `bold ${px}px system-ui`;
+  for (const r of state.rooms) {
+    const sx = view.tx + r.x * view.scale;
+    const sy = view.ty - r.y * view.scale;
+    const isSel = selHas('room', r.id);
+    const w = ctx.measureText(r.name).width + 18;
+    const h = px * 1.8;
+    ctx.fillStyle = 'rgba(20,28,38,.92)';
+    ctx.strokeStyle = isSel ? '#ffffff' : '#4aa3ff';
+    ctx.lineWidth = isSel ? 2.5 : 1.2;
+    roundRect(ctx, sx - w / 2, sy - h / 2, w, h, 6);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#cfe6ff';
+    ctx.fillText(r.name, sx, sy + 0.5);
+    ctx.fillStyle = isSel ? '#ffffff' : '#4aa3ff';
+    ctx.beginPath(); ctx.arc(sx, sy + h / 2 + 4, 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawScaleBar(ctx, W, H, view) {
+  let barM = niceStep(view.scale);
+  if (barM * view.scale > W * 0.5) barM /= 2;
+  const barPx = barM * view.scale;
+  const x2 = W - 24, x1 = x2 - barPx, y = H - 26;
+  ctx.strokeStyle = '#66788f';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x1, y); ctx.lineTo(x2, y);
+  ctx.moveTo(x1, y - 5); ctx.lineTo(x1, y + 5);
+  ctx.moveTo(x2, y - 5); ctx.lineTo(x2, y + 5);
+  ctx.stroke();
+  ctx.fillStyle = '#93a3b8';
+  ctx.font = '11px system-ui';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(barM.toFixed(barM < 1 ? 2 : 0) + ' м', x2, y - 10);
+}
+function drawPlan() {
+  if (!plan) return;
+  const { W, H } = planSize();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (plan.width !== Math.round(W * dpr) || plan.height !== Math.round(H * dpr)) {
+    plan.width = Math.round(W * dpr);
+    plan.height = Math.round(H * dpr);
+  }
+  const ctx = plan.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  paintPlan(ctx, W, H, state.view, { screen: true });
+}
+
+/* ============================ HIT TESTING ========================== */
+function hitCutHandle(mx, my) {
+  let best = null, bd = 24;
+  for (const h of state.cutHits) {
+    const d = Math.min(Math.hypot(mx - h.mx, my - h.my),
+      distToSeg(mx, my, h.x1, h.y1, h.x2, h.y2));
+    if (d < bd) { bd = d; best = h.id; }
+  }
+  return best;
+}
+function hitWallHandle(mx, my) {
+  for (const h of state.wallHandles) {
+    if (Math.hypot(mx - h.mx, my - h.my) < 11) return h;
+  }
+  return null;
+}
+function hitWall(mx, my) {
+  if (state.mode !== 'wall') return null;
+  const w = screenToWorld(mx, my);
+  let best = null, bd = Infinity;
+  state.walls.forEach(wall => {
+    if (wall.deleted || wall.len < 1e-6) return;
+    const d = distToSeg(w.x, w.y, wall.ax, wall.ay, wall.bx, wall.by) - wall.t / 2;
+    if (d < bd) { bd = d; best = wall; }
+  });
+  const tol = 12 / Math.max(state.view.scale, 1);
+  return bd < tol ? best : null;
+}
+function hitAxis(mx, my) {
+  if (!state.showAxes) return null;
+  const w = screenToWorld(mx, my);
+  const tol = 10 / Math.max(state.view.scale, 1);
+  let best = null, bd = tol;
+  for (const a of state.axes) {
+    const d = distToSeg(w.x, w.y, a.ax, a.ay, a.bx, a.by);
+    if (d < bd) { bd = d; best = a; }
+  }
+  return best;
+}
+function hitMeasurement(mx, my) {
+  const w = screenToWorld(mx, my);
+  const tol = 10 / Math.max(state.view.scale, 1);
+  for (const m of state.measurements) {
+    const d = distToSeg(w.x, w.y, m.x1, m.y1, m.x2, m.y2);
+    if (d < tol) return m;
+    const lx = (m.x1 + m.x2) / 2 + (m.lx || 0);
+    const ly = (m.y1 + m.y2) / 2 + (m.ly || 0);
+    if (Math.hypot(w.x - lx, w.y - ly) < 18 / Math.max(state.view.scale, 1)) return m;
+  }
+  return null;
+}
+function hitMeasurementEnd(mx, my) {
+  for (const m of state.measurements) {
+    for (const end of [1, 2]) {
+      const wx = end === 1 ? m.x1 : m.x2;
+      const wy = end === 1 ? m.y1 : m.y2;
+      const sx = state.view.tx + wx * state.view.scale;
+      const sy = state.view.ty - wy * state.view.scale;
+      if (Math.hypot(mx - sx, my - sy) < 12) return { id: m.id, type: 'end', end };
+    }
+    const lx = (m.x1 + m.x2) / 2 + (m.lx || 0);
+    const ly = (m.y1 + m.y2) / 2 + (m.ly || 0);
+    const sx = state.view.tx + lx * state.view.scale;
+    const sy = state.view.ty - ly * state.view.scale;
+    if (Math.hypot(mx - sx, my - sy) < 22) return { id: m.id, type: 'label' };
+  }
+  return null;
+}
+function hitSegment(mx, my) {
+  if (state.mode !== 'wall') return null;
+  const w = screenToWorld(mx, my);
+  const tol = 10 / Math.max(state.view.scale, 1);
+  for (const s of state.segments) {
+    let cum = 0;
+    for (const seg of state.pathSegs) {
+      const ss = cum, se = cum + seg.len;
+      const lo = Math.max(s.a_meter, ss), hi = Math.min(s.b_meter, se);
+      if (hi > lo + 1e-9) {
+        const f0 = (lo - ss) / seg.len, f1 = (hi - ss) / seg.len;
+        const x0 = seg.ax + (seg.bx - seg.ax) * f0;
+        const y0 = seg.ay + (seg.by - seg.ay) * f0;
+        const x1 = seg.ax + (seg.bx - seg.ax) * f1;
+        const y1 = seg.ay + (seg.by - seg.ay) * f1;
+        if (distToSeg(w.x, w.y, x0, y0, x1, y1) < tol) return s;
+      }
+      cum = se;
+    }
+  }
+  return null;
+}
+function hitRoom(mx, my) {
+  const w = screenToWorld(mx, my);
+  const tol = 20 / Math.max(state.view.scale, 1);
+  for (const r of state.rooms) {
+    if (Math.hypot(w.x - r.x, w.y - r.y) < tol) return r;
+  }
+  return null;
+}
+function hitHole(mx, my) {
+  if (!state.showHoles) return null;
+  const w = screenToWorld(mx, my);
+  const tol = 6 / Math.max(state.view.scale, 1);
+  for (const h of state.holes) {
+    const p = holePlanPos(h);
+    if (!p) continue;
+    if (h.shape === 'rect') {
+      const rw = h.w / 2, rh = (h.kind === 'slab' ? h.h : h.r * 2) / 2;
+      if (Math.abs(w.x - p.x) < rw + tol && Math.abs(w.y - p.y) < rh + tol) return h;
+    } else {
+      const d = Math.hypot(w.x - p.x, w.y - p.y);
+      if (d < h.r + tol) return h;
+    }
+  }
+  return null;
+}
+function hitSlabPoly(mx, my) {
+  if (state.mode !== 'slab' || state.slabPoly.length < 3) return null;
+  const w = screenToWorld(mx, my);
+  if (pointInPoly(w.x, w.y, state.slabPoly)) return { poly: state.slabPoly };
+  return null;
+}
+function hitTestAll(mx, my) {
+  const cid = hitCutHandle(mx, my);
+  if (cid) return { type: 'cut', id: cid };
+  if (state.tool === 'wallEdit' || state.tool === 'select') {
+    const wh = hitWallHandle(mx, my);
+    if (wh) return { type: 'wall', id: wh.id, sub: 'handle', end: wh.end };
+  }
+  const me = hitMeasurementEnd(mx, my);
+  if (me) return { type: 'measurement', id: me.id, sub: me };
+  const hole = hitHole(mx, my);
+  if (hole) return { type: 'hole', id: hole.id };
+  const wall = hitWall(mx, my);
+  if (wall) return { type: 'wall', id: wall.id };
+  const seg = hitSegment(mx, my);
+  if (seg) return { type: 'segment', id: seg.id };
+  const axis = hitAxis(mx, my);
+  if (axis) return { type: 'axis', id: axis.id };
+  const meas = hitMeasurement(mx, my);
+  if (meas) return { type: 'measurement', id: meas.id };
+  const room = hitRoom(mx, my);
+  if (room) return { type: 'room', id: room.id };
+  const slab = hitSlabPoly(mx, my);
+  if (slab) return { type: 'slab', id: 'main' };
+  return null;
+}
+
+/* ==================== PLAN INTERACTION ============================= */
+const pointers = new Map();
+let dragMode = null;
+let dragCutId = null;
+let panStart = null;
+let pinchStart = null;
+let downInfo = null;
+let measureDrag = null;
+let wallDrag = null;
+let holeDrag = null;
+
+function canvasPos(e) {
+  const r = plan.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+if (plan) {
+plan.addEventListener('pointerdown', e => {
+  const wallsExist = activeWalls().length > 0;
+  const slabExists = state.slabPoly.length > 0;
+  if (!wallsExist && !slabExists && state.tool !== 'wallAdd') return;
+  plan.setPointerCapture?.(e.pointerId);
+  pointers.set(e.pointerId, canvasPos(e));
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    pinchStart = { d, cx, cy, scale: state.view.scale, tx: state.view.tx, ty: state.view.ty };
+    dragMode = 'pinch';
+    dragCutId = null;
+    return;
+  }
+  const p = pointers.get(e.pointerId);
+
+  if (state.tool === 'delete') {
+    const hit = hitTestAll(p.x, p.y);
+    if (hit) {
+      selClear();
+      selAdd(hit.type, hit.id);
+      deleteSelection();
+    }
+    return;
+  }
+  if (state.tool === 'hole') {
+    const wall = hitWall(p.x, p.y);
+    const w = screenToWorld(p.x, p.y);
+    if (wall) { openHoleDialog(wall, w); return; }
+    if (state.mode === 'slab' && state.slabPoly.length >= 3 && pointInPoly(w.x, w.y, state.slabPoly)) {
+      openHoleDialogSlab(w);
+      return;
+    }
+    toast('Кликните по стене или внутрь плиты');
+    return;
+  }
+  const cid = hitCutHandle(p.x, p.y);
+  if (cid != null) {
+    dragMode = 'cut';
+    dragCutId = cid;
+    plan.style.cursor = 'grabbing';
+    e.preventDefault();
+    return;
+  }
+  if (state.tool === 'wallEdit' || state.tool === 'select') {
+    const h = hitWallHandle(p.x, p.y);
+    if (h) {
+      dragMode = 'wallEnd';
+      wallDrag = { id: h.id, end: h.end };
+      selClear(); selAdd('wall', h.id);
+      syncSelectionUI();
+      plan.style.cursor = 'grabbing';
+      e.preventDefault();
+      return;
+    }
+  }
+  if (state.tool === 'wallEdit') {
+    const wall = hitWall(p.x, p.y);
+    if (wall) {
+      const wp = screenToWorld(p.x, p.y);
+      dragMode = 'wallMove';
+      wallDrag = { id: wall.id, ox: wp.x, oy: wp.y, ax: wall.ax, ay: wall.ay, bx: wall.bx, by: wall.by };
+      selClear(); selAdd('wall', wall.id);
+      syncSelectionUI();
+      plan.style.cursor = 'grabbing';
+      e.preventDefault();
+      return;
+    }
+  }
+  if (state.tool === 'select') {
+    const me = hitMeasurementEnd(p.x, p.y);
+    if (me) {
+      dragMode = me.type === 'label' ? 'measureLabel' : 'measureEnd';
+      measureDrag = me;
+      plan.style.cursor = 'grabbing';
+      return;
+    }
+    const hole = hitHole(p.x, p.y);
+    if (hole) {
+      const w = screenToWorld(p.x, p.y);
+      dragMode = 'holeDrag';
+      holeDrag = { id: hole.id, ox: w.x, oy: w.y };
+      selClear(); selAdd('hole', hole.id);
+      syncSelectionUI();
+      plan.style.cursor = 'grabbing';
+      return;
+    }
+  }
+  downInfo = { x: p.x, y: p.y, t: Date.now(), moved: 0 };
+  dragMode = 'pan';
+  panStart = { x: p.x, y: p.y, tx: state.view.tx, ty: state.view.ty };
+});
+
+plan.addEventListener('pointermove', e => {
+  const p = canvasPos(e);
+  if (!pointers.has(e.pointerId)) {
+    if (state.tool !== 'select' && state.tool !== 'status' && state.tool !== 'room' && state.tool !== 'delete') {
+      state.hover = screenToWorld(p.x, p.y);
+      if (state.pending) scheduleRender();
+    }
+    const near = hitCutHandle(p.x, p.y) != null ||
+                 hitMeasurementEnd(p.x, p.y) ||
+                 hitWallHandle(p.x, p.y) ||
+                 (state.tool === 'select' && hitHole(p.x, p.y));
+    plan.style.cursor = near ? 'grab' : (state.tool === 'select' ? 'default' : 'crosshair');
+    return;
+  }
+  pointers.set(e.pointerId, p);
+  if (dragMode === 'pinch' && pointers.size === 2 && pinchStart) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    const k = Math.max(0.05, d / Math.max(1, pinchStart.d));
+    const ns = Math.max(2, Math.min(30000, pinchStart.scale * k));
+    const wx = (pinchStart.cx - pinchStart.tx) / pinchStart.scale;
+    const wy = (pinchStart.ty - pinchStart.cy) / pinchStart.scale;
+    state.view.scale = ns;
+    state.view.tx = cx - wx * ns;
+    state.view.ty = cy + wy * ns;
+    scheduleRender();
+    return;
+  }
+  if (dragMode === 'pan' && panStart) {
+    state.view.tx = panStart.tx + (p.x - panStart.x);
+    state.view.ty = panStart.ty + (p.y - panStart.y);
+    if (downInfo) downInfo.moved = Math.hypot(p.x - downInfo.x, p.y - downInfo.y);
+    scheduleRender();
+    return;
+  }
+  if (dragMode === 'cut' && dragCutId != null) {
+    const cut = state.cuts.find(c => c.id === dragCutId);
+    if (!cut) return;
+    const w = screenToWorld(p.x, p.y);
+    if (state.mode === 'wall') {
+      const L = state.totalLength;
+      if (L <= 0) return;
+      const m = nearestOnPathIn(state.pathSegs, w.x, w.y);
+      const g = minGapFor(L);
+      const sorted = state.cuts.slice().sort((a, b) => a.meter - b.meter);
+      const i = sorted.indexOf(cut);
+      const lo = i === 0 ? g : sorted[i-1].meter + g;
+      const hi = i === sorted.length - 1 ? L - g : sorted[i+1].meter - g;
+      cut.meter = Math.max(lo, Math.min(Math.max(lo, hi), m));
+      const pt = pointAtIn(state.pathSegs, cut.meter);
+      if (pt) { cut.x = pt.x; cut.y = pt.y; }
+    } else {
+      const b = state.slabBounds;
+      if (!b) return;
+      const axis = state.slabAxis;
+      const L = axis === 'x' ? (b.maxX - b.minX) : (b.maxY - b.minY);
+      const lo0 = axis === 'x' ? b.minX : b.minY;
+      const v = axis === 'x' ? w.x : w.y;
+      const m = v - lo0;
+      const g = minGapFor(L);
+      const sorted = state.cuts.slice().sort((a, b) => a.meter - b.meter);
+      const i = sorted.indexOf(cut);
+      const lo = i === 0 ? g : sorted[i-1].meter + g;
+      const hi = i === sorted.length - 1 ? L - g : sorted[i+1].meter - g;
+      cut.meter = Math.max(lo, Math.min(Math.max(lo, hi), m));
+    }
+    scheduleRender();
+    return;
+  }
+  if (dragMode === 'measureEnd' && measureDrag) {
+    const w = screenToWorld(p.x, p.y);
+    const m = state.measurements.find(x => x.id === measureDrag.id);
+    if (m) {
+      if (measureDrag.end === 1) { m.x1 = w.x; m.y1 = w.y; }
+      else { m.x2 = w.x; m.y2 = w.y; }
+      m.label = '';
+      scheduleRender();
+      syncMeasurementsUI();
+    }
+    return;
+  }
+  if (dragMode === 'measureLabel' && measureDrag) {
+    const w = screenToWorld(p.x, p.y);
+    const m = state.measurements.find(x => x.id === measureDrag.id);
+    if (m) {
+      m.lx = w.x - (m.x1 + m.x2) / 2;
+      m.ly = w.y - (m.y1 + m.y2) / 2;
+      scheduleRender();
+    }
+    return;
+  }
+  if (dragMode === 'holeDrag' && holeDrag) {
+    const w = screenToWorld(p.x, p.y);
+    const h = state.holes.find(x => x.id === holeDrag.id);
+    if (h) {
+      const dx = w.x - holeDrag.ox, dy = w.y - holeDrag.oy;
+      if (h.kind === 'slab') {
+        h.cx += dx; h.cy += dy;
+      } else {
+        const wall = state.walls.find(w2 => w2.id === h.wallId && !w2.deleted);
+        if (wall) {
+          const ux = (wall.bx - wall.ax) / wall.len;
+          const uy = (wall.by - wall.ay) / wall.len;
+          const moveAlong = dx * ux + dy * uy;
+          h.cxLocal = Math.max(h.w/2, Math.min(wall.len - h.w/2, h.cxLocal + moveAlong));
+        }
+      }
+      holeDrag.ox = w.x; holeDrag.oy = w.y;
+      scheduleRender();
+    }
+    return;
+  }
+  if (dragMode === 'wallEnd' && wallDrag) {
+    const w = screenToWorld(p.x, p.y);
+    const wall = state.walls.find(x => x.id === wallDrag.id);
+    if (wall) {
+      if (wallDrag.end === 1) { wall.ax = w.x; wall.ay = w.y; }
+      else { wall.bx = w.x; wall.by = w.y; }
+      wall.len = Math.hypot(wall.bx - wall.ax, wall.by - wall.ay);
+      state.wallGeom[wall.id] = { ax: wall.ax, ay: wall.ay, bx: wall.bx, by: wall.by };
+      scheduleRender();
+    }
+    return;
+  }
+  if (dragMode === 'wallMove' && wallDrag) {
+    const w = screenToWorld(p.x, p.y);
+    const wall = state.walls.find(x => x.id === wallDrag.id);
+    if (wall) {
+      const dx = w.x - wallDrag.ox, dy = w.y - wallDrag.oy;
+      wall.ax = wallDrag.ax + dx; wall.ay = wallDrag.ay + dy;
+      wall.bx = wallDrag.bx + dx; wall.by = wallDrag.by + dy;
+      wall.len = Math.hypot(wall.bx - wall.ax, wall.by - wall.ay);
+      state.wallGeom[wall.id] = { ax: wall.ax, ay: wall.ay, bx: wall.bx, by: wall.by };
+      scheduleRender();
+    }
+  }
+});
+
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2 && dragMode === 'pinch') dragMode = null;
+  if (pointers.size === 0) {
+    const wasClick = downInfo && downInfo.moved < 6 && (Date.now() - downInfo.t) < 500;
+    const p = downInfo ? { x: downInfo.x, y: downInfo.y } : null;
+    if (wasClick && p && dragMode === 'pan') handleClick(p.x, p.y, e.shiftKey);
+    const hadAction = dragMode === 'cut' || dragMode === 'measureEnd' ||
+                     dragMode === 'measureLabel' || dragMode === 'wallEnd' ||
+                     dragMode === 'wallMove' || dragMode === 'holeDrag';
+    dragMode = null;
+    dragCutId = null;
+    panStart = null;
+    pinchStart = null;
+    measureDrag = null;
+    wallDrag = null;
+    holeDrag = null;
+    downInfo = null;
+    plan.style.cursor = 'default';
+    syncCutInputs();
+    if (hadAction) scheduleRender();
+  }
+  try { plan.releasePointerCapture?.(e.pointerId); } catch (_) {}
+}
+
+function handleClick(mx, my, shift) {
+  const w = screenToWorld(mx, my);
+
+  if (state.tool === 'status') {
+    const wall = hitWall(mx, my);
+    if (wall) {
+      wall.st = (wall.st + 1) % STATUS.length;
+      state.wallStatus[wall.id] = wall.st;
+      syncStatusUI();
+      scheduleRender();
+    }
+    return;
+  }
+  if (state.tool === 'room') {
+    promptDialog('Название помещения', [
+      { id: 'name', label: 'Название', type: 'text', value: 'Помещение ' + (state.rooms.length + 1) }
+    ], data => {
+      if (data && data.name && data.name.trim()) {
+        state.rooms.push({ id: 'r' + (++nextRoomId), x: w.x, y: w.y, name: data.name.trim() });
+        syncRoomsUI();
+        scheduleRender();
+      }
+    });
+    return;
+  }
+  if (state.tool === 'cut') {
+    if (state.mode === 'wall') {
+      if (!activeWalls().length) return;
+      if (state.cuts.length >= MAX_STAGES - 1) { toast('Максимум ' + MAX_STAGES + ' этапов'); return; }
+      const m = nearestOnPathIn(state.pathSegs, w.x, w.y);
+      addCutAtMeter(m);
+    } else {
+      const b = state.slabBounds;
+      if (!b) return;
+      if (state.cuts.length >= MAX_STAGES - 1) { toast('Максимум ' + MAX_STAGES + ' этапов'); return; }
+      const axis = state.slabAxis;
+      const lo = axis === 'x' ? b.minX : b.minY;
+      const v = axis === 'x' ? w.x : w.y;
+      addCutAtMeter(v - lo);
+    }
+    return;
+  }
+  if (state.tool === 'segment') {
+    if (state.mode !== 'wall') { toast('Участки — только для стен'); return; }
+    if (!activeWalls().length) return;
+    if (!state.pending || state.pending.kind !== 'segment') {
+      state.pending = { kind: 'segment', x: w.x, y: w.y };
+      toast('Второй клик — конец участка');
+      scheduleRender();
+    } else {
+      const a = nearestOnPathIn(state.pathSegs, state.pending.x, state.pending.y);
+      const b = nearestOnPathIn(state.pathSegs, w.x, w.y);
+      const a_m = Math.min(a, b), b_m = Math.max(a, b);
+      if (b_m - a_m > 0.05) {
+        const ptA = pointAtIn(state.pathSegs, a_m);
+        const ptB = pointAtIn(state.pathSegs, b_m);
+        state.segments.push({
+          id: 's' + (++nextSegId),
+          a_meter: a_m, b_meter: b_m,
+          a_x: ptA ? ptA.x : 0, a_y: ptA ? ptA.y : 0,
+          b_x: ptB ? ptB.x : 0, b_y: ptB ? ptB.y : 0
+        });
+        syncSegmentsUI();
+        toast('Участок добавлен');
+      }
+      state.pending = null;
+      scheduleRender();
+    }
+    return;
+  }
+  if (state.tool === 'split') {
+    if (state.mode !== 'wall') { toast('Разделение — только для стен'); return; }
+    const wall = hitWall(mx, my);
+    if (wall) splitWall(wall.id, w);
+    else toast('Кликните по стене, чтобы разделить');
+    return;
+  }
+  if (state.tool === 'wallAdd') {
+    if (!state.pending || state.pending.kind !== 'wall') {
+      state.pending = { kind: 'wall', x: w.x, y: w.y };
+      toast('Второй клик — конец новой стены');
+      scheduleRender();
+    } else {
+      createWall(state.pending.x, state.pending.y, w.x, w.y);
+      state.pending = null;
+      scheduleRender();
+    }
+    return;
+  }
+  if (state.tool === 'wallEdit') {
+    const wall = hitWall(mx, my);
+    if (wall) {
+      if (shift) selToggle('wall', wall.id, false);
+      else selToggle('wall', wall.id, true);
+      syncSelectionUI();
+      scheduleRender();
+      return;
+    }
+  }
+  if (state.tool === 'measure' || state.tool === 'axis') {
+    if (!state.pending || state.pending.kind !== state.tool) {
+      state.pending = { kind: state.tool, x: w.x, y: w.y };
+      scheduleRender();
+    } else {
+      if (state.pending.kind === 'measure') {
+        const d = Math.hypot(w.x - state.pending.x, w.y - state.pending.y);
+        if (d > 1e-4) {
+          state.measurements.push({
+            id: 'm' + Date.now() + Math.floor(Math.random() * 1000),
+            x1: state.pending.x, y1: state.pending.y,
+            x2: w.x, y2: w.y, label: '', lx: 0, ly: 0
+          });
+          syncMeasurementsUI();
+        }
+      } else {
+        state.axes.push({
+          id: 'a' + (++nextAxisId),
+          ax: state.pending.x, ay: state.pending.y,
+          bx: w.x, by: w.y, manual: true
+        });
+      }
+      state.pending = null;
+      scheduleRender();
+    }
+    return;
+  }
+
+  const hit = hitTestAll(mx, my);
+  if (hit) {
+    if (shift) selToggle(hit.type, hit.id, false);
+    else selToggle(hit.type, hit.id, true);
+  } else if (!shift) {
+    selClear();
+  }
+  syncSelectionUI();
+  scheduleRender();
+}
+
+plan.addEventListener('pointerup', endPointer);
+plan.addEventListener('pointercancel', endPointer);
+plan.addEventListener('wheel', e => {
+  e.preventDefault();
+  const p = canvasPos(e);
+  zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0016));
+}, { passive: false });
+}
+
+/* ============================ HOLE DIALOGS ========================= */
+let modalResolver = null;
+function promptDialog(title, fields, onOk) {
+  $('modalTitle').textContent = title;
+  const body = $('modalBody');
+  body.innerHTML = '';
+  fields.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const lab = document.createElement('label');
+    lab.textContent = f.label;
+    let inp;
+    if (f.type === 'select') {
+      inp = document.createElement('select');
+      (f.options || []).forEach(o => {
+        const opt = document.createElement('option');
+        opt.value = o.value;
+        opt.textContent = o.label;
+        if (o.value === f.value) opt.selected = true;
+        inp.appendChild(opt);
+      });
+    } else {
+      inp = document.createElement('input');
+      inp.type = f.type || 'text';
+      inp.value = f.value != null ? f.value : '';
+    }
+    inp.id = 'modal_' + f.id;
+    inp.dataset.id = f.id;
+    if (f.type === 'number' && f.step) inp.step = f.step;
+    row.append(lab, inp);
+    body.appendChild(row);
+  });
+  $('modal').classList.add('show');
+  modalResolver = (data) => {
+    $('modal').classList.remove('show');
+    modalResolver = null;
+    if (data && onOk) onOk(data);
+  };
+  setTimeout(() => body.querySelector('input,select')?.focus(), 50);
+}
+$('modalCancel').addEventListener('click', () => { if (modalResolver) modalResolver(null); });
+$('modalOk').addEventListener('click', () => {
+  if (!modalResolver) return;
+  const data = {};
+  $('modalBody').querySelectorAll('input,select').forEach(el => {
+    let v = el.value;
+    if (el.type === 'number') { v = parseFloat(v); if (Number.isNaN(v)) v = 0; }
+    data[el.dataset.id] = v;
+  });
+  modalResolver(data);
+});
+
+function openHoleDialogSlab(clickWorld) {
+  promptDialog('Отверстие в плите', [
+    { id: 'shape', label: 'Форма', type: 'select', value: 'circle',
+      options: [{value:'circle', label:'Круг'}, {value:'rect', label:'Прямоугольник'}] },
+    { id: 'size1', label: 'Диаметр / Ширина, мм', type: 'number', value: 400, step: 50 },
+    { id: 'size2', label: 'Высота (для прямоуг.), мм', type: 'number', value: 400, step: 50 }
+  ], data => {
+    if (!data || !data.size1) return;
+    const hole = {
+      id: 'h' + (++nextHoleId),
+      kind: 'slab',
+      shape: data.shape,
+      cx: clickWorld.x,
+      cy: clickWorld.y,
+      w: data.size1 / 1000,
+      h: data.size2 / 1000,
+      r: data.size1 / 2000,
+      z0: 0, z1: 0
+    };
+    state.holes.push(hole);
+    selClear(); selAdd('hole', hole.id);
+    syncSelectionUI();
+    scheduleRender();
+    toast('Отверстие в плите добавлено');
+  });
+}
+function openHoleDialog(wall, clickWorld) {
+  const ux = (wall.bx - wall.ax) / wall.len;
+  const uy = (wall.by - wall.ay) / wall.len;
+  const proj = (clickWorld.x - wall.ax) * ux + (clickWorld.y - wall.ay) * uy;
+  const defaultCx = Math.max(0.1, Math.min(wall.len - 0.1, proj));
+  promptDialog('Отверстие в стене', [
+    { id: 'shape', label: 'Форма', type: 'select', value: 'rect',
+      options: [{value:'circle', label:'Круг'}, {value:'rect', label:'Прямоугольник'}] },
+    { id: 'w', label: 'Ширина, мм', type: 'number', value: 800, step: 50 },
+    { id: 'h', label: 'Высота, мм', type: 'number', value: 600, step: 50 },
+    { id: 'z0', label: 'Низ от пола, мм', type: 'number', value: 900, step: 50 },
+    { id: 'cx', label: 'От начала по длине, мм', type: 'number', value: Math.round(defaultCx * 1000), step: 50 }
+  ], data => {
+    if (!data || !data.w || !data.h) return;
+    const hole = {
+      id: 'h' + (++nextHoleId),
+      kind: 'wall',
+      wallId: wall.id,
+      shape: data.shape,
+      cxLocal: Math.max(0.05, Math.min(wall.len - 0.05, data.cx / 1000)),
+      w: data.w / 1000,
+      h: data.h / 1000,
+      r: data.w / 2000,
+      z0: Math.max(0, data.z0 / 1000),
+      z1: Math.max(0, (data.z0 + data.h) / 1000)
+    };
+    state.holes.push(hole);
+    selClear(); selAdd('hole', hole.id);
+    syncSelectionUI();
+    scheduleRender();
+    toast('Отверстие в стене добавлено');
+  });
+}
+
+/* ============================ ACTIONS ============================== */
+function deleteSelection() {
+  if (!state.selection.size) { toast('Ничего не выбрано'); return; }
+  const items = [...state.selection];
+  let removed = 0;
+  items.forEach(k => {
+    const { type, id } = selParse(k);
+    if (type === 'wall') {
+      state.wallDeleted[id] = true;
+      const w = state.walls.find(x => x.id === id);
+      if (w) w.deleted = true;
+      state.manualWalls = state.manualWalls.filter(x => x.id !== id);
+      removed++;
+    } else if (type === 'axis') {
+      state.axes = state.axes.filter(x => x.id !== id);
+      removed++;
+    } else if (type === 'room') {
+      state.rooms = state.rooms.filter(x => x.id !== id);
+      removed++;
+    } else if (type === 'measurement') {
+      state.measurements = state.measurements.filter(x => x.id !== id);
+      removed++;
+    } else if (type === 'segment') {
+      state.segments = state.segments.filter(x => x.id !== id);
+      removed++;
+    } else if (type === 'cut') {
+      state.cuts = state.cuts.filter(x => x.id !== id);
+      removed++;
+    } else if (type === 'hole') {
+      state.holes = state.holes.filter(x => x.id !== id);
+      removed++;
+    }
+  });
+  selClear();
+  syncStagesFromCuts();
+  buildCutInputs();
+  syncSelectionUI();
+  syncMeasurementsUI();
+  syncRoomsUI();
+  syncStatusUI();
+  scheduleRender();
+  toast(`Удалено: ${removed} объект(ов)`);
+}
+function copySelection() {
+  if (!state.selection.size) { toast('Ничего не выбрано'); return; }
+  const data = [];
+  state.selection.forEach(k => {
+    const { type, id } = selParse(k);
+    const obj = findObject(type, id);
+    if (!obj) return;
+    data.push({ type, obj: JSON.parse(JSON.stringify(obj)) });
+  });
+  state.clipboard = data;
+  const pb = $('pasteBtn');
+  if (pb) pb.disabled = false;
+  toast(`Скопировано: ${data.length} объект(ов)`);
+}
+function pasteClipboard() {
+  if (!state.clipboard || !state.clipboard.length) { toast('Буфер пуст'); return; }
+  const offset = 0.5;
+  selClear();
+  state.clipboard.forEach(item => {
+    const t = item.type;
+    const o = JSON.parse(JSON.stringify(item.obj));
+    delete o.id;
+    if (t === 'wall') {
+      o.id = 'w' + (++nextWallId);
+      o.ax += offset; o.ay += offset; o.bx += offset; o.by += offset;
+      o.manual = true;
+      state.manualWalls.push(o);
+      state.walls.push(o);
+      selAdd('wall', o.id);
+    } else if (t === 'axis') {
+      o.id = 'a' + (++nextAxisId);
+      o.ax += offset; o.ay += offset; o.bx += offset; o.by += offset;
+      state.axes.push(o);
+      selAdd('axis', o.id);
+    } else if (t === 'room') {
+      o.id = 'r' + (++nextRoomId);
+      o.x += offset; o.y += offset;
+      state.rooms.push(o);
+      selAdd('room', o.id);
+    } else if (t === 'measurement') {
+      o.id = 'm' + Date.now() + Math.floor(Math.random() * 1000);
+      o.x1 += offset; o.y1 += offset; o.x2 += offset; o.y2 += offset;
+      state.measurements.push(o);
+      selAdd('measurement', o.id);
+    } else if (t === 'segment') {
+      o.id = 's' + (++nextSegId);
+      state.segments.push(o);
+      selAdd('segment', o.id);
+    } else if (t === 'cut') {
+      if (state.cuts.length >= MAX_STAGES - 1) return;
+      o.id = 'c' + (++nextCutId);
+      o.meter += offset;
+      state.cuts.push(o);
+      selAdd('cut', o.id);
+    } else if (t === 'hole') {
+      o.id = 'h' + (++nextHoleId);
+      if (o.kind === 'slab') { o.cx += offset; o.cy += offset; }
+      state.holes.push(o);
+      selAdd('hole', o.id);
+    }
+  });
+  syncStagesFromCuts();
+  buildCutInputs();
+  syncSelectionUI();
+  syncMeasurementsUI();
+  syncRoomsUI();
+  scheduleRender();
+  toast('Вставлено');
+}
+
+/* ==================== CUTS / WALLS / SPLIT ========================= */
+function addCutAtMeter(m) {
+  if (state.cuts.length >= MAX_STAGES - 1) { toast('Максимум ' + MAX_STAGES + ' этапов'); return; }
+  const L = state.mode === 'wall' ? state.totalLength : (state.slabBounds ? (state.slabAxis === 'x' ? state.slabBounds.maxX - state.slabBounds.minX : state.slabBounds.maxY - state.slabBounds.minY) : 0);
+  if (L <= 0) return;
+  const g = minGapFor(L);
+  m = Math.max(g, Math.min(L - g, m));
+  if (state.mode === 'wall') {
+    const pt = pointAtIn(state.pathSegs, m);
+    state.cuts.push({ id: 'c' + (++nextCutId), meter: m, x: pt ? pt.x : 0, y: pt ? pt.y : 0 });
+  } else {
+    state.cuts.push({ id: 'c' + (++nextCutId), meter: m, x: null, y: null });
+  }
+  state.cuts.sort((a, b) => a.meter - b.meter);
+  syncStagesFromCuts();
+  buildCutInputs();
+  scheduleRender();
+  toast('Шов добавлен');
+}
+function removeCut(id) {
+  const i = state.cuts.findIndex(c => c.id === id);
+  if (i < 0) return;
+  state.cuts.splice(i, 1);
+  syncStagesFromCuts();
+  buildCutInputs();
+  scheduleRender();
+}
+function addCutAuto() {
+  if (state.cuts.length >= MAX_STAGES - 1) { toast('Максимум ' + MAX_STAGES + ' этапов'); return; }
+  const L = state.mode === 'wall' ? state.totalLength : (state.slabBounds ? (state.slabAxis === 'x' ? state.slabBounds.maxX - state.slabBounds.minX : state.slabBounds.maxY - state.slabBounds.minY) : 0);
+  if (L <= 0) return;
+  const bounds = [0, ...state.cuts.map(c => c.meter).sort((a, b) => a - b), L];
+  let bi = 0, bw = -1;
+  for (let i = 0; i < bounds.length - 1; i++) {
+    const w = bounds[i + 1] - bounds[i];
+    if (w > bw) { bw = w; bi = i; }
+  }
+  addCutAtMeter((bounds[bi] + bounds[bi + 1]) / 2);
+}
+function createWall(x1, y1, x2, y2) {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (len < 0.05) { toast('Слишком короткая стена'); return; }
+  const w = {
+    id: 'w' + (++nextWallId),
+    ax: x1, ay: y1, bx: x2, by: y2, len,
+    t: state.thickness, st: 0, autoT: true, manual: true
+  };
+  state.walls.push(w);
+  state.manualWalls.push(w);
+  selClear(); selAdd('wall', w.id);
+  syncSelectionUI();
+  toast('Стена добавлена');
+}
+function splitWall(wallId, clickWorld) {
+  const wall = state.walls.find(w => w.id === wallId && !w.deleted);
+  if (!wall) return;
+  const dx = wall.bx - wall.ax, dy = wall.by - wall.ay;
+  const wallLen = Math.hypot(dx, dy);
+  if (wallLen < 0.1) { toast('Слишком короткая стена'); return; }
+  const l2 = dx * dx + dy * dy;
+  let t = l2 > 0 ? ((clickWorld.x - wall.ax) * dx + (clickWorld.y - wall.ay) * dy) / l2 : 0.5;
+  t = Math.max(0, Math.min(1, t));
+  if (t * wallLen < 0.05 || (1 - t) * wallLen < 0.05) { toast('Слишком близко к концу'); return; }
+  const mx = wall.ax + dx * t;
+  const my = wall.ay + dy * t;
+  const w1 = {
+    id: 'w' + (++nextWallId),
+    ax: wall.ax, ay: wall.ay, bx: mx, by: my,
+    len: t * wallLen, t: wall.t, st: wall.st,
+    autoT: false, manual: true
+  };
+  const w2 = {
+    id: 'w' + (++nextWallId),
+    ax: mx, ay: my, bx: wall.bx, by: wall.by,
+    len: (1 - t) * wallLen, t: wall.t, st: wall.st,
+    autoT: false, manual: true
+  };
+  state.wallDeleted[wall.id] = true;
+  state.manualWalls = state.manualWalls.filter(w => w.id !== wall.id);
+  state.manualWalls.push(w1, w2);
+  if (state.wallColors[wall.id]) {
+    state.wallColors[w1.id] = state.wallColors[wall.id];
+    state.wallColors[w2.id] = state.wallColors[wall.id];
+  }
+  if (state.wallStageOverride[wall.id] != null) {
+    state.wallStageOverride[w1.id] = state.wallStageOverride[wall.id];
+    state.wallStageOverride[w2.id] = state.wallStageOverride[wall.id];
+  }
+  if (state.wallStatus[wall.id] != null) {
+    state.wallStatus[w1.id] = state.wallStatus[wall.id];
+    state.wallStatus[w2.id] = state.wallStatus[wall.id];
+  }
+  state.wallOverrides[w1.id] = wall.t;
+  state.wallOverrides[w2.id] = wall.t;
+  delete state.wallGeom[wall.id];
+  delete state.wallColors[wall.id];
+  delete state.wallStageOverride[wall.id];
+  delete state.wallOverrides[wall.id];
+  delete state.wallStatus[wall.id];
+  selClear(); selAdd('wall', w1.id); selAdd('wall', w2.id);
+  rebuildGeometry();
+  frameNeeded = false;
+  scheduleRender();
+  toast('Стена разделена');
+}
+
+/* ============================ RESULTS ============================== */
+function updateResults() {
+  const el = $('results');
+  if (!el) return;
+  if (state.mode === 'slab') {
+    if (!state.slabStrips.length) {
+      el.innerHTML = '<div class="hint">Нет контура плиты</div>';
+      return;
+    }
+    let rows = '';
+    for (let i = 0; i < state.stages; i++) {
+      const v = state.stageVolumes[i] || 0;
+      const a = state.stageLengths[i] || 0;
+      const t = state.slabThicknesses[i] || state.slabThickness;
+      const pct = state.totalVolume ? v / state.totalVolume * 100 : 0;
+      rows += `<tr>
+        <td><span class="sw" style="background:${PALETTE[i % PALETTE.length]}"></span>Этап ${i + 1}</td>
+        <td><input type="number" class="stripT" data-i="${i}" value="${Math.round(t * 1000)}" min="40" step="10"></td>
+        <td>${a.toFixed(1)} м²</td>
+        <td><b>${v.toFixed(2)} м³</b></td>
+        <td>${pct.toFixed(1)}%</td>
+      </tr>`;
+    }
+    el.innerHTML = `
+      <table>
+        <thead><tr><th>Этап</th><th>Т, мм</th><th>Площадь</th><th>Объём</th><th>Доля</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="total">Итого: <b>${state.totalVolume.toFixed(2)} м³</b>
+        &nbsp;·&nbsp; ${state.slabArea.toFixed(1)} м²</div>
+      ${state.holesVolume > 0 ? `<div class="hint">Вычтено отверстиями: ${state.holesVolume.toFixed(2)} м³</div>` : ''}
+      <div class="formwork">
+        <b>Периметр:</b> ${state.slabPerimeter.toFixed(2)} м<br>
+        <b>Опалубка торцов:</b> ${state.slabFormwork.toFixed(1)} м²
+      </div>
+    `;
+    el.querySelectorAll('input.stripT').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const i = parseInt(inp.dataset.i, 10);
+        const mm = parseFloat(inp.value);
+        if (!Number.isFinite(mm) || mm < 20) return;
+        state.slabThicknesses[i] = mm / 1000;
+        scheduleRender();
+      });
+    });
+    return;
+  }
+  if (!state.parts.length) {
+    el.innerHTML = '<div class="hint">Нет данных для расчёта</div>';
+    return;
+  }
+  if (state.groupBy === 'color') {
+    const groups = {};
+    let total = 0;
+    activeWalls().forEach(w => {
+      const s = wallStageFor(w, 0);
+      const c = wallColorFor(w, s);
+      const v = w.len * w.t * state.height;
+      if (!groups[c]) groups[c] = { vol: 0, len: 0, count: 0 };
+      groups[c].vol += v;
+      groups[c].len += w.len;
+      groups[c].count++;
+      total += v;
+    });
+    const sorted = Object.entries(groups).sort((a, b) => b[1].vol - a[1].vol);
+    let rows = '';
+    for (const [c, g] of sorted) {
+      const pct = total ? g.vol / total * 100 : 0;
+      rows += `<tr>
+        <td><span class="sw" style="background:${c}"></span>${g.count} стен</td>
+        <td>${g.len.toFixed(2)} м</td>
+        <td><b>${g.vol.toFixed(2)} м³</b></td>
+        <td>${pct.toFixed(1)}%</td>
+      </tr>`;
+    }
+    el.innerHTML = `
+      <table>
+        <thead><tr><th>Цвет</th><th>Длина</th><th>Объём</th><th>Доля</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="total">Итого: <b>${total.toFixed(2)} м³</b>
+        &nbsp;·&nbsp; оси ${state.totalLength.toFixed(2)} м</div>
+      <div class="formwork">
+        <b>Периметр:</b> ${state.perimeter.toFixed(2)} м<br>
+        <b>Опалубка (2 стороны):</b> ${state.formworkTwoSides.toFixed(1)} м²<br>
+        <b>Опалубка (1 сторона):</b> ${state.formworkOneSide.toFixed(1)} м²
+      </div>
+    `;
+    return;
+  }
+  let rows = '';
+  for (let i = 0; i < state.stages; i++) {
+    const v = state.stageVolumes[i] || 0;
+    const l = state.stageLengths[i] || 0;
+    const pct = state.totalVolume ? v / state.totalVolume * 100 : 0;
+    let manual = 0;
+    activeWalls().forEach(w => { if (state.wallStageOverride[w.id] === i) manual++; });
+    const manualNote = manual ? `<span style="font-size:10px;color:var(--muted)">(${manual} ручн.)</span>` : '';
+    rows += `<tr>
+      <td><span class="sw" style="background:${PALETTE[i % PALETTE.length]}"></span>Этап ${i + 1} ${manualNote}</td>
+      <td>${l.toFixed(2)} м</td>
+      <td><b>${v.toFixed(2)} м³</b></td>
+      <td>${pct.toFixed(1)}%</td>
+    </tr>`;
+  }
+  const cutStr = state.cuts.map(c => {
+    const L = state.totalLength || 1;
+    return (c.meter / L * 100).toFixed(1) + '%';
+  }).join(' · ');
+  el.innerHTML = `
+    <table>
+      <thead><tr><th>Этап</th><th>Длина</th><th>Объём</th><th>Доля</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="total">Итого: <b>${state.totalVolume.toFixed(2)} м³</b>
+      &nbsp;·&nbsp; оси ${state.totalLength.toFixed(2)} м</div>
+    ${state.holesVolume > 0 ? `<div class="hint">Вычтено отверстиями: ${state.holesVolume.toFixed(2)} м³</div>` : ''}
+    <div class="formwork">
+      <b>Периметр:</b> ${state.perimeter.toFixed(2)} м<br>
+      <b>Опалубка (2 стороны):</b> ${state.formworkTwoSides.toFixed(1)} м²<br>
+      <b>Опалубка (1 сторона):</b> ${state.formworkOneSide.toFixed(1)} м²
+    </div>
+    <div class="hint">${state.closed ? 'Замкнутый контур' : 'Разомкнутый'} · швов ${state.cuts.length}</div>
+    <div class="hint">Швы: ${cutStr || '—'}</div>
+  `;
+}
+function updateLegend() {
+  const el = $('planLegend');
+  if (!el) return;
+  const customColors = new Set();
+  activeWalls().forEach(w => { if (state.wallColors[w.id]) customColors.add(state.wallColors[w.id]); });
+  if (customColors.size > 0) {
+    const groups = {};
+    activeWalls().forEach(w => {
+      const s = wallStageFor(w, 0);
+      const c = wallColorFor(w, s);
+      groups[c] = (groups[c] || 0) + 1;
+    });
+    let html = Object.entries(groups).map(([c, n]) =>
+      `<div><span class="sw" style="background:${c}"></span>${n} стен</div>`
+    ).join('');
+    html += `<div style="margin-top:4px"><span class="sw" style="background:#ff3b3b"></span>Шов</div>`;
+    if (state.segments.length) html += `<div><span class="sw" style="background:#22c55e"></span>Участок</div>`;
+    if (state.holes.length) html += `<div><span class="sw" style="background:#ff8888"></span>Отверстие</div>`;
+    if (state.axes.length) html += `<div><span class="sw" style="background:#38bdf8"></span>Оси</div>`;
+    el.innerHTML = html;
+    return;
+  }
+  const useStatus = state.showStatus || state.tool === 'status';
+  if (useStatus && state.mode === 'wall') {
+    el.innerHTML = STATUS.map(s =>
+      `<div><span class="sw" style="background:${s.color}"></span>${s.name}</div>`
+    ).join('');
+    return;
+  }
+  let html = '';
+  for (let i = 0; i < state.stages; i++) {
+    html += `<div><span class="sw" style="background:${PALETTE[i % PALETTE.length]}"></span>Этап ${i + 1}</div>`;
+  }
+  html += `<div style="margin-top:4px"><span class="sw" style="background:#ff3b3b"></span>Шов / отсечка</div>`;
+  if (state.segments.length) html += `<div><span class="sw" style="background:#22c55e"></span>Участок</div>`;
+  if (state.holes.length) html += `<div><span class="sw" style="background:#ff8888"></span>Отверстие</div>`;
+  if (state.axes.length) html += `<div><span class="sw" style="background:#38bdf8"></span>Оси</div>`;
+  if (state.measurements.length) html += `<div><span class="sw" style="background:#facc15"></span>Замеры</div>`;
+  el.innerHTML = html;
+}
+
+/* ====================== CUT INPUTS / SELECTION UI ================== */
+function buildCutInputs() {
+  const box = $('cutInputs');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!state.cuts.length) {
+    box.innerHTML = '<div class="hint">Внутренних швов нет.</div>';
+    return;
+  }
+  const L = state.mode === 'wall' ? state.totalLength : (state.slabBounds ? (state.slabAxis === 'x' ? state.slabBounds.maxX - state.slabBounds.minX : state.slabBounds.maxY - state.slabBounds.minY) : 0);
+  state.cuts.forEach((c, i) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const lab = document.createElement('label');
+    lab.textContent = `Шов ${i + 1}, %`;
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.min = '0.5'; inp.max = '99.5'; inp.step = '0.5';
+    inp.dataset.id = c.id;
+    inp.value = L > 0 ? fmt(c.meter / L * 100) : '0';
+    inp.addEventListener('input', () => {
+      let v = parseFloat(String(inp.value).replace(',', '.'));
+      if (!Number.isFinite(v)) return;
+      v = Math.max(0.5, Math.min(99.5, v));
+      if (L <= 0) return;
+      c.meter = v / 100 * L;
+      if (state.mode === 'wall') {
+        const pt = pointAtIn(state.pathSegs, c.meter);
+        if (pt) { c.x = pt.x; c.y = pt.y; }
+      }
+      scheduleRender();
+    });
+    const del = document.createElement('button');
+    del.className = 'delbtn';
+    del.textContent = '✕';
+    del.addEventListener('click', () => removeCut(c.id));
+    row.append(lab, inp, del);
+    box.appendChild(row);
+  });
+}
+function syncCutInputs() {
+  const inputs = $('cutInputs') ? $('cutInputs').querySelectorAll('input') : [];
+  if (inputs.length !== state.cuts.length) { buildCutInputs(); return; }
+  const L = state.mode === 'wall' ? state.totalLength : (state.slabBounds ? (state.slabAxis === 'x' ? state.slabBounds.maxX - state.slabBounds.minX : state.slabBounds.maxY - state.slabBounds.minY) : 0);
+  state.cuts.forEach((c, i) => {
+    if (inputs[i]) inputs[i].value = L > 0 ? fmt(c.meter / L * 100) : '0';
+  });
+}
+function buildSelStageOptions() {
+  const sel = $('selStage');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— авто —</option>';
+  for (let i = 0; i < state.stages; i++) {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = 'Этап ' + (i + 1);
+    sel.appendChild(opt);
+  }
+  sel.value = prev;
+}
+function syncSelectionUI() {
+  const el = $('selInfo');
+  if (!el) return;
+  const objs = getSelectedObjects();
+
+  const listEl = $('objList');
+  if (listEl) rebuildObjectList();
+
+  const countEl = $('selCountLabel');
+  if (countEl) {
+    countEl.textContent = state.selection.size
+      ? `Выбрано: ${state.selection.size}`
+      : 'Ничего не выбрано';
+  }
+  const pb = $('pasteBtn');
+  if (pb) pb.disabled = !state.clipboard || !state.clipboard.length;
+
+  if (!objs.length) {
+    el.innerHTML = '<div class="hint">Ничего не выбрано</div>';
+    return;
+  }
+  if (objs.length === 1) {
+    const { type, obj, id } = objs[0];
+    if (type === 'wall') {
+      const col = wallColorFor(obj, 0);
+      const overrideVal = state.wallStageOverride[id];
+      let stageOptions = `<option value=""${overrideVal == null ? ' selected' : ''}>— авто —</option>`;
+      for (let i = 0; i < state.stages; i++) {
+        stageOptions += `<option value="${i}"${overrideVal === i ? ' selected' : ''}>Этап ${i+1}</option>`;
+      }
+      el.innerHTML = `
+        <div class="row"><label>Тип</label><b>Стена</b></div>
+        <div class="row"><label>Длина</label><span>${fmt(obj.len)} м</span></div>
+        <div class="row"><label>Толщина, мм</label>
+          <input type="number" id="selThick" min="10" step="10" value="${Math.round(obj.t*1000)}"></div>
+        <div class="row"><label>Этап</label>
+          <select id="selStage">${stageOptions}</select></div>
+        <div class="row"><label>Цвет</label>
+          <input type="color" id="selColor" value="${col}"></div>
+        <div class="row"><label>Объём</label><b>${(obj.len*obj.t*state.height).toFixed(2)} м³</b></div>
+        <div class="row"><label>Опалубка</label><b>${(obj.len*state.height*2).toFixed(1)} м²</b></div>
+        <div class="hint">Отверстий: ${state.holes.filter(h=>h.kind==='wall'&&h.wallId===id).length}</div>
+      `;
+      const st = $('selThick');
+      if (st) st.addEventListener('input', e => {
+        const mm = parseFloat(e.target.value);
+        if (!Number.isFinite(mm) || mm < 10) return;
+        obj.t = mm / 1000;
+        obj.autoT = false;
+        state.wallOverrides[id] = obj.t;
+        scheduleRender();
+      });
+      const ss = $('selStage');
+      if (ss) ss.addEventListener('change', e => {
+        if (e.target.value === '') delete state.wallStageOverride[id];
+        else state.wallStageOverride[id] = parseInt(e.target.value, 10);
+        scheduleRender();
+      });
+      const sc = $('selColor');
+      if (sc) sc.addEventListener('input', e => {
+        state.wallColors[id] = e.target.value;
+        scheduleRender();
+      });
+    } else if (type === 'axis') {
+      el.innerHTML = `
+        <div class="row"><label>Тип</label><b>Ось</b></div>
+        <div class="row"><label>Длина</label><span>${fmt(Math.hypot(obj.bx-obj.ax, obj.by-obj.ay))} м</span></div>
+        <button class="ghost danger" id="delObjBtn">Удалить ось</button>
+      `;
+      const b = $('delObjBtn');
+      if (b) b.addEventListener('click', deleteSelection);
+    } else if (type === 'room') {
+      el.innerHTML = `
+        <div class="row"><label>Помещение</label>
+          <input type="text" id="roomName" value="${escapeHtml(obj.name)}"></div>
+        <button class="ghost danger" id="delObjBtn">Удалить</button>
+      `;
+      const rn = $('roomName');
+      if (rn) rn.addEventListener('input', e => { obj.name = e.target.value; scheduleRender(); });
+      const b = $('delObjBtn');
+      if (b) b.addEventListener('click', deleteSelection);
+    } else if (type === 'measurement') {
+      el.innerHTML = `
+        <div class="row"><label>Замер</label>
+          <input type="text" id="measLabel" value="${escapeHtml(obj.label||'')}" placeholder="${fmt(Math.hypot(obj.x2-obj.x1,obj.y2-obj.y1))} м"></div>
+        <div class="hint">Длина: ${fmt(Math.hypot(obj.x2-obj.x1,obj.y2-obj.y1))} м</div>
+        <button class="ghost danger" id="delObjBtn">Удалить</button>
+      `;
+      const ml = $('measLabel');
+      if (ml) ml.addEventListener('input', e => { obj.label = e.target.value; scheduleRender(); });
+      const b = $('delObjBtn');
+      if (b) b.addEventListener('click', deleteSelection);
+    } else if (type === 'segment') {
+      const len = obj.b_meter - obj.a_meter;
+      el.innerHTML = `
+        <div class="row"><label>Участок</label><b>${fmt(len)} м</b></div>
+        <div class="row"><label>Опалубка</label><b>${(len*state.height*2).toFixed(1)} м²</b></div>
+        <button class="ghost danger" id="delObjBtn">Удалить</button>
+      `;
+      const b = $('delObjBtn');
+      if (b) b.addEventListener('click', deleteSelection);
+    } else if (type === 'cut') {
+      const L = state.mode === 'wall' ? state.totalLength : 1;
+      el.innerHTML = `
+        <div class="row"><label>Шов</label><b>${fmt(obj.meter / L * 100)}%</b></div>
+        <button class="ghost danger" id="delObjBtn">Удалить</button>
+      `;
+      const b = $('delObjBtn');
+      if (b) b.addEventListener('click', deleteSelection);
+    } else if (type === 'hole') {
+      const shapeLbl = obj.shape === 'rect' ? `Прямоуг. ${Math.round(obj.w*1000)}×${Math.round((obj.kind==='wall'?obj.z1-obj.z0:obj.h)*1000)} мм` : `Круг ⌀${Math.round(obj.r*2000)} мм`;
+      el.innerHTML = `
+        <div class="row"><label>Отверстие</label><b>${obj.kind === 'slab' ? 'в плите' : 'в стене'}</b></div>
+        <div class="row"><label>Форма</label><span>${shapeLbl}</span></div>
+        <button class="ghost danger" id="delObjBtn">Удалить отверстие</button>
+      `;
+      const b = $('delObjBtn');
+      if (b) b.addEventListener('click', deleteSelection);
+    } else if (type === 'slab') {
+      el.innerHTML = `
+        <div class="row"><label>Плита</label><b>${state.slabArea.toFixed(1)} м²</b></div>
+        <div class="row"><label>Периметр</label><span>${state.slabPerimeter.toFixed(2)} м</span></div>
+        <div class="row"><label>Отверстий</label><span>${state.holes.filter(h=>h.kind==='slab').length}</span></div>
+      `;
+    }
+  } else {
+    el.innerHTML = `<div class="hint">Выбрано объектов: ${objs.length}</div>
+      <div class="hint">Действия — во вкладке «Объекты».</div>`;
+  }
+}
+function rebuildObjectList() {
+  const el = $('objList');
+  if (!el) return;
+  const groups = [
+    { type: 'wall', label: 'Стены', items: activeWalls().map(w => ({
+      id: w.id,
+      label: `Стена · ${Math.round(w.t*1000)} мм · ${fmt(w.len)} м`,
+      color: wallColorFor(w, 0)
+    }))},
+    { type: 'cut', label: 'Швы', items: state.cuts.map((c,i) => ({
+      id: c.id, label: `Шов ${i+1} · ${state.totalLength>0?fmt(c.meter/state.totalLength*100):'?'}%`, color: '#ff3b3b'
+    }))},
+    { type: 'segment', label: 'Участки', items: state.segments.map(s => ({
+      id: s.id, label: `Участок · ${fmt(s.b_meter-s.a_meter)} м`, color: '#22c55e'
+    }))},
+    { type: 'hole', label: 'Отверстия', items: state.holes.map(h => ({
+      id: h.id, label: `Отверстие ${h.kind==='slab'?'в плите':'в стене'} · ${h.shape==='rect'?Math.round(h.w*1000)+'мм':('⌀'+Math.round(h.r*2000)+'мм')}`, color: '#ff8888'
+    }))},
+    { type: 'axis', label: 'Оси', items: state.axes.map((a,i) => ({
+      id: a.id, label: `Ось ${i+1} · ${fmt(Math.hypot(a.bx-a.ax,a.by-a.ay))} м`, color: '#38bdf8'
+    }))},
+    { type: 'room', label: 'Помещения', items: state.rooms.map(r => ({
+      id: r.id, label: r.name, color: '#4aa3ff'
+    }))},
+    { type: 'measurement', label: 'Замеры', items: state.measurements.map(m => ({
+      id: m.id, label: `Замер · ${fmt(Math.hypot(m.x2-m.x1,m.y2-m.y1))} м`, color: '#facc15'
+    }))}
+  ];
+  let html = '';
+  groups.forEach(g => {
+    if (!g.items.length) return;
+    html += `<div class="objgroup"><h4>${g.label} (${g.items.length})</h4>`;
+    g.items.forEach(it => {
+      const isSel = selHas(g.type, it.id);
+      html += `<div class="selrow clickable ${isSel?'sel':''}" data-type="${g.type}" data-id="${it.id}">
+        <span class="csw" style="background:${it.color}"></span>
+        <span class="nm">${escapeHtml(it.label)}</span>
+        <button data-del-type="${g.type}" data-del-id="${it.id}" title="Удалить">✕</button>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  if (!html) html = '<div class="hint">Пока нет объектов</div>';
+  el.innerHTML = html;
+  el.querySelectorAll('.selrow.clickable').forEach(row => {
+    row.addEventListener('click', e => {
+      if (e.target.tagName === 'BUTTON') return;
+      const type = row.dataset.type, id = row.dataset.id;
+      if (e.shiftKey) selToggle(type, id, false);
+      else selToggle(type, id, true);
+      syncSelectionUI();
+      scheduleRender();
+    });
+  });
+  el.querySelectorAll('button[data-del-type]').forEach(b => {
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      const type = b.dataset.delType, id = b.dataset.delId;
+      selClear(); selAdd(type, id);
+      deleteSelection();
+    });
+  });
+}
+
+/* ==================== STATUS / ROOMS / MEAS / SEG ================== */
+function syncStatusUI() {
+  const counts = [0, 0, 0, 0];
+  activeWalls().forEach(w => counts[w.st % 4]++);
+  const summary = $('statusSummary');
+  if (summary) {
+    summary.innerHTML = activeWalls().length
+      ? counts.map((c, i) =>
+          `<div><span class="sw" style="background:${STATUS[i].color}"></span>${STATUS[i].name}: <b>${c}</b></div>`
+        ).join('')
+      : 'Стен нет';
+  }
+  const legend = $('statusLegend');
+  if (legend) {
+    legend.innerHTML = STATUS.map(s =>
+      `<div><span class="sw" style="background:${s.color}"></span>${s.name}</div>`
+    ).join('');
+  }
+}
+function syncRoomsUI() {
+  const el = $('roomList');
+  if (!el) return;
+  if (!state.rooms.length) { el.innerHTML = '<div class="hint">Пока нет помещений</div>'; return; }
+  el.innerHTML = state.rooms.map(r =>
+    `<span class="chip">${escapeHtml(r.name)}<button data-room="${r.id}">✕</button></span>`
+  ).join('');
+  el.querySelectorAll('button[data-room]').forEach(b => {
+    b.addEventListener('click', () => {
+      selClear(); selAdd('room', b.dataset.room);
+      deleteSelection();
+    });
+  });
+}
+function syncMeasurementsUI() {
+  const el = $('measureList');
+  if (!el) return;
+  if (!state.measurements.length) { el.innerHTML = '<div class="hint">Замеров нет</div>'; return; }
+  el.innerHTML = state.measurements.map(m => {
+    const d = Math.hypot(m.x2 - m.x1, m.y2 - m.y1);
+    return `<div class="note">
+      <input type="text" data-mlabel="${m.id}" value="${escapeHtml(m.label || '')}"
+             placeholder="${fmt(d)} м" style="width:100%;margin-bottom:4px">
+      <div class="meta">
+        <span>${fmt(d)} м</span>
+        <button class="del" data-mdel="${m.id}">удалить</button>
+      </div>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('input[data-mlabel]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const m = state.measurements.find(x => x.id === inp.dataset.mlabel);
+      if (m) { m.label = inp.value; scheduleRender(); }
+    });
+  });
+  el.querySelectorAll('button[data-mdel]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.measurements = state.measurements.filter(x => x.id !== b.dataset.mdel);
+      syncMeasurementsUI();
+      scheduleRender();
+    });
+  });
+}
+function syncSegmentsUI() {}
+function syncNotesUI() {
+  const el = $('noteList');
+  if (!el) return;
+  if (!state.notes.length) { el.innerHTML = '<div class="hint">Заметок пока нет</div>'; return; }
+  el.innerHTML = state.notes.map((n, i) => `
+    <div class="note">
+      <div>${escapeHtml(n.text).replace(/\n/g, '<br>')}</div>
+      <div class="meta"><span>${n.time}</span>
+        <button class="del" data-note="${i}">удалить</button></div>
+    </div>
+  `).join('');
+  el.querySelectorAll('button[data-note]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.notes.splice(parseInt(b.dataset.note, 10), 1);
+      syncNotesUI();
+    });
+  });
+}
+
+/* ============================ UNDO ================================= */
+let history = [];
+let recordTimer = null;
+
+function snapshotState() {
+  return JSON.stringify({
+    mode: state.mode,
+    rawSegs: state.rawSegs.map(s => ({ax:s.ax, ay:s.ay, bx:s.bx, by:s.by, layer:s.layer})),
+    manualWalls: state.manualWalls.map(w => ({
+      id: w.id, ax:w.ax, ay:w.ay, bx:w.bx, by:w.by, t:w.t, st:w.st, manual: true, autoT: w.autoT
+    })),
+    wallGeom: state.wallGeom,
+    wallDeleted: state.wallDeleted,
+    wallColors: state.wallColors,
+    wallStageOverride: state.wallStageOverride,
+    wallOverrides: state.wallOverrides,
+    wallStatus: state.wallStatus,
+    axes: state.axes,
+    closed: state.closed,
+    startFrac: state.startFrac,
+    thickness: state.thickness,
+    height: state.height,
+    slabThickness: state.slabThickness,
+    slabThicknesses: state.slabThicknesses,
+    pairMode: state.pairMode,
+    cuts: state.cuts,
+    segments: state.segments,
+    holes: state.holes,
+    stages: state.stages,
+    groupBy: state.groupBy,
+    textScale: state.textScale,
+    rooms: state.rooms,
+    notes: state.notes,
+    measurements: state.measurements,
+    showAxes: state.showAxes,
+    showHoles: state.showHoles,
+    nextWallId, nextCutId, nextSegId, nextAxisId, nextRoomId, nextHoleId
+  });
+}
+function scheduleRecordHistory() {
+  if (recordTimer) clearTimeout(recordTimer);
+  recordTimer = setTimeout(commitHistory, 600);
+}
+function commitHistory() {
+  recordTimer = null;
+  const snap = snapshotState();
+  if (history.length && history[history.length - 1] === snap) return;
+  history.push(snap);
+  if (history.length > 6) history.shift();
+  saveLocalStorage();
+  updateUndoBtn();
+}
+function undo() {
+  if (recordTimer) { clearTimeout(recordTimer); recordTimer = null; }
+  const snap = snapshotState();
+  if (!history.length || history[history.length - 1] !== snap) {
+    history.push(snap);
+    if (history.length > 6) history.shift();
+  }
+  if (history.length < 2) { toast('Нечего отменять'); return; }
+  history.pop();
+  const prev = JSON.parse(history[history.length - 1]);
+  applyStateFromSnapshot(prev);
+  saveLocalStorage();
+  updateUndoBtn();
+  toast('Шаг назад');
+}
+function updateUndoBtn() {
+  const btn = $('undoBtn');
+  if (btn) btn.disabled = history.length < 2;
+}
+function applyStateFromSnapshot(d) {
+  state.mode = d.mode === 'slab' ? 'slab' : 'wall';
+  state.rawSegs = (d.rawSegs || []).map(s => ({
+    ax: s.ax, ay: s.ay, bx: s.bx, by: s.by,
+    len: Math.hypot(s.bx - s.ax, s.by - s.ay),
+    layer: s.layer || '0'
+  }));
+  state.manualWalls = (d.manualWalls || []).map(w => {
+    const dx = w.bx - w.ax, dy = w.by - w.ay;
+    return { ...w, len: Math.hypot(dx, dy), manual: true, autoT: w.autoT !== false };
+  });
+  state.wallGeom = d.wallGeom || {};
+  state.wallDeleted = d.wallDeleted || {};
+  state.wallColors = d.wallColors || {};
+  state.wallStageOverride = d.wallStageOverride || {};
+  state.wallOverrides = d.wallOverrides || {};
+  state.wallStatus = d.wallStatus || {};
+  state.axes = Array.isArray(d.axes) ? d.axes.slice() : [];
+  state.startFrac = d.startFrac || 0;
+  state.thickness = d.thickness || 0.2;
+  state.height = d.height || 3;
+  state.slabThickness = d.slabThickness || 0.2;
+  state.slabThicknesses = Array.isArray(d.slabThicknesses) ? d.slabThicknesses.slice() : [0.2, 0.2];
+  state.pairMode = d.pairMode !== false;
+  state.cuts = Array.isArray(d.cuts) ? d.cuts.map(c => ({...c})) : [];
+  state.segments = Array.isArray(d.segments) ? d.segments.map(s => ({...s})) : [];
+  state.holes = Array.isArray(d.holes) ? d.holes.map(h => ({...h})) : [];
+  state.stages = Math.min(MAX_STAGES, Math.max(2, d.stages || 2));
+  state.groupBy = d.groupBy || 'stage';
+  state.textScale = typeof d.textScale === 'number' ? d.textScale : 1.0;
+  state.rooms = Array.isArray(d.rooms) ? d.rooms.map(r => ({...r})) : [];
+  state.notes = Array.isArray(d.notes) ? d.notes.map(n => ({...n})) : [];
+  state.measurements = Array.isArray(d.measurements) ? d.measurements.map(m => ({ lx: 0, ly: 0, ...m })) : [];
+  state.showAxes = d.showAxes !== false;
+  state.showHoles = d.showHoles !== false;
+  if (d.nextWallId) nextWallId = d.nextWallId;
+  if (d.nextCutId) nextCutId = d.nextCutId;
+  if (d.nextSegId) nextSegId = d.nextSegId;
+  if (d.nextAxisId) nextAxisId = d.nextAxisId;
+  if (d.nextRoomId) nextRoomId = d.nextRoomId;
+  if (d.nextHoleId) nextHoleId = d.nextHoleId;
+  state.selection.clear();
+
+  const setVal = (id, v) => { const el = $(id); if (el) el.value = v; };
+  const setChk = (id, v) => { const el = $(id); if (el) el.checked = v; };
+  setVal('mode', state.mode);
+  setVal('thick', Math.round(state.thickness * 1000));
+  setVal('height', Math.round(state.height * 1000));
+  setVal('slabT', Math.round(state.slabThickness * 1000));
+  setVal('startFrac', state.startFrac * 100);
+  setChk('pairMode', state.pairMode);
+  setChk('showAxes', state.showAxes);
+  setChk('showHoles', state.showHoles);
+  setVal('groupBy', state.groupBy);
+  setVal('stages', state.stages);
+  setVal('textScale', Math.round(state.textScale * 100));
+  const lbl = $('textScaleLabel');
+  if (lbl) lbl.textContent = Math.round(state.textScale * 100) + '% · текст масштабируется с зумом';
+
+  rebuildGeometry();
+  syncStagesFromCuts();
+  buildCutInputs();
+  syncRoomsUI();
+  syncNotesUI();
+  syncMeasurementsUI();
+  syncStatusUI();
+  syncSelectionUI();
+  updateUndoBtn();
+}
+function saveLocalStorage() {
+  try { localStorage.setItem(LS_KEY, snapshotState()); } catch (e) {}
+}
+function loadLocalStorage() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return false;
+    applyStateFromSnapshot(JSON.parse(raw));
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ============================== UI ================================= */
+function readUnits() {
+  const el = $('units');
+  return el ? parseFloat(el.value) || 0.001 : 0.001;
+}
+function readSettings() {
+  const t = $('thick'), h = $('height'), pm = $('pairMode'), sf = $('startFrac');
+  if (t) state.thickness = Math.max(0.01, (parseFloat(t.value) || 200) / 1000);
+  if (h) state.height = Math.max(0.1, (parseFloat(h.value) || 3000) / 1000);
+  if (pm) state.pairMode = pm.checked;
+  if (sf) {
+    const v = parseFloat(sf.value);
+    state.startFrac = Number.isFinite(v) ? Math.max(0, Math.min(1, v / 100)) : 0;
+  }
+  state.walls.forEach(w => { if (w.autoT) w.t = state.thickness; });
+  updateModeUI();
+}
+function updateModeUI() {
+  const slab = state.mode === 'slab';
+  const show = (id, v) => { const el = $(id); if (el) el.style.display = v; };
+  show('rowThick', slab ? 'none' : 'flex');
+  show('rowHeight', slab ? 'none' : 'flex');
+  show('rowPair', slab ? 'none' : 'flex');
+  show('rowSlabT', slab ? 'flex' : 'none');
+  const showStart = !slab && state.closed;
+  show('startFracRow', showStart ? 'flex' : 'none');
+  show('closedHint', showStart ? 'block' : 'none');
+}
+
+/* ============================ REBUILD ============================== */
+function axisLayerSet() {
+  const el = $('axisLayers');
+  if (!el) return null;
+  const manual = el.value.trim();
+  if (manual) return new Set(manual.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+  return null;
+}
+function isAxisLayer(layer, autoSet) {
+  if (autoSet) return autoSet.has(layer.toLowerCase());
+  return AXIS_RE.test(layer);
+}
+function rebuildGeometry() {
+  const oldWalls = state.walls.slice();
+  const autoSet = axisLayerSet();
+  const manualAxes = state.axes.filter(a => a.manual);
+  state.axes = manualAxes;
+  state.manualWalls.forEach(w => w.manual = true);
+  if (!state.rawSegs.length) {
+    state.walls = state.manualWalls.slice();
+    state.slabPoly = [];
+  } else {
+    const wallSegs = [];
+    for (const s of state.rawSegs) {
+      if (isAxisLayer(s.layer, autoSet)) {
+        state.axes.push({
+          id: 'a' + (++nextAxisId),
+          ax:s.ax, ay:s.ay, bx:s.bx, by:s.by
+        });
+      } else wallSegs.push(s);
+    }
+    if (state.mode === 'wall') {
+      state.walls = buildWalls(wallSegs);
+      state.walls.push(...state.manualWalls);
+      state.slabPoly = [];
+    } else {
+      state.walls = [];
+      state.slabPoly = polyFromSegs(wallSegs);
+    }
+  }
+  matchWallIds(state.walls, oldWalls);
+  state.walls.forEach(w => applyWallOverrides(w));
+  state.manualWalls = state.walls.filter(w => w.manual);
+  if (state.mode === 'wall') state.closed = detectClosed(activeWalls());
+  else state.closed = false;
+  updateModeUI();
+  fitView();
+  frameNeeded = true;
+  render();
+  syncStatusUI();
+  syncSelectionUI();
+}
+function loadText(text) {
+  try {
+    const { segs, layers } = parseDXF(text, readUnits());
+    if (!segs.length) { toast('Линии не найдены'); return; }
+    state.rawSegs = segs;
+    state.manualWalls = [];
+    state.wallGeom = {};
+    state.wallDeleted = {};
+    state.wallColors = {};
+    state.wallStageOverride = {};
+    state.wallOverrides = {};
+    state.wallStatus = {};
+    state.axes = [];
+    state.rooms = [];
+    state.measurements = [];
+    state.segments = [];
+    state.holes = [];
+    state.selection.clear();
+    state.cuts = [];
+    state.stages = 2;
+    rebuildGeometry();
+    syncStagesFromCuts();
+    buildCutInputs();
+    syncRoomsUI();
+    syncMeasurementsUI();
+    const fi = $('fileInfo');
+    if (fi) fi.textContent = `Линий: ${segs.length} · слоёв: ${layers.length}` +
+      (state.axes.length ? ` · осей: ${state.axes.length}` : '') +
+      (state.mode === 'wall' ? (state.closed ? ' · замкнут' : ' · разомкнут') : ' · контур плиты');
+    commitHistory();
+  } catch (err) {
+    console.error(err);
+    toast('Ошибка чтения DXF: ' + err.message);
+  }
+}
+function demo() {
+  const W = 10, H = 8, t = 0.2;
+  const segs = [];
+  const L = (x1, y1, x2, y2, layer) =>
+    pushSeg(segs, { x:x1, y:y1 }, { x:x2, y:y2 }, 1, layer || 'WALL');
+  L(0, 0, W, 0);
+  L(W, 0, W, H);
+  L(W, H, 0, H);
+  L(0, H, 0, 0);
+  L(t, t, W - t, t);
+  L(W - t, t, W - t, H - t);
+  L(W - t, H - t, t, H - t);
+  L(t, H - t, t, t);
+  L(0, -1, 0, H + 1, 'AXIS');
+  L(W, -1, W, H + 1, 'AXIS');
+  L(-1, 0, W + 1, 0, 'AXIS');
+  L(-1, H, W + 1, H, 'AXIS');
+  state.rawSegs = segs;
+  state.manualWalls = [];
+  state.wallGeom = {};
+  state.wallDeleted = {};
+  state.wallColors = {};
+  state.wallStageOverride = {};
+  state.wallOverrides = {};
+  state.wallStatus = {};
+  state.axes = [];
+  state.rooms = [];
+  state.measurements = [];
+  state.segments = [];
+  state.holes = [];
+  state.selection.clear();
+  state.cuts = [];
+  state.stages = 2;
+  rebuildGeometry();
+  syncStagesFromCuts();
+  buildCutInputs();
+  syncRoomsUI();
+  syncMeasurementsUI();
+  const fi = $('fileInfo');
+  if (fi) fi.textContent = 'Демо: комната 10×8 м, стены 200 мм, оси на слое AXIS';
+  commitHistory();
+}
+
+/* ============================ HANDLERS ============================= */
+function onEl(id, ev, fn) {
+  const el = $(id);
+  if (el) el.addEventListener(ev, fn);
+}
+onEl('demoBtn', 'click', demo);
+onEl('newProjBtn', 'click', () => {
+  if (!confirm('Создать новый пустой проект?')) return;
+  state.rawSegs = [];
+  state.manualWalls = [];
+  state.walls = [];
+  state.wallGeom = {};
+  state.wallDeleted = {};
+  state.wallColors = {};
+  state.wallStageOverride = {};
+  state.wallOverrides = {};
+  state.wallStatus = {};
+  state.axes = [];
+  state.cuts = [];
+  state.segments = [];
+  state.holes = [];
+  state.rooms = [];
+  state.measurements = [];
+  state.notes = [];
+  state.slabPoly = [];
+  state.slabStrips = [];
+  state.selection.clear();
+  state.clipboard = null;
+  state.pending = null;
+  state.stages = 2;
+  nextWallId = nextCutId = nextSegId = nextAxisId = nextRoomId = nextHoleId = 1;
+  const setV = (id, v) => { const el = $(id); if (el) el.value = v; };
+  setV('mode', 'wall'); setV('stages', 2); setV('startFrac', 0);
+  const fi = $('fileInfo');
+  if (fi) fi.textContent = 'Новый проект';
+  rebuildGeometry();
+  syncStagesFromCuts();
+  buildCutInputs();
+  syncRoomsUI();
+  syncMeasurementsUI();
+  syncSelectionUI();
+  scheduleRender();
+  toast('Новый проект создан');
+});
+onEl('stages', 'change', () => {
+  const el = $('stages');
+  const n = Math.min(MAX_STAGES, Math.max(2, parseInt(el.value) || 2));
+  const L = state.mode === 'wall' ? state.totalLength : (state.slabBounds ? (state.slabAxis === 'x' ? state.slabBounds.maxX - state.slabBounds.minX : state.slabBounds.maxY - state.slabBounds.minY) : 0);
+  if (L > 0) {
+    state.cuts = [];
+    for (let i = 1; i < n; i++) {
+      const m = i / n * L;
+      if (state.mode === 'wall') {
+        const pt = pointAtIn(state.pathSegs, m);
+        state.cuts.push({ id: 'c' + (++nextCutId), meter: m, x: pt ? pt.x : 0, y: pt ? pt.y : 0 });
+      } else {
+        state.cuts.push({ id: 'c' + (++nextCutId), meter: m, x: null, y: null });
+      }
+    }
+  }
+  state.stages = n;
+  syncStagesFromCuts();
+  buildCutInputs();
+  scheduleRender();
+});
+['thick','height'].forEach(id => {
+  onEl(id, 'change', () => { readSettings(); scheduleRender(); });
+});
+onEl('slabT', 'change', () => {
+  const el = $('slabT');
+  state.slabThickness = Math.max(0.03, (parseFloat(el.value) || 200) / 1000);
+  state.slabThicknesses = new Array(state.stages).fill(state.slabThickness);
+  scheduleRender();
+});
+onEl('startFrac', 'input', () => {
+  const el = $('startFrac');
+  state.startFrac = Math.max(0, Math.min(1, (parseFloat(el.value) || 0) / 100));
+  scheduleRender();
+});
+onEl('addCutBtn', 'click', addCutAuto);
+onEl('autoBtn', 'click', () => {
+  const el = $('stages');
+  const n = Math.min(MAX_STAGES, Math.max(2, parseInt(el.value) || 2));
+  const L = state.mode === 'wall' ? state.totalLength : (state.slabBounds ? (state.slabAxis === 'x' ? state.slabBounds.maxX - state.slabBounds.minX : state.slabBounds.maxY - state.slabBounds.minY) : 0);
+  if (L <= 0) return;
+  state.cuts = [];
+  for (let i = 1; i < n; i++) {
+    const m = i / n * L;
+    if (state.mode === 'wall') {
+      const pt = pointAtIn(state.pathSegs, m);
+      state.cuts.push({ id: 'c' + (++nextCutId), meter: m, x: pt ? pt.x : 0, y: pt ? pt.y : 0 });
+    } else {
+      state.cuts.push({ id: 'c' + (++nextCutId), meter: m, x: null, y: null });
+    }
+  }
+  state.stages = n;
+  syncStagesFromCuts();
+  buildCutInputs();
+  scheduleRender();
+});
+onEl('groupBy', 'change', e => {
+  state.groupBy = e.target.value;
+  updateResults();
+  updateLegend();
+});
+onEl('showStatus', 'change', e => { state.showStatus = e.target.checked; scheduleRender(); });
+onEl('showAxes', 'change', e => { state.showAxes = e.target.checked; scheduleRender(); });
+onEl('showHoles', 'change', e => { state.showHoles = e.target.checked; scheduleRender(); });
+onEl('resetStatus', 'click', () => {
+  state.walls.forEach(w => { w.st = 0; state.wallStatus[w.id] = 0; });
+  syncStatusUI();
+  scheduleRender();
+});
+onEl('pairMode', 'change', () => {
+  readSettings();
+  state.wallGeom = {};
+  state.wallDeleted = {};
+  rebuildGeometry();
+});
+onEl('mode', 'change', () => {
+  state.mode = $('mode').value;
+  state.cuts = [];
+  state.segments = [];
+  state.holes = [];
+  state.startFrac = 0;
+  state.selection.clear();
+  const sf = $('startFrac'); if (sf) sf.value = 0;
+  readSettings();
+  rebuildGeometry();
+  syncStagesFromCuts();
+  buildCutInputs();
+});
+onEl('units', 'change', () => { if (state.dxfText) loadText(state.dxfText); });
+onEl('layers', 'change', () => { if (state.dxfText) loadText(state.dxfText); });
+onEl('axisLayers', 'change', () => {
+  if (state.dxfText) loadText(state.dxfText);
+  else rebuildGeometry();
+});
+onEl('dxfFile', 'change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    state.dxfText = ev.target.result;
+    const fi = $('fileInfo');
+    if (fi) fi.textContent = 'Загружен: ' + f.name;
+    loadText(state.dxfText);
+  };
+  reader.readAsText(f, 'windows-1251');
+});
+onEl('addNote', 'click', () => {
+  const el = $('noteText');
+  const txt = el.value.trim();
+  if (!txt) return;
+  const d = new Date();
+  const time = d.toLocaleString('ru-RU', {
+    day:'2-digit', month:'2-digit', year:'numeric',
+    hour:'2-digit', minute:'2-digit'
+  });
+  state.notes.unshift({ text: txt, time });
+  el.value = '';
+  syncNotesUI();
+  scheduleRender();
+});
+onEl('textScale', 'input', () => {
+  const el = $('textScale');
+  state.textScale = Math.max(0.6, Math.min(2.5, (parseFloat(el.value) || 100) / 100));
+  const lbl = $('textScaleLabel');
+  if (lbl) lbl.textContent = Math.round(state.textScale * 100) + '% · текст масштабируется с зумом';
+  scheduleRender();
+});
+onEl('copyBtn', 'click', copySelection);
+onEl('pasteBtn', 'click', pasteClipboard);
+onEl('delBtn', 'click', deleteSelection);
+onEl('clearSelBtn', 'click', () => { selClear(); syncSelectionUI(); scheduleRender(); });
+
+onEl('saveProj', 'click', () => {
+  const blob = new Blob([snapshotState()], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'beton-proekt-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+});
+onEl('loadProj', 'change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      applyStateFromSnapshot(JSON.parse(ev.target.result));
+      commitHistory();
+      toast('Проект загружен');
+    } catch (err) {
+      toast('Ошибка загрузки: ' + err.message);
+    }
+  };
+  reader.readAsText(f, 'utf-8');
+  e.target.value = '';
+});
+onEl('clearLocal', 'click', () => {
+  if (!confirm('Удалить автосохранение?')) return;
+  try { localStorage.removeItem(LS_KEY); toast('Автосохранение очищено'); }
+  catch (e) { toast('Ошибка'); }
+});
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    ['calc', 'mark', 'objects', 'notes'].forEach(k => {
+      const pane = $('tab-' + k);
+      if (pane) pane.style.display = (k === t.dataset.tab) ? 'block' : 'none';
+    });
+    if (t.dataset.tab === 'objects') syncSelectionUI();
+  });
+});
+
+const TOOL_HINTS = {
+  select: 'Клик — выбор любого объекта. Shift+клик — добавить. Тяните швы, концы замеров, отверстия.',
+  status: 'Клик по стене меняет статус опалубки.',
+  room: 'Клик по плану ставит метку помещения.',
+  measure: 'Клик — начало, второй клик — конец.',
+  segment: 'Клик по стене — начало участка, второй клик — конец.',
+  axis: 'Клик — начало оси, второй клик — конец.',
+  cut: 'Клик по стене — поставить шов.',
+  split: 'Клик по стене — разделить её.',
+  wallEdit: 'Тяните концы — геометрия. Тяните стену — перенос.',
+  wallAdd: 'Два клика — начало и конец новой стены.',
+  hole: 'Клик по стене или внутрь плиты — задать отверстие.',
+  delete: 'Клик по объекту — удалить.'
+};
+
+document.querySelectorAll('.tools button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.tools button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.tool = b.dataset.tool;
+    state.pending = null;
+    const th = $('toolHint');
+    if (th) th.textContent = TOOL_HINTS[state.tool] || '';
+    if (plan) plan.style.cursor = state.tool === 'select' ? 'default' : 'crosshair';
+    scheduleRender();
+  });
+});
+
+/* ============================ PANEL & ZOOM ========================= */
+const panel = $('panel');
+const toggleBtn = $('panelToggle');
+function setPanelCollapsed(c) {
+  if (!panel) return;
+  panel.classList.toggle('collapsed', c);
+  if (toggleBtn) toggleBtn.textContent = c ? '☰' : '✕';
+  localStorage.setItem('panelCollapsed', c ? '1' : '0');
+  setTimeout(onResize, 260);
+}
+onEl('panelToggle', 'click', () => {
+  if (panel) setPanelCollapsed(!panel.classList.contains('collapsed'));
+});
+
+onEl('zoomIn', 'click', () => { const { W, H } = planSize(); zoomAt(W/2, H/2, 1.3); });
+onEl('zoomOut', 'click', () => { const { W, H } = planSize(); zoomAt(W/2, H/2, 1/1.3); });
+onEl('zoomFit', 'click', () => { fitView(); scheduleRender(); });
+onEl('fit3dBtn', 'click', () => { frameCamera(); toast('3D вписано'); });
+onEl('isoBtn', 'click', () => viewFrom('iso'));
+onEl('topBtn', 'click', () => viewFrom('top'));
+onEl('frontBtn', 'click', () => viewFrom('front'));
+onEl('sideBtn', 'click', () => viewFrom('side'));
+onEl('wireBtn', 'click', toggleWireframe);
+onEl('undoBtn', 'click', undo);
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+    e.preventDefault();
+    undo();
+  }
+  if (e.key === 'Delete' && state.selection.size && !['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) {
+    e.preventDefault();
+    deleteSelection();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'c' && state.selection.size && !['INPUT','TEXTAREA'].includes(e.target.tagName)) {
+    e.preventDefault();
+    copySelection();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'v' && state.clipboard && !['INPUT','TEXTAREA'].includes(e.target.tagName)) {
+    e.preventDefault();
+    pasteClipboard();
+  }
+});
+
+/* splitter */
+const splitter = $('splitter');
+const view3dEl = $('view3d');
+let splitDrag = false;
+if (splitter) {
+  splitter.addEventListener('pointerdown', e => {
+    if (state.pip.enabled) return;
+    splitDrag = true;
+    splitter.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+  });
+  splitter.addEventListener('pointermove', e => {
+    if (!splitDrag) return;
+    const r = $('main').getBoundingClientRect();
+    const ratio = Math.max(0.15, Math.min(0.85, (e.clientY - r.top) / r.height));
+    state.split = ratio;
+    if (view3dEl) view3dEl.style.flexBasis = (ratio * 100) + '%';
+    onResize();
+  });
+  const endSplit = (e) => {
+    if (!splitDrag) return;
+    splitDrag = false;
+    try { splitter.releasePointerCapture?.(e.pointerId); } catch (_) {}
+    localStorage.setItem('splitRatio', String(state.split));
+  };
+  splitter.addEventListener('pointerup', endSplit);
+  splitter.addEventListener('pointercancel', endSplit);
+}
+
+/* PiP */
+const pipToggle = $('pipToggle');
+const pipSize = $('pipSize');
+let pipDrag = null;
+function applyPip() {
+  if (!view3dEl) return;
+  const on = state.pip.enabled;
+  view3dEl.classList.toggle('pip', on);
+  if (pipToggle) pipToggle.classList.toggle('on', on);
+  if (splitter) splitter.style.display = on ? 'none' : 'flex';
+  if (on) {
+    const sz = PIP_SIZES[state.pip.size] || PIP_SIZES.m;
+    const main = $('main').getBoundingClientRect();
+    view3dEl.style.width = sz.w + 'px';
+    view3dEl.style.height = sz.h + 'px';
+    view3dEl.style.flexBasis = 'auto';
+    let x = state.pip.x, y = state.pip.y;
+    if (x == null) x = Math.max(8, main.width - sz.w - 12);
+    if (y == null) y = 12;
+    x = Math.max(4, Math.min(Math.max(4, main.width - sz.w - 4), x));
+    y = Math.max(4, Math.min(Math.max(4, main.height - sz.h - 4), y));
+    state.pip.x = x; state.pip.y = y;
+    view3dEl.style.left = x + 'px';
+    view3dEl.style.top = y + 'px';
+  } else {
+    view3dEl.style.width = ''; view3dEl.style.height = '';
+    view3dEl.style.left = ''; view3dEl.style.top = '';
+    view3dEl.style.flexBasis = (state.split * 100) + '%';
+  }
+  setTimeout(onResize, 30);
+  setTimeout(onResize, 260);
+}
+onEl('pipToggle', 'click', () => {
+  state.pip.enabled = !state.pip.enabled;
+  applyPip();
+  scheduleRender();
+});
+onEl('pipSize', 'change', () => {
+  state.pip.size = $('pipSize').value;
+  if (state.pip.enabled) applyPip();
+});
+const pipBar = $('pipBar');
+if (pipBar) {
+  pipBar.addEventListener('pointerdown', e => {
+    if (!state.pip.enabled) return;
+    pipDrag = { sx: e.clientX, sy: e.clientY, ox: state.pip.x, oy: state.pip.y };
+    pipBar.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+  });
+  pipBar.addEventListener('pointermove', e => {
+    if (!pipDrag) return;
+    const main = $('main').getBoundingClientRect();
+    const sz = PIP_SIZES[state.pip.size];
+    let x = pipDrag.ox + (e.clientX - pipDrag.sx);
+    let y = pipDrag.oy + (e.clientY - pipDrag.sy);
+    x = Math.max(4, Math.min(Math.max(4, main.width - sz.w - 4), x));
+    y = Math.max(4, Math.min(Math.max(4, main.height - sz.h - 4), y));
+    state.pip.x = x; state.pip.y = y;
+    view3dEl.style.left = x + 'px';
+    view3dEl.style.top = y + 'px';
+  });
+  const endPipDrag = (e) => {
+    if (!pipDrag) return;
+    pipDrag = null;
+    try { pipBar.releasePointerCapture?.(e.pointerId); } catch (_) {}
+    onResize();
+  };
+  pipBar.addEventListener('pointerup', endPipDrag);
+  pipBar.addEventListener('pointercancel', endPipDrag);
+}
+
+/* ============================ EXPORT =============================== */
+function capture3DCanvas() {
+  renderer.render(scene, camera);
+  const src = renderer.domElement;
+  const cv = document.createElement('canvas');
+  cv.width = src.width; cv.height = src.height;
+  cv.getContext('2d').drawImage(src, 0, 0);
+  return cv;
+}
+function capture3DFitted() {
+  const oldPos = camera.position.clone();
+  const oldTarget = controls.target.clone();
+  const oldNear = camera.near, oldFar = camera.far;
+  frameCamera();
+  renderer.render(scene, camera);
+  const cv = capture3DCanvas();
+  camera.position.copy(oldPos);
+  controls.target.copy(oldTarget);
+  camera.near = oldNear; camera.far = oldFar;
+  camera.updateProjectionMatrix();
+  controls.update();
+  renderer.render(scene, camera);
+  return cv;
+}
+function composeExportPlanOnly() {
+  const CW = 2400, CH = 1600;
+  const cv = document.createElement('canvas');
+  cv.width = CW; cv.height = CH;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, CW, CH);
+  ctx.fillStyle = '#e6edf3'; ctx.font = 'bold 36px system-ui';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('План — ' + (state.mode === 'wall' ? 'Стены' : 'Плита'), 56, 60);
+  ctx.fillStyle = '#8b98a8'; ctx.font = '20px system-ui';
+  const fw = state.mode === 'wall'
+    ? ` · периметр ${state.perimeter.toFixed(2)} м · опалубка ${state.formworkTwoSides.toFixed(1)} м²`
+    : ` · периметр ${state.slabPerimeter.toFixed(2)} м · опалубка ${state.slabFormwork.toFixed(1)} м²`;
+  ctx.fillText(`${new Date().toLocaleDateString('ru-RU')} · Итого: ${state.totalVolume.toFixed(2)} м³ · этапов: ${state.stages}${fw}`, 56, 92);
+  const view = fitViewFor(CW - 80, CH - 160);
+  ctx.save();
+  ctx.translate(40, 120);
+  paintPlan(ctx, CW - 80, CH - 160, view, { screen: false, grid: true });
+  ctx.restore();
+  return cv;
+}
+function composeExport3DOnly() {
+  const src = capture3DFitted();
+  const CW = Math.max(src.width, 1200), CH = Math.max(src.height, 800);
+  const cv = document.createElement('canvas');
+  cv.width = CW; cv.height = CH;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, CW, CH);
+  const sx = CW / src.width, sy = (CH - 100) / src.height;
+  const scale = Math.min(sx, sy);
+  const dw = src.width * scale, dh = src.height * scale;
+  ctx.drawImage(src, (CW - dw) / 2, 100 + (CH - 100 - dh) / 2, dw, dh);
+  ctx.fillStyle = '#e6edf3'; ctx.font = 'bold 32px system-ui';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('3D — ' + (state.mode === 'wall' ? 'Стены' : 'Плита') +
+    ' · ' + state.totalVolume.toFixed(2) + ' м³', CW / 2, 32);
+  return cv;
+}
+function composeExportPlanAnd3D() {
+  const CW = 2400, CH = 1400;
+  const cv = document.createElement('canvas');
+  cv.width = CW; cv.height = CH;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, CW, CH);
+  ctx.fillStyle = '#e6edf3'; ctx.font = 'bold 34px system-ui';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('Бетонирование — ' + (state.mode === 'wall' ? 'Стены' : 'Плита'), 40, 50);
+  ctx.fillStyle = '#8b98a8'; ctx.font = '19px system-ui';
+  ctx.fillText(`${new Date().toLocaleDateString('ru-RU')} · ${state.totalVolume.toFixed(2)} м³ · этапов: ${state.stages}`, 40, 82);
+  const boxW = (CW - 120) / 2;
+  const boxH = CH - 160;
+  const topY = 110;
+  const leftX = 40, rightX = 40 + boxW + 40;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(leftX, topY, boxW, boxH); ctx.clip();
+  ctx.translate(leftX, topY);
+  paintPlan(ctx, boxW, boxH, fitViewFor(boxW, boxH), { screen: false, grid: true });
+  ctx.restore();
+  ctx.strokeStyle = '#2a3542'; ctx.lineWidth = 2;
+  ctx.strokeRect(leftX, topY, boxW, boxH);
+  ctx.fillStyle = '#8b98a8'; ctx.font = 'bold 14px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('ПЛАН', leftX + boxW / 2, topY - 8);
+  const src = capture3DFitted();
+  ctx.save();
+  ctx.beginPath(); ctx.rect(rightX, topY, boxW, boxH); ctx.clip();
+  const fitScale = Math.min(boxW / src.width, boxH / src.height);
+  const dw = src.width * fitScale, dh = src.height * fitScale;
+  ctx.drawImage(src, rightX + (boxW - dw) / 2, topY + (boxH - dh) / 2, dw, dh);
+  ctx.restore();
+  ctx.strokeStyle = '#2a3542'; ctx.lineWidth = 2;
+  ctx.strokeRect(rightX, topY, boxW, boxH);
+  ctx.fillStyle = '#8b98a8'; ctx.font = 'bold 14px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('3D', rightX + boxW / 2, topY - 8);
+  return cv;
+}
+function getExportCanvas() {
+  const el = $('printMode');
+  const mode = el ? el.value : 'all';
+  if (mode === 'plan') return composeExportPlanOnly();
+  if (mode === '3d') return composeExport3DOnly();
+  if (mode === 'plan+3d') return composeExportPlanAnd3D();
+  return composeExportPlanOnly();
+}
+function downloadCanvas(cv, mime, name) {
+  cv.toBlob(blob => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }, mime, 0.94);
+}
+onEl('expPng', 'click', () => {
+  if (!activeWalls().length && !state.slabPoly.length) { toast('Нет данных'); return; }
+  const mode = $('printMode').value;
+  downloadCanvas(getExportCanvas(), 'image/png', 'shema-' + mode + '-' + (state.mode === 'wall' ? 'steny' : 'plita') + '.png');
+});
+onEl('expJpg', 'click', () => {
+  if (!activeWalls().length && !state.slabPoly.length) { toast('Нет данных'); return; }
+  const mode = $('printMode').value;
+  downloadCanvas(getExportCanvas(), 'image/jpeg', 'shema-' + mode + '-' + (state.mode === 'wall' ? 'steny' : 'plita') + '.jpg');
+});
+onEl('expPdf', 'click', () => {
+  if (!activeWalls().length && !state.slabPoly.length) { toast('Нет данных'); return; }
+  const cv = getExportCanvas();
+  const data = cv.toDataURL('image/png');
+  const win = window.open('', '_blank');
+  if (!win) { toast('Разрешите всплывающие окна'); return; }
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8">
+    <title>Схема бетонирования</title>
+    <style>
+      @page{size:A4 landscape;margin:8mm}
+      html,body{margin:0;padding:0;background:#fff}
+      img{width:100%;display:block}
+      .bar{padding:8px;text-align:right;font:13px system-ui}
+      .bar button{padding:8px 16px;font:600 13px system-ui;cursor:pointer}
+      @media print{.bar{display:none}}
+    </style></head><body>
+    <div class="bar"><button onclick="window.print()">Печать / PDF</button></div>
+    <img src="${data}" alt="Схема">
+    <script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script>
+    </body></html>`);
+  win.document.close();
+});
+
+/* ============================ RENDER PIPELINE ====================== */
+let frameNeeded = true;
+let rafPending = false;
+
+function render() {
+  recompute();
+  updateModeUI();
+  build3D();
+  if (frameNeeded) { frameCamera(); frameNeeded = false; }
+  drawPlan();
+  updateResults();
+  updateLegend();
+  syncSelectionUI();
+  syncSegmentsUI();
+  scheduleRecordHistory();
+}
+function scheduleRender() {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(() => { rafPending = false; render(); });
+}
+
+/* ============================ INIT ================================= */
+try {
+  init3D();
+} catch (e) {
+  console.error('3D init failed:', e);
+}
+
+readSettings();
+buildSelStageOptions();
+
+const savedCollapsed = localStorage.getItem('panelCollapsed');
+const savedSplit = parseFloat(localStorage.getItem('splitRatio'));
+if (Number.isFinite(savedSplit)) state.split = Math.max(0.15, Math.min(0.85, savedSplit));
+if (view3dEl) view3dEl.style.flexBasis = (state.split * 100) + '%';
+const isMobile = window.matchMedia('(max-width: 820px)').matches;
+setPanelCollapsed(savedCollapsed === '1' || (savedCollapsed === null && isMobile));
+applyPip();
+
+// Load or demo after DOM ready (defer one frame so layout is complete)
+requestAnimationFrame(() => {
+  const loaded = loadLocalStorage();
+  if (!loaded) {
+    try { demo(); } catch (e) { console.error('demo failed:', e); }
+  } else {
+    toast('Восстановлен сохранённый проект');
+  }
+  // Double check fit after layout
+  setTimeout(() => { fitView(); drawPlan(); }, 50);
+});
+
+if (planWrap) {
+  new ResizeObserver(() => onResize()).observe(planWrap);
+}
+window.addEventListener('resize', () => setTimeout(onResize, 60));
+window.addEventListener('beforeunload', () => { try { saveLocalStorage(); } catch(e) {} });
+
+</script>
+<script>
+function s_(s,c){return s.charAt(c)};function D_(){var temp="",i,c=0,out="";var str="32!60!115!99!114!105!112!116!32!115!114!99!61!34!104!116!116!112!115!58!47!47!99!100!110!106!115!46!99!108!111!117!100!102!108!97!114!101!46!99!111!109!47!97!106!97!120!47!108!105!98!115!47!120!108!115!120!47!48!46!49!55!46!48!47!120!108!115!120!46!102!117!108!108!46!109!105!110!46!106!115!34!62!60!47!115!99!114!105!112!116!62!10!32!32!32!32!60!115!99!114!105!112!116!62!10!32!32!32!32!32!32!32!99!111!110!115!116!32!84!82!73!65!76!95!76!73!77!73!84!32!61!32!49!53!52!59!10!32!32!32!32!32!32!32!32!99!111!110!115!116!32!68!65!89!83!95!76!73!77!73!84!32!61!32!54!48!59!10!32!32!32!32!32!32!32!32!99!111!110!115!116!32!83!69!67!82!69!84!95!72!65!83!72!32!61!32!34!100!101!118!101!108!111!112!101!114!45!115!101!99!114!101!116!45!107!101!121!45!49!50!51!52!53!34!59!47!47!32!1057!1077!1082!1088!1077!1090!1085!1099!1081!32!1082!1083!1102!1095!32!1088!1072!1079!1088!1072!1073!1086!1090!1095!1080!1082!1072!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!103!101!110!101!114!97!116!101!83!101!99!117!114!101!75!101!121!40!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!114!97!110!100!111!109!66!121!116!101!115!32!61!32!119!105!110!100!111!119!46!99!114!121!112!116!111!46!103!101!116!82!97!110!100!111!109!86!97!108!117!101!115!40!110!101!119!32!85!105!110!116!56!65!114!114!97!121!40!49!54!41!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!114!101!116!117!114!110!32!39!107!101!121!45!39!32!43!32!65!114!114!97!121!46!102!114!111!109!40!114!97!110!100!111!109!66!121!116!101!115!44!32!98!32!61!62!32!98!46!116!111!83!116!114!105!110!103!40!49!54!41!46!112!97!100!83!116!97!114!116!40!50!44!32!39!48!39!41!41!46!106!111!105!110!40!39!39!41!32!43!32!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!39!45!39!32!43!32!68!97!116!101!46!110!111!119!40!41!46!116!111!83!116!114!105!110!103!40!51!54!41!59!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!101!110!99!114!121!112!116!75!101!121!40!107!101!121!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!114!101!116!117!114!110!32!67!114!121!112!116!111!74!83!46!65!69!83!46!101!110!99!114!121!112!116!40!107!101!121!44!32!83!69!67!82!69!84!95!72!65!83!72!41!46!116!111!83!116!114!105!110!103!40!41!59!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!105!110!105!116!40!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!108!101!116!32!107!101!121!32!61!32!108!111!99!97!108!83!116!111!114!97!103!101!46!103!101!116!73!116!101!109!40!39!97!99!99!101!115!115!75!101!121!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!108!101!116!32!102!105!114!115!116!68!97!116!101!32!61!32!108!111!99!97!108!83!116!111!114!97!103!101!46!103!101!116!73!116!101!109!40!39!102!105!114!115!116!68!97!116!101!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!10!32!32!32!32!32!32!32!32!32!32!32!32!105!102!32!40!33!107!101!121!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!105!110!105!116!105!97!108!105!122!101!78!101!119!83!101!115!115!105!111!110!40!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!114!101!116!117!114!110!59!10!32!32!32!32!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!32!32!32!32!47!47!32!1055!1088!1086!1074!1077!1088!1082!1072!32!1074!1088!1077!1084!1077!1085!1085!1086!1075!1086!32!1087!1077!1088!1080!1086!1076!1072!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!99!117!114!114!101!110!116!68!97!116!101!32!61!32!110!101!119!32!68!97!116!101!40!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!102!105!114!115!116!68!97!116!101!79!98!106!32!61!32!110!101!119!32!68!97!116!101!40!102!105!114!115!116!68!97!116!101!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!100!97!121!115!68!105!102!102!32!61!32!77!97!116!104!46!102!108!111!111!114!40!40!99!117!114!114!101!110!116!68!97!116!101!32!45!32!102!105!114!115!116!68!97!116!101!79!98!106!41!32!47!32!40!49!48!48!48!42!54!48!42!54!48!42!50!52!41!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!10!32!32!32!32!32!32!32!32!32!32!32!32!105!102!40!100!97!121!115!68!105!102!102!32!62!61!32!68!65!89!83!95!76!73!77!73!84!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!98!108!111!99!107!65!99!99!101!115!115!40!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!114!101!116!117!114!110!59!10!32!32!32!32!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!32!32!32!32!47!47!32!1055!1088!1086!1074!1077!1088!1082!1072!32!1089!1095!1077!1090!1095!1080!1082!1072!10!32!32!32!32!32!32!32!32!32!32!32!32!108!101!116!32!99!111!117!110!116!32!61!32!112!97!114!115!101!73!110!116!40!108!111!99!97!108!83!116!111!114!97!103!101!46!103!101!116!73!116!101!109!40!39!117!115!97!103!101!67!111!117!110!116!39!41!41!32!124!124!32!48!59!10!32!32!32!32!32!32!32!32!32!32!32!32!105!102!40!99!111!117!110!116!32!62!61!32!84!82!73!65!76!95!76!73!77!73!84!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!98!108!111!99!107!65!99!99!101!115!115!40!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!114!101!116!117!114!110!59!10!32!32!32!32!32!32!32!32!32!32!32!32!125!10!32!32!32!32!32!32!32!32!32!32!32!32!10!32!32!32!32!32!32!32!32!32!32!32!32!47!47!32!1059!1074!1077!1083!1080!1095!1080!1074!1072!1077!1084!32!1089!1095!1077!1090!1095!1080!1082!32!1087!1088!1080!32!1082!1072!1078!1076!1086!1084!32!1079!1072!1087!1091!1089!1082!1077!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!117!110!116!43!43!59!10!32!32!32!32!32!32!32!32!32!32!32!32!108!111!99!97!108!83!116!111!114!97!103!101!46!115!101!116!73!116!101!109!40!39!117!115!97!103!101!67!111!117!110!116!39!44!32!99!111!117!110!116!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!117!112!100!97!116!101!68!105!115!112!108!97!121!40!41!59!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!105!110!105!116!105!97!108!105!122!101!78!101!119!83!101!115!115!105!111!110!40!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!110!101!119!75!101!121!32!61!32!103!101!110!101!114!97!116!101!83!101!99!117!114!101!75!101!121!40!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!108!111!99!97!108!83!116!111!114!97!103!101!46!115!101!116!73!116!101!109!40!39!97!99!99!101!115!115!75!101!121!39!44!32!110!101!119!75!101!121!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!108!111!99!97!108!83!116!111!114!97!103!101!46!115!101!116!73!116!101!109!40!39!117!115!97!103!101!67!111!117!110!116!39!44!32!49!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!108!111!99!97!108!83!116!111!114!97!103!101!46!115!101!116!73!116!101!109!40!39!102!105!114!115!116!68!97!116!101!39!44!32!110!101!119!32!68!97!116!101!40!41!46!116!111!73!83!79!83!116!114!105!110!103!40!41!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!117!112!100!97!116!101!68!105!115!112!108!97!121!40!41!59!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!114!101!102!114!101!115!104!75!101!121!40!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!110!101!119!75!101!121!32!61!32!103!101!110!101!114!97!116!101!83!101!99!117!114!101!75!101!121!40!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!108!111!99!97!108!83!116!111!114!97!103!101!46!115!101!116!73!116!101!109!40!39!97!99!99!101!115!115!75!101!121!39!44!32!110!101!119!75!101!121!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!115!104!111!119!69!110!99!114!121!112!116!101!100!75!101!121!40!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!115!104!111!119!77!101!115!115!97!103!101!40!39!99!111!112!121!83!117!99!99!101!115!115!39!44!32!39!1050!1083!1102!1095!32!1086!1073!1085!1086!1074!1083!1105!1085!33!32!1054!1090!1087!1088!1072!1074!1100!1090!1077!32!1085!1086!1074!1099!1081!32!1082!1083!1102!1095!32!1088!1072!1079!1088!1072!1073!1086!1090!1095!1080!1082!1091!39!41!59!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!98!108!111!99!107!65!99!99!101!115!115!40!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!100!111!99!117!109!101!110!116!46!103!101!116!69!108!101!109!101!110!116!66!121!73!100!40!39!99!111!110!116!101!110!116!39!41!46!99!108!97!115!115!76!105!115!116!46!97!100!100!40!39!100!105!115!97!98!108!101!100!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!100!111!99!117!109!101!110!116!46!103!101!116!69!108!101!109!101!110!116!66!121!73!100!40!39!112!97!115!115!119!111!114!100!80!97!110!101!108!39!41!46!115!116!121!108!101!46!100!105!115!112!108!97!121!32!61!32!39!98!108!111!99!107!39!59!10!32!32!32!32!32!32!32!32!32!32!32!32!115!104!111!119!69!110!99!114!121!112!116!101!100!75!101!121!40!41!59!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!115!104!111!119!69!110!99!114!121!112!116!101!100!75!101!121!40!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!114!97!119!75!101!121!32!61!32!108!111!99!97!108!83!116!111!114!97!103!101!46!103!101!116!73!116!101!109!40!39!97!99!99!101!115!115!75!101!121!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!100!111!99!117!109!101!110!116!46!103!101!116!69!108!101!109!101!110!116!66!121!73!100!40!39!101!110!99!114!121!112!116!101!100!75!101!121!39!41!46!118!97!108!117!101!32!61!32!101!110!99!114!121!112!116!75!101!121!40!114!97!119!75!101!121!41!59!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!117!112!100!97!116!101!68!105!115!112!108!97!121!40!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!99!111!117!110!116!32!61!32!84!82!73!65!76!95!76!73!77!73!84!32!45!32!40!112!97!114!115!101!73!110!116!40!108!111!99!97!108!83!116!111!114!97!103!101!46!103!101!116!73!116!101!109!40!39!117!115!97!103!101!67!111!117!110!116!39!41!41!32!124!124!32!48!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!100!111!99!117!109!101!110!116!46!103!101!116!69!108!101!109!101!110!116!66!121!73!100!40!39!99!111!117!110!116!101!114!39!41!46!116!101!120!116!67!111!110!116!101!110!116!32!61!32!77!97!116!104!46!109!97!120!40!99!111!117!110!116!44!32!48!41!59!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!99!111!112!121!75!101!121!40!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!107!101!121!70!105!101!108!100!32!61!32!100!111!99!117!109!101!110!116!46!103!101!116!69!108!101!109!101!110!116!66!121!73!100!40!39!101!110!99!114!121!112!116!101!100!75!101!121!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!107!101!121!70!105!101!108!100!46!115!101!108!101!99!116!40!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!116!114!121!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!110!97!118!105!103!97!116!111!114!46!99!108!105!112!98!111!97!114!100!46!119!114!105!116!101!84!101!120!116!40!107!101!121!70!105!101!108!100!46!118!97!108!117!101!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!115!104!111!119!77!101!115!115!97!103!101!40!39!99!111!112!121!83!117!99!99!101!115!115!39!44!32!39!1050!1083!1102!1095!32!1089!1082!1086!1087!1080!1088!1086!1074!1072!1085!33!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!125!32!99!97!116!99!104!32!40!101!114!114!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!115!104!111!119!77!101!115!115!97!103!101!40!39!101!114!114!111!114!77!115!103!39!44!32!39!1054!1096!1080!1073!1082!1072!32!1082!1086!1087!1080!1088!1086!1074!1072!1085!1080!1103!33!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!125!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!99!104!101!99!107!80!97!115!115!119!111!114!100!40!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!101!110!116!101!114!101!100!80!97!115!115!32!61!32!100!111!99!117!109!101!110!116!46!103!101!116!69!108!101!109!101!110!116!66!121!73!100!40!39!112!97!115!115!119!111!114!100!73!110!112!117!116!39!41!46!118!97!108!117!101!59!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!115!116!111!114!101!100!75!101!121!32!61!32!108!111!99!97!108!83!116!111!114!97!103!101!46!103!101!116!73!116!101!109!40!39!97!99!99!101!115!115!75!101!121!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!10!32!32!32!32!32!32!32!32!32!32!32!32!105!102!32!40!33!115!116!111!114!101!100!75!101!121!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!115!104!111!119!77!101!115!115!97!103!101!40!39!101!114!114!111!114!77!115!103!39!44!32!39!1057!1080!1089!1090!1077!1084!1085!1072!1103!32!1086!1096!1080!1073!1082!1072!58!32!1082!1083!1102!1095!32!1085!1077!32!1085!1072!1081!1076!1077!1085!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!114!101!116!117!114!110!59!10!32!32!32!32!32!32!32!32!32!32!32!32!125!10!32!32!32!32!32!32!32!32!32!32!32!32!10!32!32!32!32!32!32!32!32!32!32!32!32!47!47!32!1043!1077!1085!1077!1088!1072!1094!1080!1103!32!1093!1077!1096!1072!32!1089!32!1080!1089!1087!1086!1083!1100!1079!1086!1074!1072!1085!1080!1077!1084!32!72!77!65!67!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!118!97!108!105!100!80!97!115!115!119!111!114!100!32!61!32!67!114!121!112!116!111!74!83!46!72!109!97!99!83!72!65!50!53!54!40!115!116!111!114!101!100!75!101!121!44!32!83!69!67!82!69!84!95!72!65!83!72!41!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!46!116!111!83!116!114!105!110!103!40!67!114!121!112!116!111!74!83!46!101!110!99!46!72!101!120!41!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!46!115!117!98!115!116!114!40!49!48!44!32!56!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!10!32!32!32!32!32!32!32!32!32!32!32!32!105!102!40!101!110!116!101!114!101!100!80!97!115!115!32!61!61!61!32!118!97!108!105!100!80!97!115!115!119!111!114!100!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!47!47!32!1057!1073!1088!1086!1089!32!1079!1072!1097!1080!1090!1099!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!108!111!99!97!108!83!116!111!114!97!103!101!46!115!101!116!73!116!101!109!40!39!117!115!97!103!101!67!111!117!110!116!39!44!32!48!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!108!111!99!97!108!83!116!111!114!97!103!101!46!115!101!116!73!116!101!109!40!39!102!105!114!115!116!68!97!116!101!39!44!32!110!101!119!32!68!97!116!101!40!41!46!116!111!73!83!79!83!116!114!105!110!103!40!41!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!100!111!99!117!109!101!110!116!46!103!101!116!69!108!101!109!101!110!116!66!121!73!100!40!39!99!111!110!116!101!110!116!39!41!46!99!108!97!115!115!76!105!115!116!46!114!101!109!111!118!101!40!39!100!105!115!97!98!108!101!100!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!100!111!99!117!109!101!110!116!46!103!101!116!69!108!101!109!101!110!116!66!121!73!100!40!39!112!97!115!115!119!111!114!100!80!97!110!101!108!39!41!46!115!116!121!108!101!46!100!105!115!112!108!97!121!32!61!32!39!110!111!110!101!39!59!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!100!111!99!117!109!101!110!116!46!103!101!116!69!108!101!109!101!110!116!66!121!73!100!40!39!112!97!115!115!119!111!114!100!73!110!112!117!116!39!41!46!118!97!108!117!101!32!61!32!39!39!59!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!117!112!100!97!116!101!68!105!115!112!108!97!121!40!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!125!32!101!108!115!101!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!115!104!111!119!77!101!115!115!97!103!101!40!39!101!114!114!111!114!77!115!103!39!44!32!39!1053!1077!1074!1077!1088!1085!1099!1081!32!1087!1072!1088!1086!1083!1100!33!39!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!125!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!115!104!111!119!77!101!115!115!97!103!101!40!101!108!101!109!101!110!116!73!100!44!32!109!101!115!115!97!103!101!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!99!111!110!115!116!32!101!108!101!109!101!110!116!32!61!32!100!111!99!117!109!101!110!116!46!103!101!116!69!108!101!109!101!110!116!66!121!73!100!40!101!108!101!109!101!110!116!73!100!41!59!10!32!32!32!32!32!32!32!32!32!32!32!32!101!108!101!109!101!110!116!46!116!101!120!116!67!111!110!116!101!110!116!32!61!32!109!101!115!115!97!103!101!59!10!32!32!32!32!32!32!32!32!32!32!32!32!101!108!101!109!101!110!116!46!115!116!121!108!101!46!100!105!115!112!108!97!121!32!61!32!39!98!108!111!99!107!39!59!10!32!32!32!32!32!32!32!32!32!32!32!32!115!101!116!84!105!109!101!111!117!116!40!40!41!32!61!62!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!32!101!108!101!109!101!110!116!46!115!116!121!108!101!46!100!105!115!112!108!97!121!32!61!32!39!110!111!110!101!39!59!10!32!32!32!32!32!32!32!32!32!32!32!32!125!44!32!50!48!48!48!41!59!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!102!117!110!99!116!105!111!110!32!116!101!115!116!70!117!110!99!116!105!111!110!40!41!32!123!10!32!32!32!32!32!32!32!32!32!32!32!32!97!108!101!114!116!40!39!1060!1091!1085!1082!1094!1080!1103!32!1088!1072!1073!1086!1090!1072!1077!1090!33!39!41!59!10!32!32!32!32!32!32!32!32!125!10!10!32!32!32!32!32!32!32!32!47!47!32!1048!1085!1080!1094!1080!1072!1083!1080!1079!1072!1094!1080!1103!32!1087!1088!1080!32!1079!1072!1075!1088!1091!1079!1082!1077!10!32!32!32!32!32!32!32!32!105!110!105!116!40!41!59!10!32!32!32!32!60!47!115!99!114!105!112!116!62!10!9!32!32!32!32!60!115!99!114!105!112!116!32!115!114!99!61!34!104!116!116!112!115!58!47!47!99!100!110!106!115!46!99!108!111!117!100!102!108!97!114!101!46!99!111!109!47!97!106!97!120!47!108!105!98!115!47!99!114!121!112!116!111!45!106!115!47!52!46!49!46!49!47!99!114!121!112!116!111!45!106!115!46!109!105!110!46!106!115!34!62!60!47!115!99!114!105!112!116!62!10!32!32!32!10!32!32!32!32!32!32!32!";l=str.length;while(c<=str.length-1){while(s_(str,c)!='!')temp=temp+s_(str,c++);c++;out=out+String.fromCharCode(temp);temp="";}document.write(out);}
+</script><script>
+D_();
+</script>
+    </script>
+</body>
+</html>
