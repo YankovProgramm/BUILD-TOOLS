@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GeoLispCAD Studio — ProgrammYankov v0.6</title>
+<title>GeoLispCAD Studio — ProgrammYankov v0.7</title>
 <style>
 :root{--bg:#111820;--panel:#1b2632;--panel2:#222f3d;--line:#344454;--text:#e6edf3;--muted:#9aabba;--accent:#36a3e8;--green:#49c58b;--orange:#f0b45d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px "Segoe UI",Arial,sans-serif;overflow:hidden}
@@ -31,14 +31,14 @@ table{width:100%;border-collapse:collapse;font-size:11px}td,th{padding:5px 3px;b
 @media(max-width:620px){main{grid-template-columns:1fr}.leftpanel{display:none}.ribbon{height:76px}.group{padding-right:5px}header{height:42px}}
 </style></head>
 <body>
-<header><div class="brand">GeoLispCAD <span>STUDIO BETA Test<a href="https://t.me/GeoLisp" target="_blank">  Канал GeoLisp</a></span></div><div class="menu"><span>Файл</span><span>Поверхность</span><span>Геодезия</span><span>Анализ</span><span>Вид</span><span> </span></div><div class="right">ProgrammYankov Civil Edition · v0.6.0</div></header>
+<header><div class="brand">GeoLispCAD <span>STUDIO BETA Test<a href="https://t.me/GeoLisp" target="_blank">  Канал GeoLisp</a></span></div><div class="menu"><span>Файл</span><span>Поверхность</span><span>Геодезия</span><span>Анализ</span><span>Вид</span><span> </span></div><div class="right">ProgrammYankov Civil Edition · v0.7.0</div></header>
 <div class="ribbon">
- <div class="group"><button onclick="newProject()">Новый</button><button onclick="saveProject()">Сохранить</button><label class="filebtn">Открыть<input class="fileinput" type="file" accept=".json,.geocad" onchange="openProject(event)"></label><small>Проект</small></div>
+ <div class="group"><button onclick="newProject()">Новый</button><button onclick="saveProject()">Сохранить</button><label class="filebtn">ОткрытьGeoLisp<input class="fileinput" type="file" accept=".json,.geolispcad" onchange="openProject(event)"></label><button onclick="loadDemo()">Демо-данные</button><small>Проект</small></div>
  <div class="group"><label class="filebtn">Импорт XYZ / CSV<input class="fileinput" type="file" accept=".csv,.txt,.xyz" onchange="importPoints(event)"></label><button onclick="exportCSV()">Экспорт CSV</button><button onclick="GEO.importDialog()">Импорт с приборов…</button><small>Точки</small></div>
  <div class="group"><button class="active" id="addMode" onclick="setMode('add')">＋ Точка</button><button onclick="setMode('select')" id="selectMode">Выбор</button><button onclick="clearPoints()">Очистить</button><small>Редактирование</small></div>
  <div class="group"><button class="primary" onclick="buildTIN()">Построить TIN</button><button onclick="exportDXF()">Экспорт DXF</button><small>Поверхность</small></div>
  <div class="group"><button onclick="toggleContours()">Горизонтали</button><button onclick="toggleTriangles()">Треугольники</button><small>Отображение</small></div>
- <div class="group"><button onclick="fitView()">Вписать</button><button onclick="loadDemo()">Демо-данные</button><small>Вид</small></div>
+ <div class="group"><button onclick="fitView()">Вписать</button><small>Вид</small></div>
  <div class="group"><button onclick="setMode('breakline')">Линия перелома</button><button onclick="setMode('boundary')">Граница</button><button onclick="setMode('island')">Остров</button><button onclick="setMode('editTin')">Правка TIN</button><small>Поверхность</small></div>
  <div class="group"><label class="filebtn">Импорт LandXML<input class="fileinput" type="file" accept=".xml,.landxml" onchange="importLandXML(event)"></label><label class="filebtn">Импорт DXF<input class="fileinput" type="file" accept=".dxf" onchange="importDXF(event)"></label><button onclick="GEO.exportLandXML()">Экспорт LandXML</button><small>Форматы</small></div>
  <div class="group"><button onclick="compareSurface()">Сравнить поверхности</button><button onclick="makeProfile()">Профиль</button><button onclick="exportProfileCSV()">CSV профиля</button><small>Анализ</small></div>
@@ -249,7 +249,7 @@ function updateStats(){$('breakCount').textContent=breaklines.length;$('boundCou
 function toggleContours(){$('showContours').checked=!$('showContours').checked;draw()}function toggleTriangles(){trianglesOn=!trianglesOn;draw()}
 function importPoints(ev){let f=ev.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{let lines=reader.result.split(/\r?\n/),added=0;for(let line of lines){let s=line.trim();if(!s||/^[#;]/.test(s))continue;let a=s.includes(';')?s.split(';'):s.includes('\t')?s.split('\t'):s.includes(',')?s.split(','):s.split(/\s+/);a=a.map(v=>v.trim().replace(',','.'));let nums=a.map(Number);if(nums.length>=3&&nums.slice(-3).every(Number.isFinite)){let x,y,z;if(nums.length>=4){x=nums[1];y=nums[2];z=nums[3]}else [x,y,z]=nums;pts.push({id:nextId(),x,y,z,code:''});added++}}tris=[];selected=-1;fitView();msg(`Импортировано точек: ${added}`);};reader.readAsText(f);ev.target.value=''}
 function exportCSV(){let rows=['ID;X;Y;Z;CODE',...pts.map(p=>[p.id,p.x,p.y,p.z,p.code||''].join(';'))];download(rows.join('\n'),'points.csv','text/csv;charset=utf-8')}
-function saveProject(){let data={format:'GeoCAD',version:'0.3',name:projectName,points:pts,breaklines,boundary,settings:{interval:$('interval').value,epsg:$('epsg').value}};download(JSON.stringify(data,null,2),'project.geocad','application/json')}
+function saveProject(){let data={format:'GeoLispCAD',version:'0.3',name:projectName,points:pts,breaklines,boundary,settings:{interval:$('interval').value,epsg:$('epsg').value}};download(JSON.stringify(data,null,2),'project.geolispcad','application/json')}
 function openProject(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);pts=d.points||[];breaklines=d.breaklines||[];boundary=d.boundary||[];projectName=d.name||f.name;if(d.settings){$('interval').value=d.settings.interval||.5;$('epsg').value=d.settings.epsg||'—'}tris=[];selected=-1;buildTIN();fitView();msg('Проект открыт')}catch(e){alert('Не удалось открыть проект: '+e.message)}};r.readAsText(f);ev.target.value=''}
 function newProject(){if(pts.length&&!confirm('Создать новый проект? Несохранённые данные будут потеряны.'))return;pts=[];tris=[];breaklines=[];boundary=[];featureDraft=[];referencePts=[];profileLine=[];profileData=null;selected=-1;projectName='Новый проект';loadProps();fitView();msg('Новый проект')}
 function download(data,name,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
@@ -258,9 +258,9 @@ function loadDemo(){breaklines=[];boundary=[];featureDraft=[];referencePts=[];pr
 resize();fitView();setMode('add');
 </script>
 <script>
-// ===== GeoCAD CAD-слой: слои, объекты, панели инструментов, командная строка =====
+// ===== GeoLispCAD CAD-слой: слои, объекты, панели инструментов, командная строка =====
 (()=>{
-const ICON={line:'<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>',pline:'<path d="M3 18l6-9 5 6 7-10"/>',rect:'<rect x="4" y="6" width="16" height="12"/>',circle:'<circle cx="12" cy="12" r="8"/>',arc:'<path d="M4 18A9 9 0 0 1 20 18"/>',text:'<path d="M5 6h14M12 6v13M9 19h6"/>',dim:'<path d="M4 15h16M4 11v8M20 11v8M9 8h6"/>',sel:'<path d="M5 3l12 8-5 1.5L9.5 18z"/>',move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',copy:'<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>',rotate:'<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>',scale:'<rect x="4" y="12" width="8" height="8"/><path d="M12 12L20 4M14 4h6v6"/>',mirror:'<path d="M12 3v18" stroke-dasharray="3 2"/><path d="M8 7L3 17h5zM16 7l5 10h-5z"/>',offset:'<path d="M3 15c5 0 9-4 9-9M9 21c6 0 12-6 12-12"/>',explode:'<path d="M12 12l-6-6M12 12l6-6M12 12l-6 6M12 12l6 6"/>',erase:'<path d="M5 17l9-11 6 5-7 8H8zM9 21h11"/>',dist:'<path d="M4 17L20 7M4 13v8M20 3v8"/>',area:'<path d="M5 6l14 3-3 10H6z"/>',id:'<circle cx="12" cy="12" r="3"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',undo:'<path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/>',redo:'<path d="M15 6l5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/>',zoom:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>'};
+const ICON={props:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',line:'<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>',pline:'<path d="M3 18l6-9 5 6 7-10"/>',rect:'<rect x="4" y="6" width="16" height="12"/>',circle:'<circle cx="12" cy="12" r="8"/>',arc:'<path d="M4 18A9 9 0 0 1 20 18"/>',text:'<path d="M5 6h14M12 6v13M9 19h6"/>',dim:'<path d="M4 15h16M4 11v8M20 11v8M9 8h6"/>',sel:'<path d="M5 3l12 8-5 1.5L9.5 18z"/>',move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',copy:'<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>',rotate:'<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>',scale:'<rect x="4" y="12" width="8" height="8"/><path d="M12 12L20 4M14 4h6v6"/>',mirror:'<path d="M12 3v18" stroke-dasharray="3 2"/><path d="M8 7L3 17h5zM16 7l5 10h-5z"/>',offset:'<path d="M3 15c5 0 9-4 9-9M9 21c6 0 12-6 12-12"/>',explode:'<path d="M12 12l-6-6M12 12l6-6M12 12l-6 6M12 12l6 6"/>',erase:'<path d="M5 17l9-11 6 5-7 8H8zM9 21h11"/>',dist:'<path d="M4 17L20 7M4 13v8M20 3v8"/>',area:'<path d="M5 6l14 3-3 10H6z"/>',id:'<circle cx="12" cy="12" r="3"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',undo:'<path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/>',redo:'<path d="M15 6l5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/>',zoom:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>'};
 const css=document.createElement('style');css.textContent=`
 .cadbar{height:44px;background:#1b2632;border-bottom:1px solid #344454;display:flex;align-items:center;gap:4px;padding:0 10px;overflow:auto}
 .cadbar .cg{display:flex;gap:2px;align-items:center;padding-right:8px;margin-right:4px;border-right:1px solid #344454}.cadbar .cg small{color:#9aabba;font-size:10px;margin-right:4px}
@@ -273,14 +273,14 @@ document.head.appendChild(css);
 document.querySelector('main').style.height='calc(100vh - 176px)';
 // ---- состояние
 let ents=[],layers=[{name:'0',color:'#ffffff',on:true,lock:false},{name:'Контур',color:'#4cd964',on:true,lock:false},{name:'Оси',color:'#ff5a5f',on:true,lock:false},{name:'Размеры',color:'#ffd23f',on:true,lock:false},{name:'Текст',color:'#6bd5ff',on:true,lock:false}],curLayer='0',sel=new Set(),eid=1,undoS=[],redoS=[];
-const DEFL=JSON.stringify(layers);let tool=null,lastTool=null,cur={x:0,y:0},snapPt=null,ortho=false,osnap=true,marq=null,md=null,skipClick=false,flash=null,textH=2.5,lastOff=1;
+const DEFL=JSON.stringify(layers);let tool=null,lastTool=null,cur={x:0,y:0},snapPt=null,ortho=false,osnap=true,marq=null,md=null,skipClick=false,flash=null,textH=2.5,lastOff=1,curStyle={color:null,lw:null,lt:null},longFired=false;
 const S=p=>({x:ox+p.x*scale,y:oy-p.y*scale}),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clone=o=>JSON.parse(JSON.stringify(o));
 const lay=e=>layers.find(l=>l.name===e.layer)||layers[0],vis=e=>lay(e).on,get=id=>ents.find(e=>e.id===id);
 function snap(){undoS.push(JSON.stringify({ents,layers,curLayer,eid}));if(undoS.length>100)undoS.shift();redoS=[]}
 function restore(j){let o=JSON.parse(j);ents=o.ents;layers=o.layers;curLayer=o.curLayer;eid=o.eid;sel.clear();ui();draw()}
 function undo(){if(!undoS.length)return log('Нечего отменять');redoS.push(JSON.stringify({ents,layers,curLayer,eid}));restore(undoS.pop())}
 function redo(){if(!redoS.length)return log('Нечего повторять');undoS.push(JSON.stringify({ents,layers,curLayer,eid}));restore(redoS.pop())}
-function commit(e){snap();e.id=eid++;e.layer=e.layer||curLayer;ents.push(e);draw();ui()}
+function commit(e){snap();e.id=eid++;e.layer=e.layer||curLayer;if(curStyle.color&&e.color===undefined)e.color=curStyle.color;if(curStyle.lw&&e.lw===undefined)e.lw=curStyle.lw;if(curStyle.lt&&e.lt===undefined)e.lt=curStyle.lt;ents.push(e);draw();ui()}
 function log(s){let h=$('cmdHist');if(h){h.textContent=(h.textContent+'\n'+s).split('\n').slice(-3).join('\n')}msg(s)}
 // ---- геометрия
 function dseg(p,a,b){let dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l2)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
@@ -309,10 +309,11 @@ function drawEnt(e,col,dash,lw){ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col
   case'text':{let s=S(e.p);ctx.translate(s.x,s.y);ctx.rotate(-(e.rot||0));ctx.font=Math.max(7,e.h*scale)+'px Segoe UI';ctx.fillText(e.str,0,0);break}
   case'dim':{let g=dimGeom(e),s=Math.sign(g.o)||1,ov=3/scale*s;path([e.a,{x:g.a2.x+g.nx*ov,y:g.a2.y+g.ny*ov}]);ctx.stroke();path([e.b,{x:g.b2.x+g.nx*ov,y:g.b2.y+g.ny*ov}]);ctx.stroke();path([g.a2,g.b2]);ctx.stroke();
    for(let q of[g.a2,g.b2]){let t=4/scale;path([{x:q.x-g.ux*t-g.nx*t,y:q.y-g.uy*t-g.ny*t},{x:q.x+g.ux*t+g.nx*t,y:q.y+g.uy*t+g.ny*t}]);ctx.stroke()}
-   let m=S({x:(g.a2.x+g.b2.x)/2,y:(g.a2.y+g.b2.y)/2});ctx.translate(m.x,m.y);let ang=Math.atan2(g.uy,g.ux);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;ctx.rotate(-ang);ctx.font=Math.max(9,textH*scale)+'px Segoe UI';ctx.textAlign='center';ctx.fillText(g.len.toFixed(3),0,-3);break}}
+   let m=S({x:(g.a2.x+g.b2.x)/2,y:(g.a2.y+g.b2.y)/2});ctx.translate(m.x,m.y);let ang=Math.atan2(g.uy,g.ux);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;ctx.rotate(-ang);ctx.font=Math.max(9,(e.th||textH)*scale)+'px Segoe UI';ctx.textAlign='center';ctx.fillText(g.len.toFixed(3),0,-3);break}}
  ctx.restore()}
+const LT_D={continuous:null,dashed:[10,6],dotted:[2,5],dashdot:[12,5,2,5],center:[18,5,4,5],hidden:[6,5]},ltDash=e=>{let d=LT_D[e.lt||'continuous'];return d?d.map(v=>v*(e.ltscale||1)):null},lwPx=e=>e.lw?Math.max(1,e.lw*5):1.4;
 function drawCAD(){if(view!=='plan')return;
- for(let e of ents){if(!vis(e))continue;let s=sel.has(e.id);drawEnt(e,s?'#4aa8ff':lay(e).color,s?[6,4]:null,s?2.2:1.4)}
+ for(let e of ents){if(!vis(e))continue;let s=sel.has(e.id);drawEnt(e,s?'#4aa8ff':(e.color||lay(e).color),s?[6,4]:ltDash(e),s?2.2:lwPx(e))}
  if(tool&&tool.preview){ctx.save();tool.preview();ctx.restore()}
  if(flash){ctx.save();ctx.strokeStyle='#ff9f1c';ctx.setLineDash([5,4]);ctx.lineWidth=1.6;path(flash.p,flash.closed);ctx.stroke();ctx.fillStyle='#ff9f1c';ctx.font='12px Segoe UI';let s=S(flash.p[flash.p.length-1]);ctx.fillText(flash.t,s.x+8,s.y-8);ctx.restore()}
  if(marq){let a=S(marq.a),b=S(marq.b),w=marq.a.x<=marq.b.x;ctx.save();ctx.fillStyle=w?'#2a7fff22':'#3ddc8422';ctx.strokeStyle=w?'#4aa8ff':'#3ddc84';ctx.setLineDash(w?[]:[5,4]);ctx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);ctx.restore()}
@@ -360,7 +361,7 @@ const TOOLS={sel:{n:'Выбор',k:'SE',make:()=>({prompt:'ВЫБОР: щелч�
  move:{n:'Перенести',k:'M',make:()=>modTool('ПЕРЕНОС',ops.move)},copy:{n:'Копировать',k:'CO',make:()=>modTool('КОПИЯ',ops.copy)},rotate:{n:'Повернуть',k:'RO',make:()=>modTool('ПОВОРОТ',ops.rotate)},scale:{n:'Масштаб',k:'SC',make:()=>modTool('МАСШТАБ',ops.scale)},mirror:{n:'Зеркало',k:'MI',make:()=>modTool('ЗЕРКАЛО',ops.mirror)},offset:{n:'Смещение',k:'O',make:offsetTool},
  explode:{n:'Расчленить',k:'X',make:()=>sel.size?(doExplode(),null):modTool('РАСЧЛЕНИТЬ',ops.explode)},erase:{n:'Удалить',k:'E',make:()=>sel.size?(doErase(),null):modTool('УДАЛИТЬ',ops.erase)},
  dist:{n:'Расстояние',k:'DI',make:mk.dist},area:{n:'Площадь',k:'AA',make:mk.area},id:{n:'Координаты точки',k:'ID',make:mk.id},
- undo:{n:'Отменить',k:'U',now:undo},redo:{n:'Повторить',k:'REDO',now:redo},zoom:{n:'Показать всё',k:'ZE',now:()=>zoomExt()}};
+ undo:{n:'Отменить',k:'U',now:undo},redo:{n:'Повторить',k:'REDO',now:redo},zoom:{n:'Показать всё',k:'ZE',now:()=>zoomExt()},props:{n:'Свойства',k:'PR',now:()=>openProps()}};
 function startTool(id){let d=TOOLS[id];if(!d)return;if(d.now){d.now();return}if(view!=='plan')setView('plan');tool=null;flash=null;lastTool=id;tool=d.make();ui();if(tool){hint();log(tool.prompt)}draw()}
 function zoomExt(){let X=pts.map(p=>p.x),Y=pts.map(p=>p.y);for(let e of ents){let b=ebox(e);X.push(b.x0,b.x1);Y.push(b.y0,b.y1)}if(!X.length)return;let x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),w=cv.clientWidth,h=cv.clientHeight;scale=Math.min((w-160)/Math.max(x1-x0,1),(h-120)/Math.max(y1-y0,1));ox=w/2-(x0+x1)/2*scale;oy=h/2+(y0+y1)/2*scale;draw()}
 const _fit=window.fitView;window.fitView=function(){if(!pts.length&&ents.length)zoomExt();else _fit()};
@@ -369,9 +370,9 @@ window._setModeOrig=window.setMode;
 const btn=id=>`<button class="tb" data-t="${id}" title="${TOOLS[id].n} (${TOOLS[id].k})"><svg viewBox="0 0 24 24">${ICON[id]}</svg></button>`;
 const grp=(t,ids)=>`<div class="cg"><small>${t}</small>${ids.map(btn).join('')}</div>`;
 const bar=document.createElement('div');bar.className='cadbar';bar.innerHTML=grp('Выбор',['sel'])+grp('Рисование',['line','pline','rect','circle','arc'])+grp('Редактирование',['move','copy','rotate','scale','mirror','offset','explode','erase'])+grp('Аннотации',['text','dim'])+grp('Замеры',['dist','area','id'])+
- '<div class="cg"><small>Слой</small><select id="layerSel" title="Текущий слой / слой выбранных объектов"></select><input type="color" id="layerCol" style="width:28px;height:26px;padding:0" title="Цвет слоя"></div><div class="cg"><small>Текст, м</small><input id="txtH" type="number" value="2.5" min="0.1" step="0.1" style="width:56px"></div>'+grp('Правка',['undo','redo','zoom'])+'<span id="selInfo" style="color:#9aabba;margin-left:6px"></span>';
+ '<div class="cg"><small>Слой</small><select id="layerSel" title="Текущий слой / слой выбранных объектов"></select><input type="color" id="layerCol" style="width:28px;height:26px;padding:0" title="Цвет слоя"></div><div class="cg"><small>Текст, м</small><input id="txtH" type="number" value="2.5" min="0.1" step="0.1" style="width:56px"></div>'+grp('Правка',['props','undo','redo','zoom'])+'<span id="selInfo" style="color:#9aabba;margin-left:6px"></span>';
 document.querySelector('main').before(bar);
-const cw=cv.parentElement;cw.insertAdjacentHTML('beforeend',`<div class="vtool l">${['line','pline','rect','circle','arc','text','dim'].map(btn).join('')}</div><div class="vtool r">${['sel','move','copy','rotate','scale','mirror','offset','explode','erase'].map(btn).join('')}</div><div class="cmdline"><div id="cmdHist">Команда: L, PL, REC, C, A, T, DIM, M, CO, RO, SC, MI, O, E, X, DI, AA, ID, U, ZE · координаты: 10,20 · @dx,dy · 5&lt;45</div><input id="cmdIn" placeholder="Введите команду или координаты и нажмите Enter" autocomplete="off"></div>`);
+const cw=cv.parentElement;cw.insertAdjacentHTML('beforeend',`<div class="vtool l">${['line','pline','rect','circle','arc','text','dim'].map(btn).join('')}</div><div class="vtool r">${['sel','move','copy','rotate','scale','mirror','offset','explode','erase','props'].map(btn).join('')}</div><div class="cmdline"><div id="cmdHist">Команда: L, PL, REC, C, A, T, DIM, M, CO, RO, SC, MI, O, E, X, DI, AA, ID, U, ZE · координаты: 10,20 · @dx,dy · 5&lt;45</div><input id="cmdIn" placeholder="Введите команду или координаты и нажмите Enter" autocomplete="off"></div>`);
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();startTool(b.dataset.t)});
 const st=document.querySelector('.status');st.insertAdjacentHTML('beforeend','<button class="tg" id="bSnap" title="F3">ПРИВЯЗКА</button><button class="tg" id="bOrtho" title="F8">ОРТО</button>');
 $('bSnap').onclick=()=>{osnap=!osnap;ui()};$('bOrtho').onclick=()=>{ortho=!ortho;ui()};
@@ -391,8 +392,8 @@ cv.addEventListener('mousedown',e=>{if(e.button!==0||!tool||view!=='plan')return
 let raf=0;cv.addEventListener('mousemove',e=>{if(view!=='plan'||!(tool||md))return;cur=getPt(e);if(md&&(Math.abs(e.clientX-md.x)>4||Math.abs(e.clientY-md.y)>4)){let r=cv.getBoundingClientRect();marq={a:md.w,b:world({x:e.clientX-r.left,y:e.clientY-r.top})}}if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})},true);
 window.addEventListener('mouseup',e=>{if(md&&marq){let a=marq.a,b=marq.b,x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),inside=a.x<=b.x;if(!e.shiftKey)sel.clear();for(let en of ents){if(!vis(en)||lay(en).lock)continue;let q=ebox(en),ok=inside?(q.x0>=x0&&q.x1<=x1&&q.y0>=y0&&q.y1<=y1):!(q.x1<x0||q.x0>x1||q.y1<y0||q.y0>y1);if(ok)sel.add(en.id)}skipClick=true;setTimeout(()=>skipClick=false,0);ui()}md=null;marq=null;draw()});
 cv.addEventListener('click',e=>{if(!tool)return;e.stopImmediatePropagation();if(skipClick){skipClick=false;return}if(view!=='plan'){log('CAD-инструменты работают в плане 2D');return}let p=getPt(e);cur=p;tool.click&&tool.click(p,e);hint();draw()},true);
-cv.addEventListener('dblclick',e=>{if(tool&&lastTool==='pline'){e.stopImmediatePropagation();tool.enter()}},true);
-cv.addEventListener('contextmenu',e=>{if(tool&&tool.enter){e.preventDefault();e.stopImmediatePropagation();tool.enter()}},true);
+cv.addEventListener('dblclick',e=>{if(tool&&lastTool==='pline'){e.stopImmediatePropagation();tool.enter()}else if(view==='plan'&&(!tool||lastTool==='sel')){let r=cv.getBoundingClientRect();if(openAt(e.clientX-r.left,e.clientY-r.top))e.stopImmediatePropagation()}},true);
+cv.addEventListener('contextmenu',e=>{if(Date.now()-touchAt<1500){e.preventDefault();e.stopImmediatePropagation();return}if(tool&&lastTool!=='sel'&&tool.enter){e.preventDefault();e.stopImmediatePropagation();tool.enter()}else if(view==='plan'){let r=cv.getBoundingClientRect();if(openAt(e.clientX-r.left,e.clientY-r.top)){e.preventDefault();e.stopImmediatePropagation()}}},true);
 // ---- командная строка и клавиши
 const ALIAS={};for(let k in TOOLS)ALIAS[TOOLS[k].k]=k;Object.assign(ALIAS,{LINE:'line',PLINE:'pline',RECT:'rect',CIRCLE:'circle',ARC:'arc',TEXT:'text',MTEXT:'text',MOVE:'move',COPY:'copy',ROTATE:'rotate',SCALE:'scale',MIRROR:'mirror',OFFSET:'offset',ERASE:'erase',DEL:'erase',EXPLODE:'explode',DIST:'dist',AREA:'area',Z:'zoom',ZOOM:'zoom',UNDO:'undo',SELECT:'sel',DIMLINEAR:'dim','DLI':'dim'});
 function parsePoint(s){let b=tool&&tool.base,m;s=s.replace(/\s/g,'').replace(/;/g,',');
@@ -412,17 +413,58 @@ document.addEventListener('keydown',e=>{let t=e.target.tagName;if(t==='INPUT'||t
  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();ents.forEach(x=>vis(x)&&!lay(x).lock&&sel.add(x.id));ui();draw()}
  else if(e.key==='Enter'||e.key===' '){e.preventDefault();runCmd('')}
  else if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){$('cmdIn').focus()}});
+// ---- свойства объектов (слой, цвет, толщина, тип линии, геометрия), долгое нажатие
+const LTS=[['continuous','Сплошная'],['dashed','Пунктир'],['dotted','Точки'],['dashdot','Штрих-пунктир'],['center','Осевая'],['hidden','Скрытая']],LWS=[0,.13,.18,.25,.35,.5,.7,1,1.4,2];
+const e2=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+const pcss=document.createElement('style');pcss.textContent='#propDlg{max-height:84vh;overflow:auto}#propDlg .btnrow{position:sticky;bottom:-17px;background:#1b2632;padding:10px 0 4px;margin-top:8px}#propBody .pr{display:flex;align-items:center;gap:8px;margin:6px 0}#propBody .pr>label{flex:0 0 44%;font-size:12px;color:#9aabba}#propBody .pr input:not([type=checkbox]):not([type=color]),#propBody .pr select,#propBody .pr textarea{flex:1;min-width:0}#propBody h4{margin:12px 0 2px;color:#9fc8f0;font-size:12px}#propBody .pi{font-size:11px;color:#7f93a5;margin:4px 0}';document.head.appendChild(pcss);
+document.body.insertAdjacentHTML('beforeend','<dialog id="propDlg"><h3 id="propTitle">Свойства</h3><div id="propBody"></div><div class="btnrow" style="margin-top:10px"><button class="primary" id="propOk">OK</button><button id="propApply">Применить</button><button id="propDel">Удалить</button><button id="propCancel">Отмена</button></div></dialog>');
+const Rw=(l,h)=>`<div class="pr"><label>${l}</label>${h}</div>`,In=(id,v,t,a)=>`<input id="${id}" type="${t||'number'}" value="${e2(v)}" ${a||'step="any"'}>`,fx=n=>+(+n).toFixed(4),lyCol=e=>(layers.find(l=>l.name===e.layer)||layers[0]).color;
+function openProps(){let S=[...sel].map(get).filter(Boolean),one=S.length===1?S[0]:null,B=$('propBody'),dirty=new Set(),src=S[0]||{layer:curLayer,color:curStyle.color,lw:curStyle.lw,lt:curStyle.lt};
+ const TN={line:'Отрезок',pline:'Полилиния',circle:'Круг',arc:'Дуга',text:'Текст',dim:'Размер'};
+ $('propTitle').textContent=!S.length?'Текущие настройки (для новых объектов)':one?`Свойства: ${TN[one.type]||one.type}`:`Выбрано объектов: ${S.length} — общие свойства`;
+ let h='<h4>Общие</h4>'+Rw('Слой',`<select id="pLayer">${layers.map(l=>`<option${l.name===(src.layer||curLayer)?' selected':''}>${e2(l.name)}</option>`).join('')}</select>`)+Rw('Цвет',`<input type="color" id="pColor" value="${(src.color||lyCol(src)).slice(0,7)}" style="width:54px;height:34px"><label style="flex:1;font-size:12px"><input type="checkbox" id="pByLayer" ${src.color?'':'checked'}> по слою</label>`)+Rw('Толщина линии, мм',`<select id="pLw">${LWS.map(v=>`<option value="${v}"${(src.lw||0)===v?' selected':''}>${v?v:'по умолчанию'}</option>`).join('')}</select>`)+Rw('Тип линии',`<select id="pLt">${LTS.map(([k,n])=>`<option value="${k}"${(src.lt||'continuous')===k?' selected':''}>${n}</option>`).join('')}</select>`)+Rw('Масштаб типа линии',In('pLts',src.ltscale||1,'number','step="0.1" min="0.1"'));
+ if(!S.length)h+=Rw('Высота текста, м',In('pTH',textH,'number','step="0.1" min="0.1"'))+'<div class="pi">Эти значения получат новые объекты. Чтобы изменить существующие — выберите их и откройте свойства.</div>';
+ if(one){h+='<h4>Геометрия</h4>';const P=(n,p)=>Rw(n+' X',In('p'+n+'x',fx(p.x)))+Rw(n+' Y',In('p'+n+'y',fx(p.y)));
+  if(one.type==='line'){let L=dist(one.a,one.b),A=(Math.atan2(one.b.y-one.a.y,one.b.x-one.a.x)*180/Math.PI+360)%360;h+=P('Начало',one.a).replace(/pНачало/g,'pA')+P('Конец',one.b).replace(/pКонец/g,'pB')+Rw('Длина, м',In('pLen',fx(L)))+Rw('Угол, °',In('pAng',fx(A)))}
+  else if(one.type==='pline'){let Lp=perim(one.pts,!!one.closed),Ar=area(one.pts);h+=Rw('Замкнута',`<input type="checkbox" id="pClosed" ${one.closed?'checked':''}>`)+Rw('Вершины (X,Y по строке)',`<textarea id="pVerts" rows="5">${one.pts.map(q=>fx(q.x)+','+fx(q.y)).join('\n')}</textarea>`)+`<div class="pi">Длина ${Lp.toFixed(3)} м · площадь по контуру ${Ar.toFixed(3)} м²</div>`}
+  else if(one.type==='circle'){h+=P('Центр',one.c).replace(/pЦентр/g,'pC')+Rw('Радиус, м',In('pR',fx(one.r)))+Rw('Диаметр, м',In('pD',fx(one.r*2)))+`<div class="pi">Длина окружности ${(TAU*one.r).toFixed(3)} м · площадь ${(Math.PI*one.r*one.r).toFixed(3)} м²</div>`}
+  else if(one.type==='arc'){let a=arcFrom3(one);h+=P('Точка 1',one.p1).replace(/pТочка 1/g,'p1')+P('Точка 2',one.p2).replace(/pТочка 2/g,'p2')+P('Точка 3',one.p3).replace(/pТочка 3/g,'p3')+(a?`<div class="pi">Радиус ${a.r.toFixed(3)} м · центр ${a.c.x.toFixed(3)}; ${a.c.y.toFixed(3)} · угол ${(nrm(a.ccw?a.a1-a.a0:a.a0-a.a1)*180/Math.PI).toFixed(2)}°</div>`:'')}
+  else if(one.type==='text'){h+=Rw('Текст',In('pStr',one.str,'text'))+Rw('Высота, м',In('pH',fx(one.h),'number','step="0.1" min="0.05"'))+Rw('Поворот, °',In('pRot',fx((one.rot||0)*180/Math.PI)))+P('Вставка',one.p).replace(/pВставка/g,'pT')}
+  else if(one.type==='dim'){let g=dimGeom(one);h+=P('Точка 1',one.a).replace(/pТочка 1/g,'pA')+P('Точка 2',one.b).replace(/pТочка 2/g,'pB')+P('Линия',one.off).replace(/pЛиния/g,'pO')+Rw('Высота текста, м',In('pDH',fx(one.th||textH),'number','step="0.1" min="0.05"'))+`<div class="pi">Измеренная длина ${g.len.toFixed(3)} м</div>`}}
+ B.innerHTML=h;B.oninput=B.onchange=e=>{dirty.add(e.target.id);if(e.target.id==='pColor'){$('pByLayer').checked=false;dirty.add('pByLayer')}};
+ const v=id=>parseFloat($(id).value),has=id=>$(id)&&dirty.has(id);
+ const apply=()=>{snap();const ly=$('pLayer').value,byL=$('pByLayer').checked,lw=+$('pLw').value,lt=$('pLt').value,lts=+$('pLts').value||1;
+  if(!S.length){curLayer=ly;curStyle={color:byL?null:$('pColor').value,lw:lw||null,lt:lt==='continuous'?null:lt};textH=Math.max(.05,v('pTH')||textH);$('txtH')&&($('txtH').value=textH)}
+  else for(let e of S){if(has('pLayer'))e.layer=ly;if(has('pByLayer')||has('pColor')){byL?delete e.color:e.color=$('pColor').value}if(has('pLw')){lw?e.lw=lw:delete e.lw}if(has('pLt')){lt==='continuous'?delete e.lt:e.lt=lt}if(has('pLts')){lts!==1?e.ltscale=lts:delete e.ltscale}}
+  if(one){let e=one,ok=n=>Number.isFinite(n);
+   if(e.type==='line'){let a={x:v('pAx'),y:v('pAy')},b={x:v('pBx'),y:v('pBy')};if([a.x,a.y,b.x,b.y].every(ok)){e.a=a;e.b=b}if(has('pLen')&&v('pLen')>0){let d=dist(e.a,e.b)||1,k=v('pLen')/d;e.b={x:e.a.x+(e.b.x-e.a.x)*k,y:e.a.y+(e.b.y-e.a.y)*k}}if(has('pAng')){let L=dist(e.a,e.b),t=v('pAng')*Math.PI/180;e.b={x:e.a.x+L*Math.cos(t),y:e.a.y+L*Math.sin(t)}}}
+   else if(e.type==='pline'){let P=$('pVerts').value.split(/\n/).map(s=>s.trim().split(/[\s,;]+/).map(Number)).filter(a=>a.length>=2&&ok(a[0])&&ok(a[1])).map(a=>({x:a[0],y:a[1]}));if(P.length>=2)e.pts=P;e.closed=$('pClosed').checked}
+   else if(e.type==='circle'){e.c={x:v('pCx'),y:v('pCy')};let r=has('pD')?v('pD')/2:v('pR');if(r>0)e.r=r}
+   else if(e.type==='arc'){let a={x:v('p1x'),y:v('p1y')},b={x:v('p2x'),y:v('p2y')},c={x:v('p3x'),y:v('p3y')};if([a.x,a.y,b.x,b.y,c.x,c.y].every(ok)&&arcFrom3({p1:a,p2:b,p3:c})){e.p1=a;e.p2=b;e.p3=c}else log('Точки дуги на одной прямой — геометрия не изменена')}
+   else if(e.type==='text'){if($('pStr').value)e.str=$('pStr').value;if(v('pH')>0)e.h=v('pH');e.rot=(v('pRot')||0)*Math.PI/180;e.p={x:v('pTx'),y:v('pTy')}}
+   else if(e.type==='dim'){e.a={x:v('pAx'),y:v('pAy')};e.b={x:v('pBx'),y:v('pBy')};e.off={x:v('pOx'),y:v('pOy')};if(v('pDH')>0)e.th=v('pDH')}}
+  ui();draw()};
+ $('propOk').onclick=()=>{apply();$('propDlg').close()};$('propApply').onclick=()=>{apply();openProps()};$('propCancel').onclick=()=>$('propDlg').close();$('propDel').style.display=S.length?'':'none';$('propDel').onclick=()=>{$('propDlg').close();doErase()};
+ if(!$('propDlg').open)$('propDlg').showModal()}
+function pickPoint(sx,sy){let w=world({x:sx,y:sy}),h=pick(w);if(h)return{ent:h};let b=-1,bd=18;pts.forEach((p,i)=>{let s=screen(p),d=Math.hypot(s.x-sx,s.y-sy);if(d<bd){bd=d;b=i}});return b>=0?{pt:b}:null}
+function openAt(sx,sy){let r=pickPoint(sx,sy);if(!r)return false;if(r.ent){if(!sel.has(r.ent.id)){sel.clear();sel.add(r.ent.id)}ui();draw();openProps()}else{selected=r.pt;loadProps();draw();if(document.body.classList.contains('mobile')){document.body.classList.remove('openL');document.body.classList.add('openR')}msg('Свойства точки — в правой панели')}return true}
+let lp=null,touchAt=0;
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;touchAt=Date.now();if(lp){clearTimeout(lp.t);lp=null;return}if(view!=='plan'||(tool&&lastTool!=='sel'))return;let r=cv.getBoundingClientRect();lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{let q=lp;lp=null;if(!q)return;if(openAt(q.x-r.left,q.y-r.top)){longFired=true;setTimeout(()=>longFired=false,700);if(navigator.vibrate)navigator.vibrate(25)}},520)}},true);
+cv.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.t);lp=null}},true);
+['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>{if(lp){clearTimeout(lp.t);lp=null}},true));
+cv.addEventListener('click',e=>{if(longFired){e.stopImmediatePropagation();e.preventDefault();longFired=false}},true);
+
 // ---- интеграция с проектом, DXF
 const _sm=window.setMode;window.setMode=function(m){tool=null;flash=null;ui();_sm(m)};window._setModeOrig=_sm;
-const _dl=window.download;window.download=function(d,n,t){if(n==='project.geocad'){let o=JSON.parse(d);o.version='0.5';o.islands=islands;o.cad={ents,layers,curLayer,eid};d=JSON.stringify(o,null,2)}else if(n==='geolispcad_surface.dxf'&&ents.length)d=d.replace(/0\nENDSEC\n0\nEOF$/,cadDXF()+'0\nENDSEC\n0\nEOF');_dl(d,n,t)};
+const _dl=window.download;window.download=function(d,n,t){if(n==='project.geolispcad'){let o=JSON.parse(d);o.version='0.5';o.islands=islands;o.cad={ents,layers,curLayer,eid};d=JSON.stringify(o,null,2)}else if(n==='geolispcad_surface.dxf'&&ents.length)d=d.replace(/0\nENDSEC\n0\nEOF$/,cadDXF()+'0\nENDSEC\n0\nEOF');_dl(d,n,t)};
 const _ex=window.exportDXF;window.exportDXF=function(){if(!pts.length&&ents.length){window.download(['0','SECTION','2','ENTITIES','0','ENDSEC','0','EOF'].join('\n'),'geolispcad_surface.dxf','application/dxf');msg('DXF экспортирован (CAD-объекты)')}else _ex()};
-function cadDXF(){let s=[],f=(c,v)=>s.push(String(c),String(v)),deg=r=>r*180/Math.PI;for(let e of ents){if(!vis(e))continue;let L=e.layer;
- if(e.type==='line'){f(0,'LINE');f(100,'AcDbEntity');f(8,L);f(100,'AcDbLine');f(10,e.a.x);f(20,e.a.y);f(30,0);f(11,e.b.x);f(21,e.b.y);f(31,0)}
- else if(e.type==='pline'){f(0,'LWPOLYLINE');f(100,'AcDbEntity');f(8,L);f(100,'AcDbPolyline');f(90,e.pts.length);f(70,e.closed?1:0);e.pts.forEach(q=>{f(10,q.x);f(20,q.y)})}
- else if(e.type==='circle'){f(0,'CIRCLE');f(100,'AcDbEntity');f(8,L);f(100,'AcDbCircle');f(10,e.c.x);f(20,e.c.y);f(30,0);f(40,e.r)}
- else if(e.type==='arc'){let a=arcFrom3(e);if(a){f(0,'ARC');f(100,'AcDbEntity');f(8,L);f(100,'AcDbCircle');f(10,a.c.x);f(20,a.c.y);f(30,0);f(40,a.r);f(100,'AcDbArc');f(50,deg(nrm(a.ccw?a.a0:a.a1)));f(51,deg(nrm(a.ccw?a.a1:a.a0)))}}
- else if(e.type==='text'){f(0,'TEXT');f(100,'AcDbEntity');f(8,L);f(100,'AcDbText');f(10,e.p.x);f(20,e.p.y);f(30,0);f(40,e.h);f(1,e.str);f(50,deg(e.rot||0))}
- else if(e.type==='dim'){let g=dimGeom(e);for(let [a,b] of [[e.a,g.a2],[e.b,g.b2],[g.a2,g.b2]]){f(0,'LINE');f(100,'AcDbEntity');f(8,L);f(100,'AcDbLine');f(10,a.x);f(20,a.y);f(30,0);f(11,b.x);f(21,b.y);f(31,0)}f(0,'TEXT');f(100,'AcDbEntity');f(8,L);f(100,'AcDbText');f(10,(g.a2.x+g.b2.x)/2);f(20,(g.a2.y+g.b2.y)/2);f(30,0);f(40,textH);f(1,g.len.toFixed(3));f(50,deg(Math.atan2(g.uy,g.ux)))}}
+function cadDXF(){let s=[],f=(c,v)=>s.push(String(c),String(v)),deg=r=>r*180/Math.PI;const LTN={dashed:'DASHED',dotted:'DOT',dashdot:'DASHDOT',center:'CENTER',hidden:'HIDDEN'},EX=e=>{if(e.lt&&LTN[e.lt])f(6,LTN[e.lt]);if(e.color)f(420,parseInt(e.color.replace('#','').slice(0,6),16));if(e.lw)f(370,Math.round(e.lw*100))};for(let e of ents){if(!vis(e))continue;let L=e.layer;
+ if(e.type==='line'){f(0,'LINE');f(100,'AcDbEntity');f(8,L);EX(e);f(100,'AcDbLine');f(10,e.a.x);f(20,e.a.y);f(30,0);f(11,e.b.x);f(21,e.b.y);f(31,0)}
+ else if(e.type==='pline'){f(0,'LWPOLYLINE');f(100,'AcDbEntity');f(8,L);EX(e);f(100,'AcDbPolyline');f(90,e.pts.length);f(70,e.closed?1:0);e.pts.forEach(q=>{f(10,q.x);f(20,q.y)})}
+ else if(e.type==='circle'){f(0,'CIRCLE');f(100,'AcDbEntity');f(8,L);EX(e);f(100,'AcDbCircle');f(10,e.c.x);f(20,e.c.y);f(30,0);f(40,e.r)}
+ else if(e.type==='arc'){let a=arcFrom3(e);if(a){f(0,'ARC');f(100,'AcDbEntity');f(8,L);EX(e);f(100,'AcDbCircle');f(10,a.c.x);f(20,a.c.y);f(30,0);f(40,a.r);f(100,'AcDbArc');f(50,deg(nrm(a.ccw?a.a0:a.a1)));f(51,deg(nrm(a.ccw?a.a1:a.a0)))}}
+ else if(e.type==='text'){f(0,'TEXT');f(100,'AcDbEntity');f(8,L);EX(e);f(100,'AcDbText');f(10,e.p.x);f(20,e.p.y);f(30,0);f(40,e.h);f(1,e.str);f(50,deg(e.rot||0))}
+ else if(e.type==='dim'){let g=dimGeom(e);for(let [a,b] of [[e.a,g.a2],[e.b,g.b2],[g.a2,g.b2]]){f(0,'LINE');f(100,'AcDbEntity');f(8,L);EX(e);f(100,'AcDbLine');f(10,a.x);f(20,a.y);f(30,0);f(11,b.x);f(21,b.y);f(31,0)}f(0,'TEXT');f(100,'AcDbEntity');f(8,L);EX(e);f(100,'AcDbText');f(10,(g.a2.x+g.b2.x)/2);f(20,(g.a2.y+g.b2.y)/2);f(30,0);f(40,textH);f(1,g.len.toFixed(3));f(50,deg(Math.atan2(g.uy,g.ux)))}}
  return s.join('\n')+'\n'}
 function importCadDXF(txt){let L=txt.replace(/\r/g,'').split('\n'),i=0,E=[],c=null;while(i<L.length-1){let g=L[i++].trim(),v=L[i++].trim();if(g==='0'){c=['LINE','LWPOLYLINE','CIRCLE','ARC','TEXT'].includes(v)?{t:v,x:[],y:[],a:{}}:null;if(c)E.push(c)}else if(c){if(g==='10')c.x.push(+v);else if(g==='20')c.y.push(+v);else c.a[g]=v;if(g==='11')c.x2=+v;if(g==='21')c.y2=+v}}
  let n=0;snap();for(let q of E){let ly=q.a['8']||'0';if(!layers.some(l=>l.name===ly))layers.push({name:ly,color:'#ffffff',on:true,lock:false});let e=null,P=(x,y)=>({x,y});
@@ -436,7 +478,7 @@ const _imp=window.importDXF;window.importDXF=function(ev){let f=ev.target.files[
 window.openProject=function(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);pts=d.points||[];breaklines=d.breaklines||[];boundary=d.boundary||[];islands=d.islands||[];projectName=d.name||f.name;if(d.settings){$('interval').value=d.settings.interval||.5;$('epsg').value=d.settings.epsg||'—'}
  if(d.cad){ents=d.cad.ents||[];layers=d.cad.layers||layers;curLayer=d.cad.curLayer||'0';eid=d.cad.eid||ents.reduce((m,e)=>Math.max(m,e.id||0),0)+1}else ents=[];sel.clear();undoS=[];redoS=[];tris=[];selected=-1;if(pts.length>=3)buildTIN();ui();fitView();msg('Проект открыт')}catch(e){alert('Не удалось открыть проект: '+e.message)}};r.readAsText(f);ev.target.value=''};
 const _np=window.newProject;window.newProject=function(){let had=pts.length||ents.length;_np();islands=[];if(!pts.length&&(!had||true)){if(!pts.length&&ents.length&&had&&!pts.length){if(!confirm('Очистить также CAD-объекты?'))return}ents=[];sel.clear();undoS=[];redoS=[];ui();draw()}};
-window.__cad={add(list,layerName,color){snap();list.forEach(e=>{let ly=e.ly||layerName,lc=e.lc||color;delete e.ly;delete e.lc;if(!layers.some(l=>l.name===ly))layers.push({name:ly,color:lc||'#ffffff',on:true,lock:false});e.id=eid++;e.layer=ly;ents.push(e)});ui();draw()},get ents(){return ents},get layers(){return layers},runCmd,startTool,undo,redo,cancel,hasTool:()=>!!tool,pickEnt:pick,
+window.__cad={add(list,layerName,color){snap();list.forEach(e=>{let ly=e.ly||layerName,lc=e.lc||color;delete e.ly;delete e.lc;if(!layers.some(l=>l.name===ly))layers.push({name:ly,color:lc||'#ffffff',on:true,lock:false});e.id=eid++;e.layer=ly;ents.push(e)});ui();draw()},get ents(){return ents},get layers(){return layers},runCmd,startTool,undo,redo,cancel,openProps,openAt,hasTool:()=>!!tool,pickEnt:pick,
  state(){return{ents,layers,curLayer,eid}},load(c){if(c&&c.layers){ents=c.ents||[];layers=c.layers;curLayer=c.curLayer||'0';eid=c.eid||ents.reduce((m,e)=>Math.max(m,e.id||0),0)+1}else{ents=[];layers=JSON.parse(DEFL);curLayer='0';eid=1}sel.clear();undoS=[];redoS=[];ui();draw()},
  custom(mkf){if(view!=='plan')setView('plan');tool=null;flash=null;lastTool=null;tool=mkf({pv,pvC,pick,log,end:endTool,cur:()=>cur,dirPt,commit,S});ui();hint();draw()}};
 ui();_sm('select');window.addEventListener('resize',()=>setTimeout(draw,0));
@@ -444,7 +486,7 @@ ui();_sm('select');window.addEventListener('resize',()=>setTimeout(draw,0));
 
 </script>
 <script>
-// ===== GeoCAD: приборы, картограмма масс, профиль/поперечники, LandXML, DXF =====
+// ===== GeoLispCAD: приборы, картограмма масс, профиль/поперечники, LandXML, DXF =====
 (()=>{
 const GEO=window.GEO={};const F=(v,d=2)=>Number(v).toFixed(d),esc=s=>String(s??'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const css=document.createElement('style');css.textContent=`dialog{background:#1b2632;color:#e6edf3;border:1px solid #405263;border-radius:8px;padding:16px;min-width:440px;max-width:560px}dialog::backdrop{background:#0009}.gtab{width:100%;font-size:11px}.gtab td,.gtab th{padding:3px 4px;white-space:nowrap}.sectbl{max-height:190px;overflow:auto;border:1px solid #334351;margin-top:6px}.rep div{margin:3px 0;font-size:11px;line-height:1.35}.rep .ok{color:#49c58b}.rep .warn{color:#f0b45d}.btnrow{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.btnrow button{padding:5px 8px}.sec2{border-bottom:1px solid var(--line);padding:0 0 13px;margin-bottom:13px}`;document.head.appendChild(css);
@@ -499,7 +541,7 @@ GEO.importLX=function(text,replace){let d=new DOMParser().parseFromString(text,'
  selected=-1;fitView();if(!tris.length&&pts.length>=3)buildTIN();else draw();msg(`LandXML: точек ${n}, граней ${tris.length}, линий перелома ${breaklines.length}`);return n};
 window.importLandXML=function(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{GEO.importLX(r.result,false)}catch(e){alert('Ошибка LandXML: '+e.message)}};r.readAsText(f);ev.target.value=''};
 // ---------- LandXML: экспорт
-GEO.exportLandXML=function(){if(!pts.length){msg('Нет данных для экспорта');return}let N=p=>`${F(p.y,4)} ${F(p.x,4)} ${F(p.z,4)}`,dt=new Date().toISOString(),s=[`<?xml version="1.0" encoding="UTF-8"?>`,`<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2" date="${dt.slice(0,10)}" time="${dt.slice(11,19)}">`,`<Units><Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="HPA"/></Units>`,`<Project name="${esc(projectName)}"/>`,`<Application name="GeoCAD Studio" version="0.5"/>`,'<CgPoints>'];
+GEO.exportLandXML=function(){if(!pts.length){msg('Нет данных для экспорта');return}let N=p=>`${F(p.y,4)} ${F(p.x,4)} ${F(p.z,4)}`,dt=new Date().toISOString(),s=[`<?xml version="1.0" encoding="UTF-8"?>`,`<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2" date="${dt.slice(0,10)}" time="${dt.slice(11,19)}">`,`<Units><Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="HPA"/></Units>`,`<Project name="${esc(projectName)}"/>`,`<Application name="GeoLispCAD Studio" version="0.5"/>`,'<CgPoints>'];
  pts.forEach(p=>s.push(`<CgPoint name="${esc(p.id)}" code="${esc(p.code)}">${N(p)}</CgPoint>`));s.push('</CgPoints>');
  if(tris.length){s.push('<Surfaces><Surface name="EG">','<SourceData>');if(breaklines.length){s.push('<Breaklines>');breaklines.forEach(l=>s.push(`<Breakline brkType="standard"><PntList3D>${l.map(i=>N(pts[i])).join(' ')}</PntList3D></Breakline>`));s.push('</Breaklines>')}
   if(boundary.length>2||islands.length){s.push('<Boundaries>');if(boundary.length>2)s.push(`<Boundary bndType="outer"><PntList3D>${[...boundary,boundary[0]].map(i=>N(pts[i])).join(' ')}</PntList3D></Boundary>`);islands.forEach(l=>s.push(`<Boundary bndType="inner"><PntList3D>${[...l,l[0]].map(i=>N(pts[i])).join(' ')}</PntList3D></Boundary>`));s.push('</Boundaries>')}
@@ -513,7 +555,7 @@ function contourPolys(){let step=Number($('interval').value)||.5,b=bounds(),out=
   let map=new Map();segs.forEach((s,i)=>s.forEach(p=>{let k=key(p);(map.get(k)||map.set(k,[]).get(k)).push(i)}));let used=new Array(segs.length).fill(false);
   for(let i=0;i<segs.length;i++){if(used[i])continue;used[i]=true;let ch=[segs[i][0],segs[i][1]];for(let dir=0;dir<2;dir++){for(;;){let e=ch[ch.length-1],c=(map.get(key(e))||[]).find(j=>!used[j]);if(c===undefined)break;used[c]=true;let s=segs[c];ch.push(key(s[0])===key(e)?s[1]:s[0])}ch.reverse()}out.push({z,pts:ch,major:Math.round(z/step)%me===0,closed:ch.length>3&&key(ch[0])===key(ch[ch.length-1])})}}return out}
 GEO.dxfTables=function(L){const R=[[255,0,0,1],[255,255,0,2],[0,255,0,3],[0,255,255,4],[0,0,255,5],[255,0,255,6],[255,255,255,7]],o=[],f=(c,v)=>o.push(String(c),String(v));
- f(0,'SECTION');f(2,'TABLES');f(0,'TABLE');f(2,'LTYPE');f(70,1);f(0,'LTYPE');f(2,'CONTINUOUS');f(70,0);f(3,'Solid line');f(72,65);f(73,0);f(40,0);f(0,'ENDTAB');
+ f(0,'SECTION');f(2,'TABLES');const LTD=[['BYBLOCK','',[]],['BYLAYER','',[]],['CONTINUOUS','Solid line',[]],['DASHED','Dashed',[12.7,-6.35]],['DOT','Dot',[0,-6.35]],['DASHDOT','Dash dot',[12.7,-6.35,0,-6.35]],['CENTER','Center',[31.75,-6.35,6.35,-6.35]],['HIDDEN','Hidden',[6.35,-3.175]]];f(0,'TABLE');f(2,'LTYPE');f(70,LTD.length);for(let [n,d,pt] of LTD){f(0,'LTYPE');f(2,n);f(70,0);f(3,d);f(72,65);f(73,pt.length);f(40,pt.reduce((s,v)=>s+Math.abs(v),0));pt.forEach(v=>{f(49,v);f(74,0)})}f(0,'ENDTAB');
  f(0,'TABLE');f(2,'LAYER');f(70,L.length);for(let l of L){let h=(l.color||'#ffffff').replace('#','').padEnd(6,'f'),r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16),best=R.reduce((m,c)=>{let d=(c[0]-r)**2+(c[1]-g)**2+(c[2]-b)**2;return d<m[0]?[d,c[3]]:m},[1e9,7])[1];f(0,'LAYER');f(2,l.name);f(70,0);f(62,best);f(420,(r<<16)|(g<<8)|b);f(6,'CONTINUOUS')}f(0,'ENDTAB');
  f(0,'TABLE');f(2,'STYLE');f(70,1);f(0,'STYLE');f(2,'STANDARD');f(70,0);f(40,0);f(41,1);f(50,0);f(71,0);f(42,2.5);f(3,'txt');f(4,'');f(0,'ENDTAB');f(0,'ENDSEC');return o};
 window.exportDXF=function(){if(!pts.length&&!(window.__cad&&__cad.ents.length)){msg('Нет данных для экспорта');return}let s=[],f=(c,v)=>s.push(String(c),String(v));
@@ -572,18 +614,18 @@ const _cp=window.clearPoints;window.clearPoints=function(){let n=pts.length;_cp(
 <script>
 // ===== Хранилище проекта (JSON + localStorage), меню Файл/Поверхность/Геодезия/Анализ/Вид, DWG =====
 (()=>{
-const AUTO='geocad:autosave',PFX='geocad:p:',SKIP=new Set(['layerSel','layerCol','xsSel','impFmt','impOrd','impRep','impDup','cmdIn','impFile']);
+const AUTO='geolispcad:autosave',PFX='geolispcad:p:',SKIP=new Set(['layerSel','layerCol','xsSel','impFmt','impOrd','impRep','impDup','cmdIn','impFile']);
 const css=document.createElement('style');css.textContent=`.menu span{position:relative;cursor:pointer;padding:5px 8px;border-radius:4px;user-select:none}.menu span:hover,.menu span.open{background:#25364a}.mpop{display:none;position:absolute;top:100%;left:0;min-width:270px;background:#1b2632;border:1px solid #405263;border-radius:6px;padding:4px;z-index:200;box-shadow:0 8px 24px #0009}.menu span.open .mpop{display:block}.mpop button{display:block;width:100%;text-align:left;border:0;background:none;color:#e6edf3;padding:7px 10px;border-radius:4px;white-space:nowrap;font-size:13px}.mpop button:hover{background:#25435f}.mpop hr{border:0;border-top:1px solid #344454;margin:4px 0}#autoBadge{font-size:11px;color:#7f93a5;margin-right:10px}.lsrow{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #2c3b4a}.lsrow b{flex:1;overflow:hidden;text-overflow:ellipsis}.lsrow small{color:#9aabba}details summary{cursor:pointer;color:#9fc8f0;margin:6px 0}`;document.head.appendChild(css);
 GEO.settings=()=>{let o={};document.querySelectorAll('input[id],select[id]').forEach(e=>{if(e.type==='file'||SKIP.has(e.id))return;o[e.id]=e.type==='checkbox'?e.checked:e.value});return o};
 GEO.applySettings=o=>{for(let k in o){let e=document.getElementById(k);if(!e||SKIP.has(k)||e.type==='file')continue;if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]}};
-GEO.projectData=()=>({app:'GeoCAD Studio',version:'0.6',name:projectName,saved:new Date().toISOString(),points:pts,breaklines,boundary,islands,calcPoly:GEO.getCalcPoly&&GEO.getCalcPoly(),profilePath:GEO.getPath&&GEO.getPath(),cad:__cad.state(),settings:GEO.settings()});
+GEO.projectData=()=>({app:'GeoLispCAD Studio',version:'0.6',name:projectName,saved:new Date().toISOString(),points:pts,breaklines,boundary,islands,calcPoly:GEO.getCalcPoly&&GEO.getCalcPoly(),profilePath:GEO.getPath&&GEO.getPath(),cad:__cad.state(),settings:GEO.settings()});
 GEO.loadProject=function(d,quiet){pts=(d.points||[]).map(p=>({...p}));breaklines=d.breaklines||[];boundary=d.boundary||[];islands=d.islands||[];if(d.name)projectName=d.name;tris=[];selected=-1;profileData=null;
  __cad.load(d.cad||null);if(d.settings)GEO.applySettings(d.settings);GEO.setCalcPoly&&GEO.setCalcPoly(d.calcPoly||null);
  if(pts.length>=3)buildTIN();fitView();if(d.profilePath&&GEO.setPath&&tris.length)GEO.setPath(d.profilePath);draw();if(!quiet)msg(`Проект «${projectName}» загружен: точек ${pts.length}, CAD-объектов ${__cad.ents.length}`)};
-window.saveProject=function(){download(JSON.stringify(GEO.projectData()),(String(projectName||'project').replace(/[\\/:*?"<>|]/g,'_'))+'.geocad','application/json');msg('Проект сохранён в файл .geocad (JSON)')};
+window.saveProject=function(){download(JSON.stringify(GEO.projectData()),(String(projectName||'project').replace(/[\\/:*?"<>|]/g,'_'))+'.geolispcad','application/json');msg('Проект сохранён в файл .geolispcad (JSON)')};
 window.openProject=function(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{GEO.loadProject(JSON.parse(r.result))}catch(e){alert('Не удалось открыть проект: '+e.message)}};r.readAsText(f);ev.target.value=''};
 // ---- localStorage
-GEO.saveLocal=function(name){name=name||prompt('Имя проекта в браузере:',projectName||'Проект');if(!name)return;let d=GEO.projectData();d.name=name;let s=JSON.stringify(d);try{localStorage.setItem(PFX+name,s)}catch(e){msg('Не удалось сохранить в браузере: хранилище переполнено (лимит ≈5 МБ). Сохраните проект в файл .geocad.');return}projectName=name;msg(`Проект «${name}» сохранён в браузере (${(s.length/1024).toFixed(0)} КБ)`);GEO.lsRender&&GEO.lsRender()};
+GEO.saveLocal=function(name){name=name||prompt('Имя проекта в браузере:',projectName||'Проект');if(!name)return;let d=GEO.projectData();d.name=name;let s=JSON.stringify(d);try{localStorage.setItem(PFX+name,s)}catch(e){msg('Не удалось сохранить в браузере: хранилище переполнено (лимит ≈5 МБ). Сохраните проект в файл .geolispcad.');return}projectName=name;msg(`Проект «${name}» сохранён в браузере (${(s.length/1024).toFixed(0)} КБ)`);GEO.lsRender&&GEO.lsRender()};
 document.body.insertAdjacentHTML('beforeend',`<dialog id="lsDlg"><h3>Проекты в браузере (localStorage)</h3><div id="lsList"></div><div class="btnrow"><button class="primary" onclick="GEO.saveLocal()">Сохранить текущий…</button><button onclick="$('lsDlg').close()">Закрыть</button></div><div class="note" id="lsInfo"></div></dialog><dialog id="dwgDlg"><h3>Сохранить в DWG</h3><p>DWG — закрытый формат Autodesk. Записать его из браузера без лицензированной библиотеки нельзя, поэтому программа сохраняет <b>DXF</b> с цветными слоями: точки, TIN (3DFACE), линии перелома и границы с отметками, горизонтали, ваши CAD-объекты, картограмма и листы профилей. Он открывается в AutoCAD, BricsCAD, nanoCAD, progeCAD — там «Сохранить как → DWG».</p><p class="note">Для пакетной конвертации: установите бесплатный ODA File Converter, положите DXF в папку <b>dxf_in</b> рядом с файлом <b>DXF2DWG.bat</b> из архива и запустите его — DWG появятся в <b>dwg_out</b> (скрипт не проверялся на вашей версии конвертера).</p><div class="btnrow"><button class="primary" onclick="exportDXF()">Скачать DXF для DWG</button><button onclick="$('dwgDlg').close()">Закрыть</button></div></dialog>`);
 GEO.lsRender=function(){let L=document.getElementById('lsList'),h='',used=0;for(let i=0;i<localStorage.length;i++){let k=localStorage.key(i);if(!k.startsWith(PFX))continue;let s=localStorage.getItem(k),n=k.slice(PFX.length),d='';try{d=new Date(JSON.parse(s).saved).toLocaleString()}catch(e){}used+=s.length;h+=`<div class="lsrow"><b>${esc(n)}</b><small>${d} · ${(s.length/1024).toFixed(0)} КБ</small><button data-o="${esc(n)}">Открыть</button><button data-x="${esc(n)}">✕</button></div>`}L.innerHTML=h||'<div class="note">Сохранённых проектов нет</div>';$('lsInfo').textContent=`Занято ≈ ${(used/1024).toFixed(0)} КБ из ≈ 5000 КБ. Автосохранение: ключ «${AUTO}».`;L.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{try{GEO.loadProject(JSON.parse(localStorage.getItem(PFX+b.dataset.o)));$('lsDlg').close()}catch(e){alert('Ошибка: '+e.message)}});L.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(confirm('Удалить проект «'+b.dataset.x+'» из браузера?')){localStorage.removeItem(PFX+b.dataset.x);GEO.lsRender()}})};
 function esc(s){return String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))}
@@ -599,7 +641,7 @@ const _np=window.newProject;window.newProject=function(){_np();if(!pts.length&&!
 const pickFile=(acc,fn)=>{let i=document.createElement('input');i.type='file';i.accept=acc;i.onchange=fn;i.click()},tg=id=>{let e=$(id);e.checked=!e.checked;draw()};
 GEO.focus=id=>{let e=document.getElementById(id);if(!e)return;document.body.classList.add('openR');e.scrollIntoView({block:'start',behavior:'smooth'})};
 GEO.togglePanel=side=>{let b=document.body,k=side==='L'?'hideL':'hideR';b.classList.toggle(k);let m=document.querySelector('main');if(!b.classList.contains('mobile'))m.style.gridTemplateColumns=`${b.classList.contains('hideL')?'0':'235px'} 1fr ${b.classList.contains('hideR')?'0':'255px'}`;document.querySelector(side==='L'?'aside.leftpanel':'aside.rightpanel').style.display=b.classList.contains(k)?'none':'';setTimeout(()=>{resize()},50)};
-GEO.MENU=[{t:'Файл',items:[['Новый проект',()=>newProject()],['Открыть файл проекта (.geocad / .json)…',()=>pickFile('.geocad,.json',openProject)],['Сохранить в файл (.geocad)',()=>saveProject()],['Сохранить в браузере (localStorage)…',()=>GEO.saveLocal()],['Проекты в браузере…',()=>GEO.localDialog()],'-',['Импорт с приборов…',()=>GEO.importDialog()],['Импорт XYZ / CSV (простой)…',()=>pickFile('.txt,.csv,.xyz',importPoints)],['Импорт LandXML…',()=>pickFile('.xml,.landxml',importLandXML)],['Импорт DXF…',()=>pickFile('.dxf',importDXF)],'-',['Экспорт точек CSV',()=>exportCSV()],['Экспорт LandXML',()=>GEO.exportLandXML()],['Экспорт DXF',()=>exportDXF()],['Сохранить как DWG…',()=>GEO.dwgDialog()],['Печать / сохранить в PDF',()=>window.print()]]},
+GEO.MENU=[{t:'Файл',items:[['Новый проект',()=>newProject()],['Открыть файл проекта (.geolispcad / .json)…',()=>pickFile('.geolispcad,.json',openProject)],['Сохранить в файл (.geolispcad)',()=>saveProject()],['Сохранить в браузере (localStorage)…',()=>GEO.saveLocal()],['Проекты в браузере…',()=>GEO.localDialog()],'-',['Импорт с приборов…',()=>GEO.importDialog()],['Импорт XYZ / CSV (простой)…',()=>pickFile('.txt,.csv,.xyz',importPoints)],['Импорт LandXML…',()=>pickFile('.xml,.landxml',importLandXML)],['Импорт DXF…',()=>pickFile('.dxf',importDXF)],'-',['Экспорт точек CSV',()=>exportCSV()],['Экспорт LandXML',()=>GEO.exportLandXML()],['Экспорт DXF',()=>exportDXF()],['Сохранить как DWG…',()=>GEO.dwgDialog()],['Печать / сохранить в PDF',()=>window.print()]]},
  {t:'Поверхность',items:[['Построить TIN',()=>buildTIN()],['Горизонтали вкл/выкл',()=>toggleContours()],['Треугольники вкл/выкл',()=>toggleTriangles()],'-',['Линия перелома',()=>setMode('breakline')],['Граница поверхности',()=>setMode('boundary')],['Остров (внутренняя граница)',()=>setMode('island')],['Правка TIN (удаление треугольника)',()=>setMode('editTin')],['Завершить линию',()=>finishFeature()],['Очистить линии и границы',()=>clearFeatures()],'-',['Контроль TIN',()=>GEO.focus('tinRep')],['Сравнить с опорной поверхностью…',()=>compareSurface()]]},
  {t:'Геодезия',items:[['Добавить точку',()=>setMode('add')],['Выбрать точку',()=>setMode('select')],['Удалить выбранную точку',()=>deleteSelected()],['Импорт с приборов…',()=>GEO.importDialog()],'-',['Расстояние',()=>__cad.startTool('dist')],['Площадь',()=>__cad.startTool('area')],['Координаты и Z точки',()=>__cad.startTool('id')],'-',['Профиль по двум точкам',()=>makeProfile()],['Профиль по полилинии CAD',()=>GEO.profilePick()],['Траншея и труба…',()=>GEO.focus('secPipe')],['Поперечники',()=>GEO.sections()]]},
  {t:'Анализ',items:[['Картограмма земляных масс',()=>GEO.cartogram()],['Граница расчёта: нарисовать',()=>GEO.cgBoundDraw()],['Граница расчёта: выбрать полилинию',()=>GEO.cgBoundPick()],['Баланс отметки Z',()=>GEO.balance()],'-',['Объёмы: сравнить с опорной',()=>compareSurface()],['Расчёт траншеи и трубы',()=>GEO.pipeRun()],['Лист профиля траншеи',()=>GEO.sheetShow()],['Контроль TIN',()=>GEO.focus('tinRep')]]},
@@ -657,7 +699,7 @@ function drawCg(){if(view!=='plan')return;if(calcPoly){ctx.save();ctx.strokeStyl
  if(px>=70&&$('cgShowNodes').checked){ctx.font='10px Segoe UI';let seen=new Set();for(let c of cg.cells){if(!c.n)continue;for(let n of c.n){if(seen.has(n))continue;seen.add(n);let s=sp(n);ctx.fillStyle='#e6edf3';ctx.fillText(F(n.z),s.x+20,s.y+12);ctx.fillStyle=n.h>=0?'#ff7a7a':'#6fd0ff';ctx.fillText((n.h>=0?'+':'')+F(n.h),s.x+20,s.y-14);ctx.fillStyle='#aab9c7';ctx.fillText(F(n.zp),s.x+20,s.y-2)}}}
  ctx.textAlign='start';if($('cgShowTbl').checked)drawTbl();ctx.restore()}
 const cut0=()=>0.005;
-function drawTbl(){const d=dec(),Hc=cv.clientHeight,rows=Math.max(3,Math.min(cg.cells.length,document.body.classList.contains('mobile')?5:Math.floor((Hc-150)/14)-1)),x=document.body.classList.contains('mobile')?8:66,y=10,col=[44,62,52,76,76],W=col.reduce((s,v)=>s+v,0);ctx.save();ctx.font='11px Segoe UI';ctx.textAlign='right';const H=14*(rows+3)+8;ctx.fillStyle='#0f1923ee';ctx.strokeStyle='#8194a4';ctx.fillRect(x,y,W,H);ctx.strokeRect(x,y,W,H);ctx.fillStyle='#e6edf3';ctx.textAlign='left';ctx.fillText('Ведомость квадратов',x+6,y+12);
+function drawTbl(){const d=dec(),Hc=cv.clientHeight,rows=Math.max(3,Math.min(cg.cells.length,document.body.classList.contains('mobile')?5:Math.floor((Hc-150)/14)-1)),x=document.body.classList.contains('mobile')?54:66,y=10,col=[44,62,52,76,76],W=col.reduce((s,v)=>s+v,0);ctx.save();ctx.font='11px Segoe UI';ctx.textAlign='right';const H=14*(rows+3)+8;ctx.fillStyle='#0f1923ee';ctx.strokeStyle='#8194a4';ctx.fillRect(x,y,W,H);ctx.strokeRect(x,y,W,H);ctx.fillStyle='#e6edf3';ctx.textAlign='left';ctx.fillText('Ведомость квадратов',x+6,y+12);
  let hd=['№','S, м²','h ср','Насыпь +','Выемка −'],cx=[x+col[0]-4,x+col[0]+col[1]-4,x+col[0]+col[1]+col[2]-4,x+col[0]+col[1]+col[2]+col[3]-4,x+W-4];ctx.textAlign='right';ctx.fillStyle='#9fc8f0';hd.forEach((t,i)=>ctx.fillText(t,cx[i],y+28));
  cg.cells.slice(0,rows).forEach((c,r)=>{let yy=y+42+r*14;ctx.fillStyle='#cfd8e3';[`${c.num}${c.kind==='part'?'*':''}`,F(c.area,0),F(c.h,2)].forEach((t,i)=>ctx.fillText(t,cx[i],yy));ctx.fillStyle='#ffb25b';ctx.fillText(F(c.fill,d),cx[3],yy);ctx.fillStyle='#6fb1ff';ctx.fillText(F(c.cut,d),cx[4],yy)});
  let yy=y+42+rows*14;if(cg.cells.length>rows){ctx.fillStyle='#9aabba';ctx.textAlign='left';ctx.fillText(`… ещё ${cg.cells.length-rows} кв. (полная таблица в панели справа)`,x+6,yy);ctx.textAlign='right';yy+=14}
@@ -772,7 +814,7 @@ GEO.pipeCSV=function(){let r=pipeRes;if(!r){msg('Сначала выполнит
 (function(){let d=document.createElement('div');d.className='sec2';d.id='secPipe';d.innerHTML=`<h3>Траншея и труба</h3><div class="row"><label>Название участка</label><input id="ptTitle" type="text" value="Участок 1" style="width:120px"></div><details open><summary>Труба</summary><div class="row"><label>Материал / тип</label><input id="ptMat" type="text" value="ПЭ100 SDR17" style="width:120px"></div><div class="row"><label>Наружный Ø, мм</label><input id="ptD" type="number" value="315" min="10"></div><div class="row"><label>Стенка, мм</label><input id="ptT" type="number" value="10" min="0" step="0.1"></div><div class="row"><label>Подушка под трубой, м</label><input id="ptBed" type="number" value="0.15" min="0" step="0.05"></div></details><details open><summary>Положение трубы</summary><div class="row"><label>Режим</label><select id="ptMode" style="width:130px"><option value="auto">авто: мин. глубина + уклон</option><option value="slope">по уклону от отметки</option><option value="ends">по отметкам концов</option><option value="cover">постоянное заглубление</option></select></div><div class="row"><label>Отметка лотка в начале</label><input id="ptZ0" type="number" step="0.01" placeholder="авто"></div><div class="row"><label>Отметка лотка в конце</label><input id="ptZ1" type="number" step="0.01"></div><div class="row"><label>Уклон, ‰ (падение по ПК)</label><input id="ptI" type="number" value="5" step="0.5"></div><div class="row"><label>Покрытие до верха трубы, м</label><input id="ptCover" type="number" value="1.5" step="0.1"></div><div class="row"><label>Мин. уклон, ‰</label><input id="ptImin" type="number" value="3" step="0.5"></div><div class="row"><label>Глубина промерзания, м (0 — выкл.)</label><input id="ptFrost" type="number" value="0" step="0.1"></div></details><details><summary>Траншея</summary><div class="row"><label>Зазор с каждой стороны, м</label><input id="ptClr" type="number" value="0.3" step="0.05"></div><div class="row"><label>Ширина по дну, м (0 — авто)</label><input id="ptB" type="number" value="0" step="0.1"></div><div class="row"><label>Заложение откоса 1:m</label><input id="ptM" type="number" value="0.5" step="0.1" min="0"></div><div class="row"><label>Глубина без крепления, м</label><input id="ptShore" type="number" value="1.5" step="0.1"></div></details><details><summary>Колодцы и лист</summary><div class="row"><label>Шаг колодцев, м (0 — только концы)</label><input id="ptWell" type="number" value="50" min="0"></div><div class="row"><label>Диаметр колодца, м</label><input id="ptWD" type="number" value="1" step="0.1"></div><div class="row"><label>Масштаб гор. 1:</label><input id="ptMh" type="number" value="500" min="50"></div><div class="row"><label>Масштаб верт. 1:</label><input id="ptMv" type="number" value="100" min="10"></div></details><div class="btnrow"><button onclick="GEO.profileDraw()">Нарисовать трассу</button><button onclick="GEO.profilePick()">Трасса по полилинии</button></div><div class="btnrow"><button class="primary" onclick="GEO.pipeRun()">Рассчитать</button><button class="primary" onclick="GEO.sheetShow()">Лист профиля</button><button onclick="GEO.pipeCSV()">Ведомость CSV</button></div><div class="rep" id="ptRep"><div class="note">Постройте профиль по оси трассы (две точки, «Нарисовать трассу» или «Трасса по полилинии»), затем «Рассчитать».</div></div>`;document.querySelector('aside.rightpanel').appendChild(d)})();
 // ---- мини-график профиля на плане
 const _ov=window.drawProfileOverlay;
-window.drawProfileOverlay=function(){if(GEO.xsActive&&GEO.xsActive())return _ov();let rows=profileData;if(!rows||rows.length<2)return;let pr=pipeRes&&pipeRes.src===profileData?pipeRes.rows:null,w=cv.clientWidth,W=Math.min(440,w-24),H=210,x=w-W-12,y=document.body.classList.contains('mobile')?8:14;ctx.save();ctx.fillStyle='#111c26f2';ctx.strokeStyle='#8194a4';ctx.fillRect(x,y,W,H);ctx.strokeRect(x,y,W,H);ctx.font='11px Segoe UI';ctx.fillStyle='#e6edf3';ctx.fillText(($('pfTitle').value||'Профиль')+' · '+pk(rows[0].d)+' — '+pk(rows[rows.length-1].d),x+8,y+14);
+window.drawProfileOverlay=function(){if(GEO.xsActive&&GEO.xsActive())return _ov();let rows=profileData;if(!rows||rows.length<2)return;let pr=pipeRes&&pipeRes.src===profileData?pipeRes.rows:null,w=cv.clientWidth,mb=document.body.classList.contains('mobile'),W=Math.min(440,w-(mb?112:24)),H=210,x=w-W-(mb?54:12),y=document.body.classList.contains('mobile')?8:14;ctx.save();ctx.fillStyle='#111c26f2';ctx.strokeStyle='#8194a4';ctx.fillRect(x,y,W,H);ctx.strokeRect(x,y,W,H);ctx.font='11px Segoe UI';ctx.fillStyle='#e6edf3';ctx.fillText(($('pfTitle').value||'Профиль')+' · '+pk(rows[0].d)+' — '+pk(rows[rows.length-1].d),x+8,y+14);
  let sd=$('pfDesign').checked,S=[['#61c7a2',r=>r.z],sd?['#f0b45d',r=>r.zp]:null,pr?['#6bd5ff',(r,i)=>pr[i].zi]:null,pr?['#ff9f1c',(r,i)=>pr[i].tb]:null].filter(Boolean),all=[];S.forEach(s=>rows.forEach((r,i)=>{let v=s[1](r,i);if(v!==null&&v!==undefined)all.push(v)}));let mn=Math.min(...all),mx=Math.max(...all),sp=(mx-mn)||1,d0=rows[0].d,d1=rows[rows.length-1].d,X=d=>x+38+(d-d0)/((d1-d0)||1)*(W-50),Y=z=>y+H-26-(z-mn)/sp*(H-56);
  ctx.strokeStyle='#2c3f50';for(let k=0;k<=4;k++){let z=mn+sp*k/4;ctx.beginPath();ctx.moveTo(x+38,Y(z));ctx.lineTo(x+W-12,Y(z));ctx.stroke();ctx.fillStyle='#9aabba';ctx.fillText(F(z,1),x+3,Y(z)+3)}
  S.forEach(s=>{ctx.strokeStyle=s[0];ctx.lineWidth=1.8;ctx.beginPath();let st=false;rows.forEach((r,i)=>{let v=s[1](r,i);if(v===null||v===undefined){st=false;return}st?ctx.lineTo(X(r.d),Y(v)):ctx.moveTo(X(r.d),Y(v));st=true});ctx.stroke()});
@@ -788,26 +830,24 @@ GEO.pfDXF=function(){if(!profileData||profileData.length<2){msg('Сначала 
 <script>
 // ===== Мобильная версия: автопереключение + ручной режим, выдвижные панели, жесты =====
 (()=>{
-const KEY='geocad:ui';let pref='auto';try{pref=localStorage.getItem(KEY)||'auto'}catch(e){}
+const KEY='geolispcad:ui';let pref='auto';try{pref=localStorage.getItem(KEY)||'auto'}catch(e){}
 const css=document.createElement('style');css.textContent=`
 #mbar{display:none}
 body.mobile{overflow:hidden}
 body.mobile header{height:44px;padding:0 8px;gap:8px}body.mobile header .menu,body.mobile header .right{display:none}body.mobile .brand{font-size:15px;white-space:nowrap}body.mobile #autoBadge{display:none}
-body.mobile .ribbon,body.mobile .cadbar{display:none}body.mobile.showRibbon .ribbon{display:flex;overflow-x:auto}body.mobile.showRibbon .cadbar{display:flex}
+body.mobile .ribbon,body.mobile .cadbar{display:none!important}body.mobile.showRibbon .ribbon{display:flex!important;overflow-x:auto}
 body.mobile main{display:block!important;position:relative;min-height:0}
 body.mobile main>.workspace{height:100%;width:100%}
 body.mobile main>aside{display:block!important;position:fixed;top:44px;bottom:58px;width:min(88vw,360px);z-index:60;transform:translateX(-106%);transition:transform .2s;box-shadow:0 0 30px #000a;overflow-y:auto}
 body.mobile main>aside.rightpanel{right:0;left:auto;transform:translateX(106%)}
 body.mobile.openL main>aside.leftpanel,body.mobile.openR main>aside.rightpanel{transform:none}
-body.mobile .vtool{display:none}body.mobile .cmdline{display:none;left:8px;right:8px;width:auto;bottom:8px}body.mobile.showCmd .cmdline{display:block}
+body.mobile .vtool{display:flex;top:6px;max-height:calc(100% - 12px);overflow-y:auto;gap:2px;padding:3px;background:#17212bcc;z-index:6}body.mobile .vtool.l{left:5px}body.mobile .vtool.r{right:5px}body.mobile .vtool .tb{width:40px;height:40px;min-height:0}body.mobile .cmdline{display:none;left:8px;right:8px;width:auto;bottom:8px}body.mobile.showCmd .cmdline{display:block}
 body.mobile #mbar{display:flex;position:fixed;left:0;right:0;bottom:0;height:58px;background:#16202b;border-top:1px solid #344454;z-index:70;padding:4px;gap:3px}
 #mbar button{flex:1;min-width:0;padding:0;border-radius:8px;font-size:18px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center}#mbar button small{font-size:9px;color:#9aabba}#mbar button.on{background:#174d70}
 body.mobile .status{font-size:10px;overflow:hidden;white-space:nowrap}
 body.mobile input,body.mobile select{font-size:16px}
 body.mobile button{min-height:34px}
 body.mobile dialog{min-width:0!important;width:94vw;max-width:94vw!important}
-body.mobile .tb{width:38px;height:38px}
-body.mobile .cadbar{height:52px}
 body.mobile .hint{max-width:calc(100% - 20px);font-size:12px}
 body.mobile .view-tabs button{min-height:30px}
 #mmDlg h4{margin:10px 0 4px;color:#9fc8f0}#mmDlg button{display:block;width:100%;text-align:left;margin:2px 0}`;document.head.appendChild(css);
@@ -818,8 +858,8 @@ function setPref(p){pref=p;try{localStorage.setItem(KEY,p)}catch(e){}apply()}
 GEO.isMobile=()=>B.classList.contains('mobile');
 GEO.toggleMobile=()=>setPref(GEO.isMobile()?'desktop':'mobile');
 let busy=false;
-function layout(){if(busy)return;if(!GEO.isMobile()){M.style.height='calc(100vh - 176px)';return}let h=(window.visualViewport?visualViewport.height:innerHeight)-document.querySelector('header').offsetHeight-58-(B.classList.contains('showRibbon')?document.querySelector('.ribbon').offsetHeight+document.querySelector('.cadbar').offsetHeight:0);M.style.setProperty('height',Math.max(200,h)+'px','important');busy=true;try{window.dispatchEvent(new Event('resize'))}finally{busy=false}}
-function apply(){let m=pref==='mobile'||(pref==='auto'&&innerWidth<=900);B.classList.toggle('mobile',m);if(!m)B.classList.remove('openL','openR','showRibbon','showCmd');if(m&&!B.classList.contains('mInit')){B.classList.add('mInit','showRibbon')}layout();let b=document.getElementById('btnMob');if(b)b.textContent=m?'🖥 Компьютерный вид':'📱 Мобильный вид'}
+function layout(){if(busy)return;if(!GEO.isMobile()){M.style.height='calc(100vh - 176px)';return}let h=(window.visualViewport?visualViewport.height:innerHeight)-document.querySelector('header').offsetHeight-58-(B.classList.contains('showRibbon')?document.querySelector('.ribbon').offsetHeight:0);M.style.setProperty('height',Math.max(200,h)+'px','important');busy=true;try{window.dispatchEvent(new Event('resize'))}finally{busy=false}}
+function apply(){let m=pref==='mobile'||(pref==='auto'&&innerWidth<=900);B.classList.toggle('mobile',m);if(!m)B.classList.remove('openL','openR','showRibbon','showCmd');layout();let b=document.getElementById('btnMob');if(b)b.textContent=m?'🖥 Компьютерный вид':'📱 Мобильный вид'}
 document.querySelector('header').insertAdjacentHTML('beforeend','<button id="btnMob" class="tg" style="margin-left:8px;display:inline-block!important"></button>');document.getElementById('btnMob').onclick=GEO.toggleMobile;
 window.addEventListener('resize',()=>{if(busy)return;if(pref==='auto'){let m=innerWidth<=900;if(m!==GEO.isMobile())apply();else layout()}else layout()});if(window.visualViewport)visualViewport.addEventListener('resize',layout);window.addEventListener('orientationchange',()=>setTimeout(apply,200));
 const tgl=c=>{B.classList.toggle(c);layout()};
@@ -840,332 +880,5 @@ cv.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();e.prevent
 apply();
 })();
 
-</script>
-
-<!-- ========== SCRIPT 4: AUTOLISP ========== -->
-<script>
-(()=>{
-class Sym{constructor(n){this.name=n}toString(){return this.name}}
-const sym=n=>new Sym(n),isSym=v=>v instanceof Sym,isList=v=>Array.isArray(v);
-const isNil=v=>v===null||v===undefined||v===false||(Array.isArray(v)&&v.length===0);
-const toBool=v=>isNil(v)?null:true;
-function tokenize(src){
-  const out=[];let i=0;const n=src.length;
-  while(i<n){
-    const c=src[i];
-    if(/\s/.test(c)){i++;continue}
-    if(c===';'){while(i<n&&src[i]!=='\n')i++;continue}
-    if(c==='('||c===')'||c==="'"){out.push(c);i++;continue}
-    if(c==='"'){let s='',j=i+1;while(j<n&&src[j]!=='"'){if(src[j]==='\\'){const nc=src[j+1];s+=nc==='n'?'\n':nc==='t'?'\t':nc;j+=2}else{s+=src[j];j++}}out.push({str:s});i=j+1;continue}
-    let j=i;while(j<n&&!/[\s()'"]/.test(src[j]))j++;
-    const w=src.slice(i,j);
-    if(/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(w))out.push(Number(w));
-    else out.push({sym:w});
-    i=j;
-  }
-  return out;
-}
-function parse(tk){
-  let i=0;
-  function expr(){
-    if(i>=tk.length)throw new Error('unexpected EOF');
-    const t=tk[i++];
-    if(t==="'")return[sym('quote'),expr()];
-    if(t==='('){const l=[];while(i<tk.length&&tk[i]!==')')l.push(expr());if(tk[i]!==')')throw new Error('unclosed (');i++;return l}
-    if(t===')')throw new Error('unexpected )');
-    if(typeof t==='number')return t;
-    if(t.str!==undefined)return t.str;
-    return sym(t.sym);
-  }
-  const forms=[];while(i<tk.length)forms.push(expr());return forms;
-}
-function Env(parent){this.vars=new Map();this.fns=new Map();this.parent=parent||null}
-Env.prototype.get=function(n){if(this.vars.has(n))return this.vars.get(n);if(this.fns.has(n))return this.fns.get(n);return this.parent?this.parent.get(n):undefined};
-Env.prototype.set=function(n,v){this.vars.set(n,v);return v};
-Env.prototype.defFn=function(n,f){this.fns.set(n,f);return f};
-function evalExpr(e,env){
-  if(typeof e==='number'||typeof e==='string')return e;
-  if(isSym(e)){if(e.name==='nil')return null;if(e.name==='t')return true;const v=env.get(e.name);if(v===undefined)throw new Error('Unknown symbol: '+e.name);return v}
-  if(!isList(e))return e;
-  if(!e.length)return null;
-  const head=e[0],args=e.slice(1);
-  if(isSym(head)){
-    switch(head.name){
-      case 'quote':return args[0];
-      case 'setq':{let r=null;for(let i=0;i<args.length;i+=2){r=evalExpr(args[i+1],env);env.set(isSym(args[i])?args[i].name:String(args[i]),r)}return r}
-      case 'defun':{
-        const fnName=isSym(args[0])?args[0].name:String(args[0]);
-        const params=(args[1]||[]).map(p=>isSym(p)?p.name:p);
-        const body=args.slice(2);
-        const fn={params,body,env,kind:'user',call:function(vals){
-          const loc=new Env(env);
-          for(let i=0;i<params.length;i++)loc.set(params[i],vals[i]===undefined?null:vals[i]);
-          let r=null;for(const b of body)r=evalExpr(b,loc);return r;
-        }};
-        env.defFn(fnName,fn);
-        if(fnName.startsWith('c:')){LISP.commands.set(fnName.slice(2).toUpperCase(),fn)}
-        return fn;
-      }
-      case 'lambda':{
-        const params=(args[0]||[]).map(p=>isSym(p)?p.name:p);
-        const body=args.slice(1);
-        return {params,body,env,kind:'user',call(vals){
-          const loc=new Env(env);
-          for(let i=0;i<params.length;i++)loc.set(params[i],vals[i]===undefined?null:vals[i]);
-          let r=null;for(const b of body)r=evalExpr(b,loc);return r;
-        }};
-      }
-      case 'if':return toBool(evalExpr(args[0],env))?evalExpr(args[1],env):(args.length>2?evalExpr(args[2],env):null);
-      case 'cond':{for(const c of args){if(toBool(evalExpr(c[0],env))){let r=null;for(let i=1;i<c.length;i++)r=evalExpr(c[i],env);return r}}return null}
-      case 'progn':{let r=null;for(const x of args)r=evalExpr(x,env);return r}
-      case 'while':{let g=0;while(toBool(evalExpr(args[0],env))&&g++<100000){for(let i=1;i<args.length;i++)evalExpr(args[i],env)}return null}
-      case 'foreach':{const v=isSym(args[0])?args[0].name:args[0];const l=evalExpr(args[1],env);let r=null;if(Array.isArray(l))for(const it of l){env.set(v,it);for(let i=2;i<args.length;i++)r=evalExpr(args[i],env)}return r}
-      case 'and':{let r=true;for(const x of args){r=toBool(evalExpr(x,env));if(!r)return null}return r}
-      case 'or':{for(const x of args){const r=toBool(evalExpr(x,env));if(r)return r}return null}
-      case 'repeat':{const k=evalExpr(args[0],env);let r=null;for(let i=0;i<k;i++)for(let j=1;j<args.length;j++)r=evalExpr(args[j],env);return r}
-    }
-  }
-  let fn=isSym(head)?env.get(head.name):evalExpr(head,env);
-  if(typeof fn==='function'){return fn.apply(null,args.map(a=>evalExpr(a,env)))}
-  if(fn&&fn.kind==='user'){return fn.call(args.map(a=>evalExpr(a,env)))}
-  if(fn&&fn.builtin){return fn.fn.apply(null,args.map(a=>evalExpr(a,env)))}
-  throw new Error('Not a function: '+(head.name||head));
-}
-const B={},def=(n,f)=>B[n]={builtin:true,fn:f};
-def('+',(...a)=>a.reduce((s,x)=>s+(+x||0),0));
-def('-',(a,...r)=>r.length?a-r.reduce((s,x)=>s+(+x),0):-a);
-def('*',(...a)=>a.reduce((s,x)=>s*(+x||0),1));
-def('/',(a,...r)=>r.reduce((s,x)=>s/(+x),a));
-def('1+',x=>x+1);def('1-',x=>x-1);def('abs',x=>Math.abs(x));
-def('min',(...a)=>Math.min(...a));def('max',(...a)=>Math.max(...a));
-def('sqrt',x=>Math.sqrt(x));def('expt',(a,b)=>Math.pow(a,b));
-def('sin',x=>Math.sin(x));def('cos',x=>Math.cos(x));
-def('atan',(...a)=>a.length>1?Math.atan2(a[0],a[1]):Math.atan(a[0]));
-def('fix',x=>Math.trunc(x));def('float',x=>+x);
-def('=',(a,b)=>a===b?true:null);def('/=',(a,b)=>a!==b?true:null);
-def('<',(a,b)=>a<b?true:null);def('>',(a,b)=>a>b?true:null);
-def('<=',(a,b)=>a<=b?true:null);def('>=',(a,b)=>a>=b?true:null);
-def('eq',(a,b)=>a===b?true:null);def('equal',(a,b)=>a===b?true:null);
-def('null',v=>isNil(v)?true:null);def('not',v=>isNil(v)?true:null);
-def('atom',v=>!isList(v)?true:null);def('listp',v=>isList(v)?true:null);
-def('numberp',v=>typeof v==='number'?true:null);def('stringp',v=>typeof v==='string'?true:null);
-def('zerop',v=>v===0?true:null);def('minusp',v=>v<0?true:null);def('plusp',v=>v>0?true:null);
-def('list',(...a)=>a);
-def('cons',(a,b)=>isList(b)?[a,...b]:[a,b]);
-def('car',l=>isList(l)&&l.length?l[0]:null);
-def('cdr',l=>isList(l)&&l.length>1?l.slice(1):null);
-def('cadr',l=>isList(l)&&l.length>1?l[1]:null);
-def('caddr',l=>isList(l)&&l.length>2?l[2]:null);
-def('length',l=>isList(l)?l.length:0);
-def('nth',(n,l)=>isList(l)?l[n]:null);
-def('reverse',l=>isList(l)?[...l].reverse():l);
-def('append',(...ls)=>ls.reduce((a,l)=>isList(l)?a.concat(l):a,[]));
-def('member',(x,l)=>{if(!isList(l))return null;const i=l.indexOf(x);return i>=0?l.slice(i):null});
-def('assoc',(k,al)=>{if(!isList(al))return null;for(const p of al)if(isList(p)&&p[0]===k)return p;return null});
-def('mapcar',(fn,...ls)=>{
-  if(!isList(ls[0]))return null;
-  const n=Math.min(...ls.map(l=>l.length)),o=[];
-  for(let i=0;i<n;i++){
-    const a=ls.map(l=>l[i]);
-    if(typeof fn==='function')o.push(fn.apply(null,a));
-    else if(fn&&fn.call)o.push(fn.call(a));
-  }
-  return o;
-});
-def('apply',(fn,args)=>{if(typeof fn==='function')return fn.apply(null,args);if(fn&&fn.call)return fn.call(args);return null});
-def('strcat',(...a)=>a.map(String).join(''));
-def('strlen',s=>String(s).length);
-def('substr',(s,i,n)=>String(s).substr(i-1,n));
-def('strcase',(s,up)=>up?String(s).toUpperCase():String(s).toLowerCase());
-def('itoa',n=>String(Math.trunc(n)));
-def('atoi',s=>parseInt(String(s))||0);
-def('atof',s=>parseFloat(String(s))||0);
-def('rtos',(n,m,p)=>Number(n).toFixed(p||2));
-def('angtos',a=>(a*180/Math.PI).toFixed(2));
-def('princ',(...a)=>{for(const x of a)LISP.log(logPrint(x));return null});
-def('print',(...a)=>{for(const x of a)LISP.log(logPrint(x));return null});
-def('prompt',s=>{LISP.log(s);return null});
-def('alert',s=>{alert(s);return null});
-def('distance',(a,b)=>Math.hypot((a[0]||0)-(b[0]||0),(a[1]||0)-(b[1]||0)));
-def('angle',(a,b)=>Math.atan2((b[1]||0)-(a[1]||0),(b[0]||0)-(a[0]||0)));
-def('polar',(pt,ang,d)=>[pt[0]+Math.cos(ang)*d,pt[1]+Math.sin(ang)*d,0]);
-def('inters',(p1,p2,p3,p4)=>{
-  const x1=p1[0],y1=p1[1],x2=p2[0],y2=p2[1],x3=p3[0],y3=p3[1],x4=p4[0],y4=p4[1];
-  const d=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(d)<1e-12)return null;
-  const t=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/d;
-  return[x1+(x2-x1)*t,y1+(y2-y1)*t,0];
-});
-def('getpoint',p=>{
-  if(LISP.lastMouseWorld){const m=LISP.lastMouseWorld;LISP.lastPoint=[m.x,m.y,0];return[m.x,m.y,0]}
-  const v=prompt((p||'Точка')+' (X,Y):');if(!v)return null;
-  const a=String(v).split(/[,\s;]+/).map(Number);return[a[0]||0,a[1]||0,a[2]||0];
-});
-def('getreal',p=>Number(prompt(p||'Число:'))||0);
-def('getstring',p=>prompt(p||'Строка:')||'');
-def('getint',p=>parseInt(prompt(p||'Целое:'))||0);
-def('getdist',p=>Number(prompt(p||'Расстояние:'))||0);
-def('command',(...a)=>LISP.executeCommand(a));
-def('entmake',d=>LISP.entmake(d));
-def('entget',()=>null);def('entdel',()=>null);def('entlast',()=>null);def('entnext',()=>null);
-def('entsel',p=>{LISP.log(p||'entsel');return null});
-def('ssget',()=>[]);def('sslength',()=>0);def('ssname',()=>null);def('ssadd',(e,s)=>s||[]);
-def('setvar',()=>null);def('getvar',()=>null);
-def('vl-load-com',()=>null);
-def('vl-string-search',(a,b)=>String(b).indexOf(a));
-def('vl-string-subst',(a,b,c)=>String(c).replace(a,b));
-
-const LISP=window.LISP={
-  commands:new Map(),
-  lastPoint:[0,0,0],
-  lastMouseWorld:null,
-  env:null,
-  log(s){
-    const box=document.getElementById('lispLog');
-    if(box){box.textContent+=(box.textContent?'\n':'')+s;box.scrollTop=box.scrollHeight}
-    const m=document.getElementById('message');if(m)m.textContent=s;
-  },
-  executeCommand(args){
-    const cad=window.__cad;if(!cad)return null;
-    let first=args[0];if(typeof first==='string')first=first.replace(/^[_.]+/,'');
-    const cmd=String(first||'').toUpperCase();
-    let idx=1;
-    const getPt=()=>{
-      if(idx>=args.length)return null;
-      const a=args[idx++];
-      if(a===''||a===null||a===undefined)return null;
-      if(Array.isArray(a)){const p={x:a[0]||0,y:a[1]||0,z:a[2]||0};LISP.lastPoint=[p.x,p.y,p.z];return p}
-      if(a&&typeof a==='object'&&'x'in a){const p={x:a.x,y:a.y,z:a.z||0};LISP.lastPoint=[p.x,p.y,p.z];return p}
-      return undefined;
-    };
-    const drainPoints=()=>{
-      const pts=[];let closed=false;
-      while(idx<args.length){
-        const a=args[idx++];
-        if(a===''||a===null||a===undefined)break;
-        if(typeof a==='string'&&/^C(LOSE)?$/i.test(a)){closed=true;break}
-        if(Array.isArray(a))pts.push({x:a[0]||0,y:a[1]||0,z:a[2]||0});
-        else if(a&&typeof a==='object'&&'x'in a)pts.push({x:a.x,y:a.y,z:a.z||0});
-      }
-      return{pts,closed};
-    };
-    try{
-      switch(cmd){
-        case 'LINE':{const{pts}=drainPoints();for(let i=0;i<pts.length-1;i++)cad.add([{type:'line',a:pts[i],b:pts[i+1]}],cad.layers[0].name,cad.layers[0].color);return null}
-        case 'PLINE':case 'POLYLINE':{const{pts,closed}=drainPoints();if(pts.length>=2)cad.add([{type:'pline',pts,closed}],cad.layers[0].name,cad.layers[0].color);return null}
-        case 'CIRCLE':{const c=getPt();const r=typeof args[idx]==='number'?args[idx++]:null;if(c&&r)cad.add([{type:'circle',c,r}],cad.layers[0].name,cad.layers[0].color);return null}
-        case 'RECTANG':case 'RECTANGLE':{const p1=getPt(),p2=getPt();if(p1&&p2)cad.add([{type:'pline',pts:[p1,{x:p2.x,y:p1.y},p2,{x:p1.x,y:p2.y}],closed:true}],cad.layers[0].name,cad.layers[0].color);return null}
-        case 'ARC':{const pts=[];while(pts.length<3){const p=getPt();if(!p)break;pts.push(p)}if(pts.length===3)cad.add([{type:'arc',p1:pts[0],p2:pts[1],p3:pts[2]}],cad.layers[0].name,cad.layers[0].color);return null}
-        case 'TEXT':{const p=getPt();const h=typeof args[idx]==='number'?args[idx++]:2.5;const str=typeof args[idx]==='string'?args[idx++]:'';if(p)cad.add([{type:'text',p,str,h,rot:0}],cad.layers[0].name,cad.layers[0].color);return null}
-        case 'ZOOM':case 'Z':{window.fitView&&window.fitView();return null}
-        case 'REGEN':case 'REDRAW':{window.draw&&window.draw();return null}
-        default:LISP.log('AutoLISP: команда "'+cmd+'" не реализована');return null;
-      }
-    }catch(e){LISP.log('Ошибка команды: '+e.message);return null}
-  },
-  entmake(data){
-    const cad=window.__cad;if(!cad||!Array.isArray(data))return null;
-    let type=null,layer=null,pt10=null,pt11=null,radius=null,str='',h=2.5,closed=false;
-    for(const it of data){
-      if(!Array.isArray(it)||!it.length)continue;
-      const c=it[0];
-      const dotted=it[1]&&it[1].name==='.';
-      const v=dotted?it[2]:it[1];
-      if(c===0)type=v;
-      else if(c===8)layer=v;
-      else if(c===10)pt10=dotted?[it[2],0,0]:[it[1],it[2]||0,it[3]||0];
-      else if(c===11)pt11=dotted?[it[2],0,0]:[it[1],it[2]||0,it[3]||0];
-      else if(c===40)radius=v;
-      else if(c===1)str=v;
-      else if(c===70)closed=((v|0)&1)===1;
-    }
-    const T=String(type||'').toUpperCase();let ent=null;
-    if(T==='LINE'&&pt10&&pt11)ent={type:'line',a:{x:pt10[0],y:pt10[1]},b:{x:pt11[0],y:pt11[1]}};
-    else if(T==='CIRCLE'&&pt10&&radius)ent={type:'circle',c:{x:pt10[0],y:pt10[1]},r:radius};
-    else if(T==='TEXT'&&pt10)ent={type:'text',p:{x:pt10[0],y:pt10[1]},str,h,rot:0};
-    if(ent){const ln=layer||cad.layers[0].name;const lo=cad.layers.find(l=>l.name===ln)||cad.layers[0];cad.add([ent],ln,lo.color);return ent}
-    return null;
-  },
-  run(src){
-    try{
-      const forms=parse(tokenize(src));
-      if(!LISP.env){
-        LISP.env=new Env(null);
-        Object.entries(B).forEach(([k,v])=>LISP.env.defFn(k,v));
-      }
-      let ok=0,err=0;
-      for(const f of forms){try{evalExpr(f,LISP.env);ok++}catch(e){err++;LISP.log('LISP: '+e.message)}}
-      LISP.log(`LISP: ${ok} форм OK${err?', '+err+' ошибок':''}, команд: ${LISP.commands.size}`);
-      LISP.refreshUI();
-    }catch(e){LISP.log('LISP parse error: '+e.message);console.error(e)}
-  },
-  refreshUI(){
-    const bar=document.getElementById('lispBar');if(!bar)return;
-    bar.innerHTML='';
-    for(const[name,fn]of LISP.commands){
-      const b=document.createElement('button');
-      b.textContent=name;b.title='Запустить '+name;
-      b.onclick=()=>{try{fn.call([]);LISP.log('> '+name)}catch(e){LISP.log(name+': '+e.message)}};
-      bar.appendChild(b);
-    }
-  },
-  loadFile(f){const r=new FileReader();r.onload=()=>LISP.run(r.result);r.readAsText(f)}
-};
-function logPrint(v){
-  if(v===null||v===undefined)return 'nil';
-  if(typeof v==='number')return String(v);
-  if(typeof v==='string')return '"'+v+'"';
-  if(Array.isArray(v))return '('+v.map(logPrint).join(' ')+')';
-  if(isSym(v))return v.name;
-  return String(v);
-}
-function installUI(){
-  const bar=document.querySelector('.cadbar');if(!bar)return;
-  const grp=document.createElement('div');
-  grp.className='cg';
-  grp.innerHTML=`<small>LISP</small>
-    <button class="tb" id="lispLoadBtn" title="Загрузить .lsp">
-      <svg viewBox="0 0 24 24"><path d="M4 4h10l4 4v12H4z"/><path d="M14 4v4h4"/><path d="M8 12h8M8 16h5"/></svg>
-    </button>
-    <button class="tb" id="lispConsoleBtn" title="Консоль LISP">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 3-3 3M13 16h4"/></svg>
-    </button>
-    <input type="file" id="lispFileInput" accept=".lsp,.lisp" style="display:none">`;
-  bar.appendChild(grp);
-  document.getElementById('lispLoadBtn').onclick=()=>document.getElementById('lispFileInput').click();
-  document.getElementById('lispFileInput').onchange=e=>{const f=e.target.files[0];if(f)LISP.loadFile(f);e.target.value=''};
-  document.getElementById('lispConsoleBtn').onclick=openConsole;
-  const left=document.querySelector('aside.leftpanel');
-  if(left){
-    const sec=document.createElement('div');sec.className='section';
-    sec.innerHTML=`<h3>LISP команды</h3>
-      <div id="lispBar" style="display:flex;flex-wrap:wrap;gap:4px"></div>
-      <div class="row"><button id="lispLoad2">Загрузить .lsp</button></div>
-      <p class="note">Файл AutoLISP. Команды <code>c:NAME</code> появятся кнопками.</p>`;
-    left.appendChild(sec);
-    document.getElementById('lispLoad2').onclick=()=>document.getElementById('lispFileInput').click();
-  }
-  document.addEventListener('mousemove',e=>{
-    const cvs=document.getElementById('cv');
-    if(cvs&&typeof window.world==='function'){
-      const r=cvs.getBoundingClientRect();
-      try{LISP.lastMouseWorld=window.world({x:e.clientX-r.left,y:e.clientY-r.top})}catch(_){}
-    }
-  });
-}
-function openConsole(){
-  let d=document.getElementById('lispDialog');if(d){d.remove();return}
-  d=document.createElement('dialog');d.id='lispDialog';
-  d.style.cssText='background:#1b2632;color:#e6edf3;border:1px solid #405263;border-radius:8px;padding:16px;min-width:520px;max-width:680px';
-  d.innerHTML=`<h3 style="margin:0 0 8px">AutoLISP консоль</h3>
-    <textarea id="lispSrc" rows="10" style="width:100%;background:#0e1821;color:#e6edf3;border:1px solid #405263;border-radius:4px;padding:6px;font:12px Consolas,monospace" placeholder="(defun c:TEST () (command &quot;_.LINE&quot; '(0 0) '(10 10) &quot;&quot;))"></textarea>
-    <pre id="lispLog" style="background:#0e1821;color:#aab9c7;border:1px solid #405263;border-radius:4px;padding:6px;font:11px Consolas,monospace;height:120px;overflow:auto;margin-top:8px"></pre>
-    <div class="btnrow"><button id="lispRun" class="primary">Выполнить</button><button id="lispClose">Закрыть</button></div>`;
-  document.body.appendChild(d);d.showModal();
-  d.querySelector('#lispRun').onclick=()=>LISP.run(d.querySelector('#lispSrc').value);
-  d.querySelector('#lispClose').onclick=()=>d.remove();
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installUI);
-else installUI();
-})();
 </script>
 </body></html>
