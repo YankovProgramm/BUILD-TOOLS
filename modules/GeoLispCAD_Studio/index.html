@@ -31,7 +31,7 @@ table{width:100%;border-collapse:collapse;font-size:11px}td,th{padding:5px 3px;b
 @media(max-width:620px){main{grid-template-columns:1fr}.leftpanel{display:none}.ribbon{height:76px}.group{padding-right:5px}header{height:42px}}
 </style></head>
 <body>
-<header><div class="brand">GeoLispCAD <span>STUDIO BETA Test</span></div><div class="menu"><span>Файл</span><span>Поверхность</span><span>Геодезия</span><span>Анализ</span><span>Вид</span><span> <a href="https://t.me/GeoLisp" target="_blank">  Канал GeoLisp</a></span></div><div class="right">ProgrammYankov Civil Edition · v0.6.0</div></header>
+<header><div class="brand">GeoLispCAD <span>STUDIO BETA Test<a href="https://t.me/GeoLisp" target="_blank">  Канал GeoLisp</a></span></div><div class="menu"><span>Файл</span><span>Поверхность</span><span>Геодезия</span><span>Анализ</span><span>Вид</span><span> </span></div><div class="right">ProgrammYankov Civil Edition · v0.6.0</div></header>
 <div class="ribbon">
  <div class="group"><button onclick="newProject()">Новый</button><button onclick="saveProject()">Сохранить</button><label class="filebtn">Открыть<input class="fileinput" type="file" accept=".json,.geocad" onchange="openProject(event)"></label><small>Проект</small></div>
  <div class="group"><label class="filebtn">Импорт XYZ / CSV<input class="fileinput" type="file" accept=".csv,.txt,.xyz" onchange="importPoints(event)"></label><button onclick="exportCSV()">Экспорт CSV</button><button onclick="GEO.importDialog()">Импорт с приборов…</button><small>Точки</small></div>
